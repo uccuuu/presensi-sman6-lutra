@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Actions\BindDevice;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -41,9 +42,13 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::authenticateUsing(function (Request $request) {
             $user = User::where('username', $request->string(Fortify::username())->lower()->value())->first();
 
-            return $user && $user->is_active && Hash::check($request->string('password')->value(), $user->password)
-                ? $user
-                : null;
+            if (! $user || ! $user->is_active || ! Hash::check($request->string('password')->value(), $user->password)) {
+                return null;
+            }
+
+            app(BindDevice::class)($request, $user);
+
+            return $user;
         });
     }
 

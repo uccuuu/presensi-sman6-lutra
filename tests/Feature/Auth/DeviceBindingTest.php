@@ -1,0 +1,85 @@
+<?php
+
+namespace Tests\Feature\Auth;
+
+use App\Actions\BindDevice;
+use App\Enums\Role;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class DeviceBindingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function login(User $user, ?string $deviceToken = null)
+    {
+        $request = $deviceToken ? $this->withCookie(BindDevice::COOKIE, $deviceToken) : $this;
+
+        return $request->post(route('login.store'), ['username' => $user->username, 'password' => 'password']);
+    }
+
+    public function test_first_login_registers_the_device()
+    {
+        $user = User::factory()->create();
+
+        $response = $this->login($user);
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertCookie(BindDevice::COOKIE);
+        $this->assertSame(1, $user->devices()->count());
+    }
+
+    public function test_login_from_the_registered_device_is_allowed()
+    {
+        $user = User::factory()->create();
+        $user->devices()->create(['token_hash' => hash('sha256', 'token-hp-siswa')]);
+
+        $this->login($user, 'token-hp-siswa');
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(1, $user->devices()->count());
+    }
+
+    public function test_login_from_another_device_is_rejected_when_limit_is_reached()
+    {
+        $user = User::factory()->create();
+        $user->devices()->create(['token_hash' => hash('sha256', 'token-hp-siswa')]);
+
+        $this->login($user, 'token-hp-lain')->assertSessionHasErrors('username');
+
+        $this->assertGuest();
+    }
+
+    public function test_admin_can_raise_the_device_limit()
+    {
+        $user = User::factory()->create(['device_limit' => 2]);
+        $user->devices()->create(['token_hash' => hash('sha256', 'token-hp-siswa')]);
+
+        $this->login($user, 'token-hp-kedua');
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(2, $user->devices()->count());
+    }
+
+    public function test_one_browser_can_be_used_by_different_accounts()
+    {
+        $first = User::factory()->create();
+        $second = User::factory()->create();
+        $first->devices()->create(['token_hash' => hash('sha256', 'token-hp-bersama')]);
+
+        $this->login($second, 'token-hp-bersama');
+
+        $this->assertAuthenticatedAs($second);
+    }
+
+    public function test_admins_are_not_bound_to_a_device()
+    {
+        $this->seed(RoleSeeder::class);
+        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin->devices()->create(['token_hash' => hash('sha256', 'laptop-kantor')]);
+
+        $this->login($admin, 'laptop-rumah')->assertSessionHasNoErrors();
+    }
+}
