@@ -12,7 +12,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             // Halaman pengguna memakai UserLayout sendiri (navigasi bawah).
-            case name.startsWith('user/'):
+            case name.startsWith('user/') || name.startsWith('teacher/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;

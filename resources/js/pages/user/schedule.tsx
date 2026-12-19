@@ -1,9 +1,14 @@
+import { Link } from '@inertiajs/react';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
+import { attendance as classAttendance } from '@/routes/classes';
+import { index as journals } from '@/routes/journals';
 
 type Item = {
+    class_id: number;
     id: number;
     day: number;
     period: number;
@@ -30,7 +35,7 @@ export default function Schedule({
     const items = schedules.filter((item) => item.day === day);
 
     return (
-        <UserLayout title="Jadwal">
+        <UserLayout title={forTeacher ? 'Jadwal mengajar' : 'Jadwal'}>
             <div
                 role="tablist"
                 aria-label="Hari"
@@ -67,7 +72,7 @@ export default function Schedule({
                     items.map((item) => (
                         <div
                             key={item.id}
-                            className="flex gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
+                            className="flex flex-wrap gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
                         >
                             <div className="flex w-16 shrink-0 flex-col">
                                 <span className="text-label-sm text-muted-foreground">
@@ -88,6 +93,46 @@ export default function Schedule({
                                         : item.teacher}
                                 </p>
                             </div>
+                            {forTeacher && (
+                                <div className="grid w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                                    {day === today ? (
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            size="sm"
+                                        >
+                                            <Link
+                                                href={classAttendance.url(
+                                                    item.class_id,
+                                                    {
+                                                        query: {
+                                                            jam: item.period,
+                                                        },
+                                                    },
+                                                )}
+                                            >
+                                                Kontrol kehadiran
+                                            </Link>
+                                        </Button>
+                                    ) : (
+                                        <span className="flex items-center text-sm font-medium text-muted-foreground">
+                                            Kontrol kehadiran di hari ini
+                                        </span>
+                                    )}
+                                    <Button asChild size="sm">
+                                        <Link
+                                            href={journals.url({
+                                                query: {
+                                                    kelas: item.class_id,
+                                                    jam: item.period,
+                                                },
+                                            })}
+                                        >
+                                            Isi jurnal
+                                        </Link>
+                                    </Button>
+                                </div>
+                            )}
                         </div>
                     ))
                 )}

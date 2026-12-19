@@ -2,32 +2,55 @@ import { Link } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogTitle,
-    DialogTrigger,
-} from '@/components/ui/dialog';
 import { IdentityCard, initials } from '@/components/user/identity-card';
 import { Chip, longDate, Panel, StatusChip } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
+import { guide, history, homeroom } from '@/routes';
 import { index as activities } from '@/routes/activities';
 import { index as announcements } from '@/routes/announcements';
 import { index as attendance } from '@/routes/attendance';
+import { attendance as classAttendance } from '@/routes/classes';
+import { index as journals } from '@/routes/journals';
 import { index as leaveRequests } from '@/routes/leave-requests';
 import { index as prayers } from '@/routes/prayers';
 import type { IdentityCard as Card, PrayerToday, Today } from '@/types/app';
 
+type Lesson = {
+    id: number;
+    class_id: number;
+    class: string;
+    subject: string;
+    period: number;
+    starts_at: string;
+    ends_at: string;
+    journal: boolean;
+};
+
 type Props = {
     card: Card;
+    teaching: Lesson[];
+    isHomeroom: boolean;
     today: Today;
     prayers: PrayerToday[];
     announcement: { id: number; title: string } | null;
 };
 
+function greeting(now: string): string {
+    const hour = Number(now.slice(0, 2));
+
+    return hour < 11
+        ? 'Selamat pagi'
+        : hour < 15
+          ? 'Selamat siang'
+          : hour < 18
+            ? 'Selamat sore'
+            : 'Selamat malam';
+}
+
 export default function Home({
     card,
+    teaching,
+    isHomeroom,
     today,
     prayers: prayerList,
     announcement,
@@ -47,7 +70,8 @@ export default function Home({
                     </span>
                     <div className="min-w-0">
                         <h1 className="truncate text-headline-sm">
-                            Halo, {card.name.split(' ')[0]}
+                            {isStudent ? 'Halo' : greeting(today.now)},{' '}
+                            {card.name.split(' ')[0]}
                         </h1>
                         <p className="truncate text-sm font-medium text-muted-foreground">
                             {card.class ??
@@ -63,8 +87,9 @@ export default function Home({
         >
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
                 <div className="flex min-w-0 flex-col gap-4">
-                    <IdentityCard card={card} />
+                    {isStudent && <IdentityCard card={card} />}
                     <TodayCard today={today} />
+                    {card.kind === 'guru' && <Teaching lessons={teaching} />}
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-4">
@@ -84,6 +109,20 @@ export default function Home({
                                     label="Kegiatan"
                                 />
                             )}
+                            {!isStudent && (
+                                <MenuLink
+                                    href={history.url()}
+                                    icon="history"
+                                    label="Riwayat"
+                                />
+                            )}
+                            {isHomeroom && (
+                                <MenuLink
+                                    href={homeroom.url()}
+                                    icon="school"
+                                    label="Kelas"
+                                />
+                            )}
                             <MenuLink
                                 href={leaveRequests.url()}
                                 icon="description"
@@ -94,7 +133,11 @@ export default function Home({
                                 icon="campaign"
                                 label="Pengumuman"
                             />
-                            <Guide />
+                            <MenuLink
+                                href={guide.url()}
+                                icon="help"
+                                label="Panduan"
+                            />
                         </div>
                     </Panel>
 
@@ -188,7 +231,7 @@ function TodayCard({ today }: { today: Today }) {
                     <p className="text-sm font-medium opacity-80">
                         Jadwal hari ini · {longDate(today.date)}
                     </p>
-                    <p className="mt-1 text-headline-lg tabular-nums min-[360px]:text-display">
+                    <p className="mt-1 text-headline-lg tabular-nums min-[440px]:text-display">
                         {today.schoolDay
                             ? `${today.schoolDay.check_in} – ${today.schoolDay.check_out}`
                             : 'Libur'}
@@ -249,32 +292,73 @@ function MenuLink({
     );
 }
 
-function Guide() {
-    const steps = [
-        'Buka menu Absen saat jam masuk atau pulang.',
-        'Izinkan lokasi, lalu tunggu sampai titik Anda di dalam area sekolah.',
-        'Ambil swafoto dengan wajah di dalam garis bantu, lalu kirim.',
-        'Tidak bisa hadir? Buat pengajuan izin atau sakit dengan surat orang tua.',
-    ];
-
+/** Mengajar hari ini dengan pintasan kontrol kehadiran dan jurnal (PU-03 guru). */
+function Teaching({ lessons }: { lessons: Lesson[] }) {
     return (
-        <Dialog>
-            <DialogTrigger className="flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-md text-center hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                <span className="inline-flex size-11 items-center justify-center rounded-md bg-accent text-primary">
-                    <Icon name="help" />
-                </span>
-                <span className="text-label-sm">Panduan</span>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogTitle>Cara absen</DialogTitle>
-                <DialogDescription asChild>
-                    <ol className="flex list-decimal flex-col gap-2 pl-5 text-left text-foreground">
-                        {steps.map((step) => (
-                            <li key={step}>{step}</li>
-                        ))}
-                    </ol>
-                </DialogDescription>
-            </DialogContent>
-        </Dialog>
+        <Panel title="Mengajar hari ini">
+            {lessons.length === 0 ? (
+                <p className="text-sm font-medium text-muted-foreground">
+                    Tidak ada jadwal mengajar hari ini.
+                </p>
+            ) : (
+                <ul className="flex flex-col gap-3">
+                    {lessons.map((lesson) => (
+                        <li
+                            key={lesson.id}
+                            className="rounded-md border border-border p-3"
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                    <p className="text-label-lg">
+                                        {lesson.class} · {lesson.subject}
+                                    </p>
+                                    <p className="text-sm font-medium text-muted-foreground tabular-nums">
+                                        Jam ke-{lesson.period} ·{' '}
+                                        {lesson.starts_at}–{lesson.ends_at}
+                                    </p>
+                                </div>
+                                {lesson.journal && (
+                                    <Chip
+                                        tone="hadir"
+                                        icon="check_circle"
+                                        label="Jurnal terisi"
+                                    />
+                                )}
+                            </div>
+                            <div className="mt-3 grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+                                <Button asChild variant="outline" size="sm">
+                                    <Link
+                                        href={classAttendance.url(
+                                            lesson.class_id,
+                                            { query: { jam: lesson.period } },
+                                        )}
+                                    >
+                                        Kontrol kehadiran
+                                    </Link>
+                                </Button>
+                                <Button
+                                    asChild
+                                    size="sm"
+                                    variant={
+                                        lesson.journal ? 'secondary' : 'default'
+                                    }
+                                >
+                                    <Link
+                                        href={journals.url({
+                                            query: {
+                                                kelas: lesson.class_id,
+                                                jam: lesson.period,
+                                            },
+                                        })}
+                                    >
+                                        Isi jurnal
+                                    </Link>
+                                </Button>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Panel>
     );
 }
