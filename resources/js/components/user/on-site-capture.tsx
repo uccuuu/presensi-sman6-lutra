@@ -11,13 +11,16 @@ import {
     useMap,
 } from 'react-leaflet';
 import { Icon } from '@/components/icon';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { StatusChip } from '@/components/user/ui';
 import { center, distanceToEdge } from '@/lib/geo';
 import type { Area } from '@/types/app';
 
 type Fix = { lat: number; lng: number; accuracy: number };
+type Outcome =
+    | { ok: true; time: string; status: string }
+    | { ok: false; message: string };
 
 type Props = {
     /** Judul langkah, misalnya "Absen masuk". */
@@ -27,9 +30,8 @@ type Props = {
     /** Data tambahan yang ikut dikirim, misalnya jenis presensi. */
     data?: Record<string, string>;
     onCancel: () => void;
-    onDone: (message?: string) => void;
-    /** Pesan sukses dari flash server; tanpa ini toast server yang tampil. */
-    successMessage?: (flash: Record<string, unknown>) => string | undefined;
+    /** Dipanggil saat pengguna menutup layar hasil berhasil. */
+    onDone: () => void;
 };
 
 /**
@@ -43,11 +45,11 @@ export function OnSiteCapture({
     data = {},
     onCancel,
     onDone,
-    successMessage,
 }: Props) {
     const [fix, setFix] = useState<Fix | null>(null);
     const [geoError, setGeoError] = useState<string | null>(null);
     const [step, setStep] = useState<'map' | 'selfie'>('map');
+    const [result, setResult] = useState<Outcome | null>(null);
     const [watchKey, setWatchKey] = useState(0);
 
     useEffect(() => {
@@ -94,12 +96,27 @@ export function OnSiteCapture({
         );
     }
 
+    if (result) {
+        return (
+            <Result
+                title={title}
+                result={result}
+                onDone={onDone}
+                onRetry={() => {
+                    setResult(null);
+                    setStep('map');
+                    setWatchKey((k) => k + 1);
+                }}
+            />
+        );
+    }
+
     if (step === 'selfie' && fix) {
         return (
             <Selfie
                 title={title}
                 onBack={() => setStep('map')}
-                onSubmit={(photo, setError, setBusy) => {
+                onSubmit={(photo, setBusy) => {
                     setBusy(true);
                     router.post(
                         url,
@@ -113,22 +130,30 @@ export function OnSiteCapture({
                         {
                             forceFormData: true,
                             preserveScroll: true,
-                            onSuccess: (page) =>
-                                onDone(
-                                    successMessage?.(
-                                        (page.flash ?? {}) as Record<
-                                            string,
-                                            unknown
-                                        >,
-                                    ),
-                                ),
+                            onSuccess: (page) => {
+                                const flash = (page.flash ?? {}) as {
+                                    attendance?: {
+                                        time: string;
+                                        status: string;
+                                    };
+                                };
+                                setResult({
+                                    ok: true,
+                                    time:
+                                        flash.attendance?.time ??
+                                        new Date().toTimeString().slice(0, 5),
+                                    status: flash.attendance?.status ?? 'hadir',
+                                });
+                            },
                             onError: (errors) =>
-                                setError(
-                                    errors.attendance ??
+                                setResult({
+                                    ok: false,
+                                    message:
+                                        errors.attendance ??
                                         errors.photo ??
                                         Object.values(errors)[0] ??
-                                        'Gagal mengirim.',
-                                ),
+                                        'Gagal mengirim presensi.',
+                                }),
                             onFinish: () => setBusy(false),
                         },
                     );
@@ -301,11 +326,7 @@ function FollowFix({ fix, area }: { fix: Fix; area: Area }) {
     return null;
 }
 
-type SubmitFn = (
-    photo: File,
-    setError: (m: string) => void,
-    setBusy: (b: boolean) => void,
-) => void;
+type SubmitFn = (photo: File, setBusy: (b: boolean) => void) => void;
 
 /** Swafoto dengan kamera depan dan garis bantu oval (PU-04 layar 5). Tanpa akses kamera, pakai pemilih foto. */
 function Selfie({
@@ -322,7 +343,6 @@ function Selfie({
     const [cameraError, setCameraError] = useState(false);
     const [photo, setPhoto] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
 
     const start = useCallback(async () => {
@@ -367,7 +387,6 @@ function Selfie({
                 : file;
         setPhoto(small);
         setPreview(URL.createObjectURL(small));
-        setError(null);
     };
 
     const capture = () => {
@@ -432,14 +451,12 @@ function Selfie({
                 )}
             </div>
 
-            {error && <InputError message={error} />}
-
             {photo ? (
                 <>
                     <Button
                         className="w-full"
                         disabled={busy}
-                        onClick={() => onSubmit(photo, setError, setBusy)}
+                        onClick={() => onSubmit(photo, setBusy)}
                     >
                         {busy ? <Spinner /> : <Icon name="check" />}
                         Kirim presensi
@@ -485,6 +502,55 @@ function Selfie({
             >
                 Kembali ke peta
             </Button>
+        </div>
+    );
+}
+
+/** Hasil presensi berhasil atau gagal (PU-04 layar 6). */
+function Result({
+    title,
+    result,
+    onDone,
+    onRetry,
+}: {
+    title: string;
+    result: Outcome;
+    onDone: () => void;
+    onRetry: () => void;
+}) {
+    return (
+        <div
+            role="status"
+            aria-live="polite"
+            className="mx-auto flex w-full max-w-md flex-col items-center gap-3 rounded-xl border border-border bg-card p-6 text-center shadow-dialog"
+        >
+            <span
+                className={`inline-flex size-16 items-center justify-center rounded-full ${result.ok ? 'bg-status-hadir text-on-status-hadir' : 'bg-status-pelanggaran text-on-status-pelanggaran'}`}
+            >
+                <Icon
+                    name={result.ok ? 'check_circle' : 'cancel'}
+                    className="text-4xl"
+                />
+            </span>
+            {result.ok ? (
+                <>
+                    <p className="text-headline-md">{title} tercatat</p>
+                    <p className="text-display tabular-nums">{result.time}</p>
+                    <StatusChip status={result.status} />
+                    <Button className="mt-2 w-full" onClick={onDone}>
+                        Selesai
+                    </Button>
+                </>
+            ) : (
+                <>
+                    <p className="text-headline-md">{title} gagal</p>
+                    <p className="text-base">{result.message}</p>
+                    <Button className="mt-2 w-full" onClick={onRetry}>
+                        <Icon name="refresh" />
+                        Coba lagi
+                    </Button>
+                </>
+            )}
         </div>
     );
 }

@@ -1,0 +1,113 @@
+import { usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useState } from 'react';
+import { destroy, store } from '@/routes/push';
+
+type State = 'unsupported' | 'denied' | 'off' | 'on' | 'busy';
+
+function keyToBytes(base64: string): Uint8Array<ArrayBuffer> {
+    const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4))
+        .replace(/-/g, '+')
+        .replace(/_/g, '/');
+    const raw = atob(padded);
+    const bytes = new Uint8Array(new ArrayBuffer(raw.length));
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+
+    return bytes;
+}
+
+/** Kirim ke server dengan cookie sesi dan token XSRF (endpoint push membalas 204, bukan halaman Inertia). */
+function send(
+    method: 'POST' | 'DELETE',
+    url: string,
+    body: unknown,
+): Promise<Response> {
+    const xsrf = decodeURIComponent(
+        document.cookie
+            .split('; ')
+            .find((c) => c.startsWith('XSRF-TOKEN='))
+            ?.slice(11) ?? '',
+    );
+
+    return fetch(url, {
+        method,
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-XSRF-TOKEN': xsrf,
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify(body),
+    });
+}
+
+/** Status dan tombol aktif/nonaktif notifikasi web push perangkat ini (FR-NOTIF-01). */
+export function usePush() {
+    const vapidKey = usePage().props.vapidPublicKey as string | null;
+    const supported =
+        typeof window !== 'undefined' &&
+        'serviceWorker' in navigator &&
+        'PushManager' in window &&
+        'Notification' in window &&
+        !!vapidKey;
+    const [state, setState] = useState<State>(
+        supported ? 'busy' : 'unsupported',
+    );
+
+    useEffect(() => {
+        if (!supported) return;
+        if (Notification.permission === 'denied') {
+            setState('denied');
+
+            return;
+        }
+        void navigator.serviceWorker
+            .getRegistration('/')
+            .then((reg) => reg?.pushManager.getSubscription())
+            .then((sub) => setState(sub ? 'on' : 'off'))
+            .catch(() => setState('off'));
+    }, [supported]);
+
+    const enable = useCallback(async () => {
+        if (!supported || !vapidKey) return;
+        setState('busy');
+        try {
+            if ((await Notification.requestPermission()) !== 'granted') {
+                setState('denied');
+
+                return;
+            }
+            const reg = await navigator.serviceWorker.register('/sw.js', {
+                scope: '/',
+            });
+            await navigator.serviceWorker.ready;
+            const sub = await reg.pushManager.subscribe({
+                userVisibleOnly: true,
+                applicationServerKey: keyToBytes(vapidKey),
+            });
+            const json = sub.toJSON();
+            const res = await send('POST', store.url(), {
+                endpoint: json.endpoint,
+                keys: json.keys,
+                contentEncoding: 'aes128gcm',
+            });
+            setState(res.ok ? 'on' : 'off');
+        } catch {
+            setState('off');
+        }
+    }, [supported, vapidKey]);
+
+    const disable = useCallback(async () => {
+        setState('busy');
+        const sub = await (
+            await navigator.serviceWorker.getRegistration('/')
+        )?.pushManager.getSubscription();
+        if (sub) {
+            await send('DELETE', destroy.url(), { endpoint: sub.endpoint });
+            await sub.unsubscribe();
+        }
+        setState('off');
+    }, []);
+
+    return { state, enable, disable };
+}

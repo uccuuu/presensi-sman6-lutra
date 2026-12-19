@@ -1,6 +1,5 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { StudentsIllustration } from '@/components/school-illustration';
@@ -24,12 +23,6 @@ type Props = {
 };
 
 type Kind = 'masuk' | 'pulang';
-
-const STATUS_TEXT: Record<string, string> = {
-    hadir: 'tepat waktu',
-    terlambat: 'terlambat',
-    cepat_pulang: 'cepat pulang',
-};
 
 /** Presensi harian: pilih jenis, lalu peta dan swafoto (PU-04). */
 export default function Attendance({
@@ -59,20 +52,7 @@ export default function Attendance({
                     url={store.url()}
                     data={{ type: kind }}
                     onCancel={() => setCapturing(false)}
-                    successMessage={(flash) => {
-                        const result = flash.attendance as
-                            | { type: string; time: string; status: string }
-                            | undefined;
-
-                        return (
-                            result &&
-                            `Absen ${result.type} tercatat pukul ${result.time}${STATUS_TEXT[result.status] ? `, ${STATUS_TEXT[result.status]}` : ''}.`
-                        );
-                    }}
-                    onDone={(message) => {
-                        if (message) toast.success(message);
-                        router.visit(beranda.url());
-                    }}
+                    onDone={() => router.visit(beranda.url())}
                 />
             </UserLayout>
         );
