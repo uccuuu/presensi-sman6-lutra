@@ -6,6 +6,7 @@ use App\Http\Controllers\Panel\AttendanceAreaController;
 use App\Http\Controllers\Panel\ClassController;
 use App\Http\Controllers\Panel\PeopleController;
 use App\Http\Controllers\Panel\PeopleImportController;
+use App\Http\Controllers\Panel\ReportController;
 use App\Http\Controllers\Panel\SchoolSettingsController;
 use App\Http\Controllers\User\ActivityAttendanceController;
 use App\Http\Controllers\User\AnnouncementController;
@@ -59,6 +60,8 @@ Route::middleware(['auth'])->group(function () {
     Route::put('panel/akun/{user}', [PeopleController::class, 'updateAccount'])->name('panel.accounts.update');
     Route::put('panel/akun/{user}/reset-sandi', [PeopleController::class, 'resetPassword'])->name('panel.accounts.reset-password');
     Route::delete('panel/akun/{user}/perangkat', [PeopleController::class, 'resetDevices'])->name('panel.accounts.reset-devices');
+
+    Route::get('panel/rekap/presensi', [ReportController::class, 'attendance'])->middleware('throttle:20,1')->name('panel.reports.attendance');
 
     Route::post('panel/tahun-ajaran', [ClassController::class, 'storeYear'])->name('panel.years.store');
     Route::put('panel/tahun-ajaran/{year}/aktifkan', [ClassController::class, 'activateYear'])->name('panel.years.activate');
