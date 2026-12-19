@@ -4,6 +4,7 @@ namespace App\Http\Controllers\User;
 
 use App\Actions\BindDevice;
 use App\Http\Controllers\Controller;
+use App\Models\Attendance;
 use App\Models\AttendanceArea;
 use App\Support\DailyStatusUpdater;
 use App\Support\SchoolCalendar;
@@ -12,11 +13,13 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Intervention\Image\Format;
 use Intervention\Image\Laravel\Facades\Image;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Presensi masuk dan pulang (FR-ATT-01 sampai FR-ATT-09, FR-PHOTO-03). */
 class AttendanceController extends Controller
@@ -102,5 +105,21 @@ class AttendanceController extends Controller
         ]);
 
         return back();
+    }
+
+    /** Tautan bertanda tangan yang kedaluwarsa dalam 10 menit untuk menampilkan swafoto. */
+    public static function photoUrl(Attendance $attendance): ?string
+    {
+        return $attendance->photo_path
+            ? URL::temporarySignedRoute('attendance.photo', now()->addMinutes(10), ['attendance' => $attendance])
+            : null;
+    }
+
+    public function photo(Attendance $attendance): StreamedResponse
+    {
+        Gate::authorize('viewPhoto', $attendance);
+        abort_unless($attendance->photo_path && Storage::disk('local')->exists($attendance->photo_path), 404);
+
+        return Storage::disk('local')->response($attendance->photo_path, headers: ['Cache-Control' => 'private, no-store']);
     }
 }

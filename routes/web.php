@@ -13,6 +13,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('presensi', [AttendanceController::class, 'store'])
         ->middleware('throttle:10,1')->name('attendance.store');
 
+    Route::get('presensi/{attendance}/foto', [AttendanceController::class, 'photo'])
+        ->middleware('signed')->name('attendance.photo');
+
     Route::post('pengajuan', [LeaveRequestController::class, 'store'])
         ->middleware('throttle:10,1')->name('leave-requests.store');
     Route::put('pengajuan/{leave}/setujui', [LeaveRequestController::class, 'approve'])->name('leave-requests.approve');

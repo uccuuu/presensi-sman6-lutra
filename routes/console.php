@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('presensi:tandai-alpa')->everyFiveMinutes()->withoutOverlapping(); // perintah sendiri memeriksa hari sekolah dan jam pulang
+Schedule::command('presensi:hapus-swafoto')->dailyAt('01:00');
