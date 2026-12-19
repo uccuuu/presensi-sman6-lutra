@@ -3,6 +3,7 @@
 use App\Http\Controllers\CorrectionController;
 use App\Http\Controllers\Panel\ActivityController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
+use App\Http\Controllers\Panel\ClassController;
 use App\Http\Controllers\Panel\PeopleController;
 use App\Http\Controllers\Panel\SchoolSettingsController;
 use App\Http\Controllers\User\ActivityAttendanceController;
@@ -47,6 +48,14 @@ Route::middleware(['auth'])->group(function () {
     Route::put('panel/akun/{user}', [PeopleController::class, 'updateAccount'])->name('panel.accounts.update');
     Route::put('panel/akun/{user}/reset-sandi', [PeopleController::class, 'resetPassword'])->name('panel.accounts.reset-password');
     Route::delete('panel/akun/{user}/perangkat', [PeopleController::class, 'resetDevices'])->name('panel.accounts.reset-devices');
+
+    Route::post('panel/tahun-ajaran', [ClassController::class, 'storeYear'])->name('panel.years.store');
+    Route::put('panel/tahun-ajaran/{year}/aktifkan', [ClassController::class, 'activateYear'])->name('panel.years.activate');
+    Route::post('panel/kelas', [ClassController::class, 'storeClass'])->name('panel.classes.store');
+    Route::put('panel/kelas/{class}', [ClassController::class, 'updateClass'])->name('panel.classes.update');
+    Route::post('panel/mapel', [ClassController::class, 'storeSubject'])->name('panel.subjects.store');
+    Route::post('panel/kelas/{class}/jadwal', [ClassController::class, 'storeSchedule'])->name('panel.schedules.store');
+    Route::delete('panel/jadwal/{schedule}', [ClassController::class, 'destroySchedule'])->name('panel.schedules.destroy');
 
     Route::put('panel/pengaturan/hari-sekolah', [SchoolSettingsController::class, 'updateSchoolDays'])->name('panel.settings.school-days');
     Route::put('panel/pengaturan/waktu-sholat', [SchoolSettingsController::class, 'updatePrayerWindows'])->name('panel.settings.prayer-windows');

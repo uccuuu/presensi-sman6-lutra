@@ -1,0 +1,79 @@
+<?php
+
+namespace Tests\Feature\Panel;
+
+use App\Enums\Role;
+use App\Models\AcademicYear;
+use App\Models\SchoolClass;
+use App\Models\Subject;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ClassTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleSeeder::class);
+        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+    }
+
+    private function teacher(Role ...$roles): int
+    {
+        $user = User::factory()->create()->assignRole(Role::Guru->value, ...array_map(fn ($r) => $r->value, $roles));
+
+        return $user->teacher()->create(['nip' => fake()->unique()->numerify('19##########')])->id;
+    }
+
+    public function test_only_one_academic_year_is_active()
+    {
+        $this->actingAs($this->admin)->post(route('panel.years.store'), ['name' => '2026/2027 Ganjil', 'starts_on' => '2026-07-13', 'ends_on' => '2026-12-31']);
+        $this->actingAs($this->admin)->post(route('panel.years.store'), ['name' => '2026/2027 Genap', 'starts_on' => '2027-01-04', 'ends_on' => '2027-06-30']);
+        [$odd, $even] = AcademicYear::orderBy('id')->get()->all();
+
+        $this->actingAs($this->admin)->put(route('panel.years.activate', $odd));
+        $this->actingAs($this->admin)->put(route('panel.years.activate', $even));
+
+        $this->assertSame([$even->id], AcademicYear::where('is_active', true)->pluck('id')->all());
+    }
+
+    public function test_class_needs_an_active_year_and_a_homeroom_teacher_with_the_role()
+    {
+        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10])->assertSessionHasErrors('name');
+
+        AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $plain = $this->teacher();
+        $homeroom = $this->teacher(Role::WaliKelas);
+
+        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $plain])->assertSessionHasErrors('homeroom_teacher_id');
+        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $homeroom])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-2', 'grade' => 10, 'homeroom_teacher_id' => $homeroom])->assertSessionHasErrors('homeroom_teacher_id');
+
+        $class = SchoolClass::firstOrFail();
+        $this->actingAs($this->admin)->put(route('panel.classes.update', $class), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $homeroom])->assertSessionHasNoErrors();
+    }
+
+    public function test_schedule_slot_is_unique_per_class_and_day()
+    {
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'XI-2', 'grade' => 11]);
+        $this->actingAs($this->admin)->post(route('panel.subjects.store'), ['name' => 'Matematika'])->assertSessionHasNoErrors();
+        $slot = ['teacher_id' => $this->teacher(), 'subject_id' => Subject::firstOrFail()->id, 'day' => 1, 'period' => 1, 'starts_at' => '07:30', 'ends_at' => '08:15'];
+
+        $this->actingAs($this->admin)->post(route('panel.schedules.store', $class), $slot)->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('panel.schedules.store', $class), $slot)->assertSessionHasErrors('period');
+        $this->actingAs($this->admin)->post(route('panel.schedules.store', $class), [...$slot, 'day' => 2])->assertSessionHasNoErrors();
+    }
+
+    public function test_only_admin_manages_classes()
+    {
+        $guru = User::factory()->create()->assignRole(Role::Guru->value);
+        $this->actingAs($guru)->post(route('panel.subjects.store'), ['name' => 'Biologi'])->assertForbidden();
+    }
+}

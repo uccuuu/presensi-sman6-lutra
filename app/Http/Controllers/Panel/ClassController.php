@@ -1,0 +1,138 @@
+<?php
+
+namespace App\Http\Controllers\Panel;
+
+use App\Enums\Role;
+use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
+use App\Models\Schedule;
+use App\Models\SchoolClass;
+use App\Models\Subject;
+use App\Models\Teacher;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator as ValidatorFactory;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+use Inertia\Inertia;
+
+/** Tahun ajaran, kelas dan wali kelas, mata pelajaran, serta jadwal mengajar (FR-DATA-02). */
+class ClassController extends Controller
+{
+    public function storeYear(Request $request): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:50', 'unique:academic_years,name'],
+            'starts_on' => ['required', 'date'],
+            'ends_on' => ['required', 'date', 'after:starts_on'],
+        ]);
+        AcademicYear::create($data);
+
+        return $this->saved($request, "Tahun ajaran {$data['name']} ditambah");
+    }
+
+    /** Hanya satu tahun ajaran aktif; kelas baru dibuat di tahun aktif. */
+    public function activateYear(Request $request, AcademicYear $year): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        DB::transaction(function () use ($year) {
+            AcademicYear::whereKeyNot($year->id)->update(['is_active' => false]);
+            $year->update(['is_active' => true]);
+        });
+
+        return $this->saved($request, "Tahun ajaran {$year->name} diaktifkan");
+    }
+
+    public function storeClass(Request $request): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        $year = AcademicYear::where('is_active', true)->first();
+        if (! $year) {
+            return back()->withErrors(['name' => 'Aktifkan tahun ajaran terlebih dahulu.']);
+        }
+
+        $data = $this->validateClass($request, $year->id);
+        SchoolClass::create([...$data, 'academic_year_id' => $year->id]);
+
+        return $this->saved($request, "Kelas {$data['name']} ditambah");
+    }
+
+    public function updateClass(Request $request, SchoolClass $class): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        $class->update($this->validateClass($request, $class->academic_year_id, $class));
+
+        return $this->saved($request, "Kelas {$class->name} diubah");
+    }
+
+    public function storeSubject(Request $request): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        $data = $request->validate(['name' => ['required', 'string', 'max:100', 'unique:subjects,name']]);
+        Subject::create($data);
+
+        return $this->saved($request, "Mata pelajaran {$data['name']} ditambah");
+    }
+
+    public function storeSchedule(Request $request, SchoolClass $class): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        $data = $request->validate([
+            'teacher_id' => ['required', 'integer', 'exists:teachers,id'],
+            'subject_id' => ['required', 'integer', 'exists:subjects,id'],
+            'day' => ['required', 'integer', 'between:1,6'],
+            'period' => ['required', 'integer', 'between:1,15',
+                Rule::unique('schedules')->where('school_class_id', $class->id)->where('day', $request->integer('day'))],
+            'starts_at' => ['required', 'date_format:H:i'],
+            'ends_at' => ['required', 'date_format:H:i', 'after:starts_at'],
+        ]);
+        Schedule::create([...$data, 'school_class_id' => $class->id]);
+
+        return $this->saved($request, "Jadwal kelas {$class->name} ditambah");
+    }
+
+    public function destroySchedule(Request $request, Schedule $schedule): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        $schedule->delete();
+
+        return $this->saved($request, 'Jadwal dihapus');
+    }
+
+    /** @return array<string, mixed> */
+    private function validateClass(Request $request, int $yearId, ?SchoolClass $class = null): array
+    {
+        return ValidatorFactory::make($request->all(), [
+            'name' => ['required', 'string', 'max:30',
+                Rule::unique('school_classes')->where('academic_year_id', $yearId)->ignore($class)],
+            'grade' => ['required', 'integer', 'in:10,11,12'],
+            'homeroom_teacher_id' => ['nullable', 'integer', 'exists:teachers,id',
+                Rule::unique('school_classes')->where('academic_year_id', $yearId)->ignore($class)],
+        ], [
+            'homeroom_teacher_id.unique' => 'Guru ini sudah menjadi wali kelas lain.',
+        ])->after(function (Validator $validator) use ($request) {
+            $teacher = Teacher::find($request->integer('homeroom_teacher_id'));
+            if ($request->filled('homeroom_teacher_id') && ! $teacher?->user?->hasRole(Role::WaliKelas->value)) {
+                $validator->errors()->add('homeroom_teacher_id', 'Beri peran wali kelas pada guru ini terlebih dahulu.');
+            }
+        })->validate();
+    }
+
+    private function saved(Request $request, string $description): RedirectResponse
+    {
+        activity('kelas')->causedBy($request->user())->log($description);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $description.'.']);
+
+        return back();
+    }
+}
