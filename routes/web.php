@@ -3,6 +3,7 @@
 use App\Http\Controllers\CorrectionController;
 use App\Http\Controllers\Panel\ActivityController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
+use App\Http\Controllers\Panel\SchoolSettingsController;
 use App\Http\Controllers\User\ActivityAttendanceController;
 use App\Http\Controllers\User\AttendanceController;
 use App\Http\Controllers\User\LeaveRequestController;
@@ -39,6 +40,11 @@ Route::middleware(['auth'])->group(function () {
     Route::put('panel/kegiatan/{activity}', [ActivityController::class, 'update'])->name('panel.activities.update');
     Route::put('panel/kegiatan/{activity}/anggota', [ActivityController::class, 'syncMembers'])->name('panel.activities.members');
     Route::post('panel/kegiatan/{activity}/sesi', [ActivityController::class, 'storeSession'])->name('panel.activities.sessions.store');
+
+    Route::put('panel/pengaturan/hari-sekolah', [SchoolSettingsController::class, 'updateSchoolDays'])->name('panel.settings.school-days');
+    Route::put('panel/pengaturan/waktu-sholat', [SchoolSettingsController::class, 'updatePrayerWindows'])->name('panel.settings.prayer-windows');
+    Route::post('panel/kalender', [SchoolSettingsController::class, 'storeCalendarEvent'])->name('panel.calendar.store');
+    Route::delete('panel/kalender/{event}', [SchoolSettingsController::class, 'destroyCalendarEvent'])->name('panel.calendar.destroy');
 
     Route::put('panel/area/base', [AttendanceAreaController::class, 'updateBase'])
         ->middleware('throttle:10,1')->name('panel.area.base');
