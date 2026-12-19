@@ -168,7 +168,7 @@ function TodayCard({ today }: { today: Today }) {
     const done = today.masuk && today.pulang;
 
     return (
-        <section className="flex flex-col gap-4 rounded-xl bg-navy p-4 text-primary-foreground shadow-card">
+        <section className="flex flex-col gap-4 rounded-xl bg-primary p-4 text-primary-foreground shadow-card">
             <div className="flex items-start justify-between gap-3">
                 <div>
                     <p className="text-sm font-medium opacity-80">
@@ -184,13 +184,13 @@ function TodayCard({ today }: { today: Today }) {
             </div>
             {today.schoolDay && (
                 <dl className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-md bg-white/10 px-3 py-2">
+                    <div className="rounded-md bg-white/15 px-3 py-2">
                         <dt className="font-medium opacity-80">Masuk</dt>
                         <dd className="text-label-lg tabular-nums">
                             {today.masuk ?? '—'}
                         </dd>
                     </div>
-                    <div className="rounded-md bg-white/10 px-3 py-2">
+                    <div className="rounded-md bg-white/15 px-3 py-2">
                         <dt className="font-medium opacity-80">Pulang</dt>
                         <dd className="text-label-lg tabular-nums">
                             {today.pulang ?? '—'}
