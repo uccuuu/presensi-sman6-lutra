@@ -1,4 +1,4 @@
-import { StudentsIllustration } from '@/components/school-illustration';
+import { Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { beranda } from '@/routes';
 
@@ -68,7 +68,7 @@ const SECTIONS = [
     },
     {
         title: 'Cara absen',
-        art: <StudentsIllustration className="h-28 w-auto shrink-0" />,
+        art: <Character className="h-28 w-auto shrink-0" />,
         steps: [
             'Pastikan Anda berada di dalam area sekolah dan GPS ponsel aktif.',
             'Ketuk tombol Absen, pilih jenis presensi, lalu tunggu titik Anda masuk ke area di peta.',

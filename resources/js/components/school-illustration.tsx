@@ -444,3 +444,21 @@ export function StudentsIllustration({ className }: { className?: string }) {
         </svg>
     );
 }
+
+/** Satu tokoh: siswa untuk 'L', siswi untuk 'P' (FR-UI-01). */
+export function StudentFigure({
+    gender,
+    className,
+}: {
+    gender: 'L' | 'P';
+    className?: string;
+}) {
+    return (
+        <svg viewBox="0 0 64 140" className={className} aria-hidden="true">
+            <ellipse cx="32" cy="134" rx="26" ry="4" fill="#E3EAF7" />
+            <g transform={gender === 'L' ? 'translate(2 4)' : 'translate(1 2)'}>
+                {gender === 'L' ? <Boy /> : <Girl />}
+            </g>
+        </svg>
+    );
+}

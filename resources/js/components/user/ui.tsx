@@ -3,7 +3,11 @@ import { id } from 'date-fns/locale';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
-import { StudentsIllustration } from '@/components/school-illustration';
+import { usePage } from '@inertiajs/react';
+import {
+    StudentFigure,
+    StudentsIllustration,
+} from '@/components/school-illustration';
 import { cn } from '@/lib/utils';
 
 export function Panel({
@@ -100,7 +104,7 @@ export function EmptyState({
 }) {
     return (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-4 py-6 text-center shadow-card">
-            <StudentsIllustration className="h-28 w-auto" />
+            <Character className="h-28 w-auto" />
             <p className="text-headline-sm">{title}</p>
             {description && (
                 <p className="text-sm font-medium text-muted-foreground">
@@ -126,4 +130,15 @@ export function dateRange(start: string, end: string): string {
     return start === end
         ? longDate(start)
         : `${format(parseISO(start), 'd MMM', { locale: id })} – ${format(parseISO(end), 'd MMM yyyy', { locale: id })}`;
+}
+
+/** Ilustrasi tokoh sesuai jenis kelamin pengguna; dua tokoh bila jenis kelamin tidak tercatat (FR-UI-01). */
+export function Character({ className }: { className?: string }) {
+    const gender = usePage().props.auth.gender;
+
+    return gender ? (
+        <StudentFigure gender={gender} className={className} />
+    ) : (
+        <StudentsIllustration className={className} />
+    );
 }

@@ -2,7 +2,19 @@ import { usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 import { destroy, store } from '@/routes/push';
 
-type State = 'unsupported' | 'denied' | 'off' | 'on' | 'busy';
+type State = 'unsupported' | 'install' | 'denied' | 'off' | 'on' | 'busy';
+
+/** iPhone dan iPad hanya mendukung web push bila aplikasi dibuka dari layar utama (FR-NOTIF-01). */
+function needsHomeScreen(): boolean {
+    const ios =
+        /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+    return ios && !standalone;
+}
 
 function keyToBytes(base64: string): Uint8Array<ArrayBuffer> {
     const padded = (base64 + '='.repeat((4 - (base64.length % 4)) % 4))
@@ -44,14 +56,16 @@ function send(
 /** Status dan tombol aktif/nonaktif notifikasi web push perangkat ini (FR-NOTIF-01). */
 export function usePush() {
     const vapidKey = usePage().props.vapidPublicKey as string | null;
+    const install = typeof window !== 'undefined' && needsHomeScreen();
     const supported =
+        !install &&
         typeof window !== 'undefined' &&
         'serviceWorker' in navigator &&
         'PushManager' in window &&
         'Notification' in window &&
         !!vapidKey;
     const [state, setState] = useState<State>(
-        supported ? 'busy' : 'unsupported',
+        install ? 'install' : supported ? 'busy' : 'unsupported',
     );
 
     useEffect(() => {

@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
-import { StudentsIllustration } from '@/components/school-illustration';
-import { Chip, longDate, Panel } from '@/components/user/ui';
+import { Chip, longDate, Panel, Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { attendance as classAttendance } from '@/routes/classes';
 import {
@@ -88,7 +87,7 @@ export default function Homeroom({
                                 </div>
                             ))}
                         </dl>
-                        <StudentsIllustration className="hidden h-24 w-auto shrink-0 min-[400px]:block" />
+                        <Character className="hidden h-24 w-auto shrink-0 min-[400px]:block" />
                     </div>
                     <p className="mt-3 text-sm font-medium text-muted-foreground">
                         {schoolClass.students} siswa aktif

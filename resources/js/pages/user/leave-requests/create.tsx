@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { index, store } from '@/routes/leave-requests';
@@ -36,6 +37,7 @@ export default function CreateLeaveRequest({
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const needsLetter = isStudent && type !== 'cepat_pulang';
+    const [started, setStarted] = useState(false);
 
     useEffect(
         () => () => {
@@ -43,6 +45,35 @@ export default function CreateLeaveRequest({
         },
         [preview],
     );
+
+    // Halaman pembuka sebelum formulir (FR-ATT-00D).
+    if (!started) {
+        return (
+            <UserLayout
+                title="Buat pengajuan"
+                back={index.url()}
+                width="narrow"
+            >
+                <section className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-6 text-center shadow-card">
+                    <Character className="h-36 w-auto" />
+                    <h2 className="text-headline-md">
+                        Tidak bisa hadir penuh?
+                    </h2>
+                    <p className="text-base text-muted-foreground">
+                        {isStudent
+                            ? 'Ajukan izin atau sakit dengan foto surat bertanda tangan orang tua, atau ajukan cepat pulang. Wali kelas akan memeriksanya.'
+                            : 'Ajukan izin, sakit, dinas luar, atau cepat pulang beserta lampirannya. Admin sekolah akan memeriksanya.'}
+                    </p>
+                    <Button
+                        className="mt-2 w-full"
+                        onClick={() => setStarted(true)}
+                    >
+                        Lanjut isi pengajuan
+                    </Button>
+                </section>
+            </UserLayout>
+        );
+    }
 
     return (
         <UserLayout title="Buat pengajuan" back={index.url()} width="narrow">

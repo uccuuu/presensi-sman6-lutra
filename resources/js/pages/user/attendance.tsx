@@ -2,10 +2,9 @@ import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
-import { StudentsIllustration } from '@/components/school-illustration';
 import { Button } from '@/components/ui/button';
 import { OnSiteCapture } from '@/components/user/on-site-capture';
-import { Chip, StatusChip } from '@/components/user/ui';
+import { Chip, StatusChip, Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { beranda } from '@/routes';
@@ -98,7 +97,7 @@ export default function Attendance({
                         </>
                     )}
                 </div>
-                <StudentsIllustration className="h-24 w-auto shrink-0" />
+                <Character className="h-24 w-auto shrink-0" />
             </section>
 
             <section aria-labelledby="jenis">

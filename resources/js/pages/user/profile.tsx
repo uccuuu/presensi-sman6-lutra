@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
@@ -6,13 +6,14 @@ import { Spinner } from '@/components/ui/spinner';
 import { initials } from '@/components/user/identity-card';
 import { usePush } from '@/hooks/use-push';
 import UserLayout from '@/layouts/user-layout';
-import { guide, logout } from '@/routes';
+import { dashboard, guide, logout } from '@/routes';
 import { index as leaveRequests } from '@/routes/leave-requests';
 import { password } from '@/routes/profil';
 import type { IdentityCard as Card } from '@/types/app';
 
 const PUSH_TEXT = {
     unsupported: 'Tidak didukung di peramban ini',
+    install: 'Di iPhone, pasang aplikasi ke layar utama dulu',
     denied: 'Diblokir; izinkan di pengaturan peramban',
     off: 'Nonaktif',
     on: 'Aktif di perangkat ini',
@@ -22,6 +23,10 @@ const PUSH_TEXT = {
 /** Profil pengguna (PU-15). */
 export default function Profile({ card }: { card: Card }) {
     const push = usePush();
+    // Pindah peran (FR-NAV-06) bagi guru yang juga admin atau kepala sekolah.
+    const isLeader = usePage().props.auth.roles.some((role) =>
+        ['admin', 'kepala_sekolah', 'super_admin'].includes(role),
+    );
     const idLabel = card.kind === 'siswa' ? 'NISN' : 'NIP';
 
     return (
@@ -60,7 +65,9 @@ export default function Profile({ card }: { card: Card }) {
                             ? push.disable
                             : push.state === 'off'
                               ? push.enable
-                              : undefined
+                              : push.state === 'install'
+                                ? () => router.visit(guide.url())
+                                : undefined
                     }
                     trailing={
                         push.state === 'busy' ? (
@@ -84,6 +91,13 @@ export default function Profile({ card }: { card: Card }) {
                     label="Ganti kata sandi"
                 />
                 <Row href={guide.url()} icon="help" label="Panduan" />
+                {isLeader && (
+                    <Row
+                        href={dashboard.url()}
+                        icon="swap_horiz"
+                        label="Pindah ke panel pimpinan"
+                    />
+                )}
                 <Item
                     icon="power_settings_new"
                     label="Keluar akun"

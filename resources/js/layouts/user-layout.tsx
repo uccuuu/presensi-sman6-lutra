@@ -4,7 +4,15 @@ import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { SchoolIdentity } from '@/components/school-identity';
 import { cn } from '@/lib/utils';
-import { beranda, guide, history, homeroom, profil, schedule } from '@/routes';
+import {
+    beranda,
+    dashboard,
+    guide,
+    history,
+    homeroom,
+    profil,
+    schedule,
+} from '@/routes';
 import { index as activities } from '@/routes/activities';
 import { index as announcements } from '@/routes/announcements';
 import { index as attendance } from '@/routes/attendance';
@@ -25,6 +33,8 @@ type Props = {
 };
 
 type NavItem = { label: string; href: string; icon: IconName };
+
+const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin'];
 
 /** Menu sesuai peran (PU-03): siswa dan pegawai melihat Riwayat, guru Jurnal, wali kelas Kelas. */
 function useNav() {
@@ -71,7 +81,11 @@ function useNav() {
         { label: 'Profil', href: profil.url(), icon: 'person' },
     ];
 
-    return { bottom, side };
+    return {
+        bottom,
+        side,
+        isLeader: roles.some((role) => LEADER_ROLES.includes(role)),
+    };
 }
 
 function useIsActive() {
@@ -95,7 +109,7 @@ export default function UserLayout({
     children,
 }: Props) {
     return (
-        <div className="min-h-svh bg-background text-foreground md:flex">
+        <div className="min-h-svh bg-background text-foreground min-[600px]:flex">
             <Head title={title} />
             <SideNav />
 
@@ -103,7 +117,7 @@ export default function UserLayout({
                 <header className="sticky top-0 z-20 border-b border-border bg-card">
                     <div
                         className={cn(
-                            'mx-auto flex h-14 w-full items-center justify-between gap-3 px-4 md:h-16 md:px-6',
+                            'mx-auto flex h-14 w-full items-center justify-between gap-3 px-4 min-[600px]:h-16 min-[600px]:px-6',
                             width === 'wide'
                                 ? 'max-w-5xl 2xl:max-w-6xl'
                                 : 'max-w-2xl',
@@ -120,7 +134,7 @@ export default function UserLayout({
                                         <Icon name="arrow_back" />
                                     </Link>
                                 )}
-                                <h1 className="truncate text-headline-sm md:text-headline-md">
+                                <h1 className="truncate text-headline-sm min-[600px]:text-headline-md">
                                     {title}
                                 </h1>
                             </div>
@@ -131,7 +145,7 @@ export default function UserLayout({
 
                 <main
                     className={cn(
-                        'mx-auto flex w-full flex-col gap-4 px-4 pt-4 pb-28 md:px-6 md:pt-6 md:pb-10',
+                        'mx-auto flex w-full flex-col gap-4 px-4 pt-4 pb-28 min-[600px]:px-6 min-[600px]:pt-6 min-[600px]:pb-10',
                         width === 'wide'
                             ? 'max-w-5xl 2xl:max-w-6xl'
                             : 'max-w-2xl',
@@ -170,21 +184,21 @@ function NotificationBell() {
 /** Tablet (md): rel ikon sempit seperti Stitch PU-03 768 px. Laptop (lg): menu samping lengkap seperti PU-03 1280 px. */
 function SideNav() {
     const isActive = useIsActive();
-    const { side } = useNav();
+    const { side, isLeader } = useNav();
 
     return (
-        <aside className="sticky top-0 hidden h-svh w-28 shrink-0 flex-col items-center gap-4 overflow-y-auto border-r border-border bg-card px-2 py-4 md:flex lg:w-64 lg:items-stretch lg:px-4">
-            <div className="hidden lg:block [&>div]:justify-start">
+        <aside className="sticky top-0 hidden h-svh w-28 shrink-0 flex-col items-center gap-4 overflow-y-auto border-r border-border bg-card px-2 py-4 min-[600px]:flex min-[840px]:w-64 min-[840px]:items-stretch min-[840px]:px-4">
+            <div className="hidden min-[840px]:block [&>div]:justify-start">
                 <SchoolIdentity />
             </div>
             <Link
                 href={attendance.url()}
                 aria-label="Absen"
                 aria-current={isActive(attendance.url()) ? 'page' : undefined}
-                className="inline-flex size-14 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] lg:h-13 lg:w-full lg:rounded-md"
+                className="inline-flex size-14 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] min-[840px]:h-13 min-[840px]:w-full min-[840px]:rounded-md"
             >
                 <Icon name="fingerprint" />
-                <span className="hidden lg:inline">Absen</span>
+                <span className="hidden min-[840px]:inline">Absen</span>
             </Link>
             <nav
                 aria-label="Navigasi utama"
@@ -196,7 +210,7 @@ function SideNav() {
                         href={link.href}
                         aria-current={isActive(link.href) ? 'page' : undefined}
                         className={cn(
-                            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-label-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:min-h-12 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-label-lg',
+                            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-label-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:text-label-lg',
                             isActive(link.href)
                                 ? 'bg-accent text-primary'
                                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -209,12 +223,21 @@ function SideNav() {
                         {isActive(link.href) && (
                             <span
                                 aria-hidden="true"
-                                className="ml-auto hidden size-1.5 rounded-full bg-yellow lg:block"
+                                className="ml-auto hidden size-1.5 rounded-full bg-yellow min-[840px]:block"
                             />
                         )}
                     </Link>
                 ))}
             </nav>
+            {isLeader && (
+                <Link
+                    href={dashboard.url()}
+                    className="mt-auto flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-md border border-border px-1 text-label-sm text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:text-label-md"
+                >
+                    <Icon name="swap_horiz" />
+                    <span className="max-w-full truncate">Pindah ke panel</span>
+                </Link>
+            )}
         </aside>
     );
 }
@@ -249,7 +272,7 @@ function BottomNav() {
     return (
         <nav
             aria-label="Navigasi utama"
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] min-[600px]:hidden"
         >
             <div className="mx-auto grid h-16 w-full max-w-[640px] grid-cols-5 items-center px-1 text-center">
                 {item(bottom[0])}
