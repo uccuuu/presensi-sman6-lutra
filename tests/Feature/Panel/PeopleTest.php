@@ -1,0 +1,96 @@
+<?php
+
+namespace Tests\Feature\Panel;
+
+use App\Enums\Role;
+use App\Models\AcademicYear;
+use App\Models\SchoolClass;
+use App\Models\User;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PeopleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleSeeder::class);
+        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+    }
+
+    public function test_admin_creates_a_student_with_a_one_time_password()
+    {
+        $response = $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), [
+            'name' => 'Andi Saputra', 'identifier' => '0071234567', 'gender' => 'L',
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $user = User::where('username', '0071234567')->firstOrFail();
+        $this->assertTrue($user->hasRole(Role::Siswa->value));
+        $this->assertTrue($user->must_change_password);
+        $this->assertSame('0071234567', $user->student?->nisn);
+
+        $this->assertDatabaseHas('activity_log', ['log_name' => 'akun']);
+    }
+
+    public function test_identifier_must_be_unique()
+    {
+        $data = ['name' => 'Budi', 'identifier' => '19800101', 'gender' => 'L'];
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), $data)->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), $data)->assertSessionHasErrors('identifier');
+    }
+
+    public function test_admin_edits_a_student_and_archives_on_graduation()
+    {
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => 'Cici', 'identifier' => '0070000001', 'gender' => 'P']);
+        $user = User::where('username', '0070000001')->firstOrFail();
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X IPA 1', 'grade' => 10]);
+
+        $this->actingAs($this->admin)->put(route('panel.people.update', $user), ['name' => 'Cici Amelia', 'gender' => 'P', 'school_class_id' => $class->id])->assertSessionHasNoErrors();
+        $this->assertSame($class->id, $user->student()->value('school_class_id'));
+
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $user), ['student_status' => 'lulus'])->assertSessionHasNoErrors();
+        $this->assertFalse($user->fresh()?->is_active);
+        $this->assertSame('lulus', $user->student()->value('status'));
+    }
+
+    public function test_admin_resets_password_and_devices()
+    {
+        $user = User::factory()->create(['must_change_password' => false])->assignRole(Role::Guru->value);
+        $user->devices()->create(['token_hash' => hash('sha256', 'x'), 'last_used_at' => now()]);
+        $oldHash = $user->password;
+
+        $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $user))->assertSessionHasNoErrors();
+        $user->refresh();
+        $this->assertNotSame($oldHash, $user->password);
+        $this->assertTrue($user->must_change_password);
+
+        $this->actingAs($this->admin)->delete(route('panel.accounts.reset-devices', $user));
+        $this->assertSame(0, $user->devices()->count());
+    }
+
+    public function test_admin_cannot_touch_super_admin_or_grant_admin()
+    {
+        $super = User::factory()->withTwoFactor()->create()->assignRole(Role::SuperAdmin->value);
+        $guru = User::factory()->create()->assignRole(Role::Guru->value);
+
+        $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $super))->assertForbidden();
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $super), ['is_active' => false])->assertForbidden();
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $guru), ['roles' => ['admin']])->assertSessionHasErrors('roles.0');
+
+        $this->actingAs($super)->put(route('panel.accounts.update', $guru), ['roles' => ['guru', 'wali_kelas', 'admin']])->assertSessionHasNoErrors();
+        $this->assertTrue($guru->fresh()?->hasAllRoles(['guru', 'wali_kelas', 'admin']));
+    }
+
+    public function test_only_admins_manage_accounts()
+    {
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $this->actingAs($kepsek)->post(route('panel.people.store', 'guru'), ['name' => 'X', 'identifier' => '1'])->assertForbidden();
+    }
+}

@@ -38,6 +38,8 @@ class AppServiceProvider extends ServiceProvider
         // Area dasar hanya Super Admin; perluasan juga Kepala Sekolah (FR-AREA-01, FR-AREA-03, FR-AREA-05).
         Gate::define('draw-area', fn (User $user) => $user->hasRole(Role::SuperAdmin->value));
         // Jadwal, pengaturan, kalender, dan kelas kegiatan dikelola Admin.
+        // Data, akun, dan perangkat dikelola Super Admin dan Admin.
+        Gate::define('manage-accounts', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value]));
         Gate::define('manage-school', fn (User $user) => $user->hasRole(Role::Admin->value));
         Gate::define('attend', fn (User $user) => $user->hasAnyRole([Role::Guru->value, Role::WaliKelas->value, Role::Pegawai->value, Role::Siswa->value]));
         Gate::define('adjust-area', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::KepalaSekolah->value]));

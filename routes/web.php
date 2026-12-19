@@ -3,6 +3,7 @@
 use App\Http\Controllers\CorrectionController;
 use App\Http\Controllers\Panel\ActivityController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
+use App\Http\Controllers\Panel\PeopleController;
 use App\Http\Controllers\Panel\SchoolSettingsController;
 use App\Http\Controllers\User\ActivityAttendanceController;
 use App\Http\Controllers\User\AttendanceController;
@@ -40,6 +41,12 @@ Route::middleware(['auth'])->group(function () {
     Route::put('panel/kegiatan/{activity}', [ActivityController::class, 'update'])->name('panel.activities.update');
     Route::put('panel/kegiatan/{activity}/anggota', [ActivityController::class, 'syncMembers'])->name('panel.activities.members');
     Route::post('panel/kegiatan/{activity}/sesi', [ActivityController::class, 'storeSession'])->name('panel.activities.sessions.store');
+
+    Route::post('panel/orang/{kind}', [PeopleController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.people.store');
+    Route::put('panel/orang/{user}', [PeopleController::class, 'update'])->name('panel.people.update');
+    Route::put('panel/akun/{user}', [PeopleController::class, 'updateAccount'])->name('panel.accounts.update');
+    Route::put('panel/akun/{user}/reset-sandi', [PeopleController::class, 'resetPassword'])->name('panel.accounts.reset-password');
+    Route::delete('panel/akun/{user}/perangkat', [PeopleController::class, 'resetDevices'])->name('panel.accounts.reset-devices');
 
     Route::put('panel/pengaturan/hari-sekolah', [SchoolSettingsController::class, 'updateSchoolDays'])->name('panel.settings.school-days');
     Route::put('panel/pengaturan/waktu-sholat', [SchoolSettingsController::class, 'updatePrayerWindows'])->name('panel.settings.prayer-windows');

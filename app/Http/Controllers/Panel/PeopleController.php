@@ -1,0 +1,150 @@
+<?php
+
+namespace App\Http\Controllers\Panel;
+
+use App\Actions\CreatePerson;
+use App\Enums\Role;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+
+/** Admin mengelola data guru, pegawai, dan siswa beserta akunnya (FR-DATA-01, FR-AUTH-06). */
+class PeopleController extends Controller
+{
+    // Pembina dari luar sekolah hanya punya akun dengan peran pembina (FR-ACT-05).
+    private const KINDS = ['guru' => Role::Guru, 'pegawai' => Role::Pegawai, 'siswa' => Role::Siswa, 'pembina' => Role::Pembina];
+
+    public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse
+    {
+        Gate::authorize('manage-accounts');
+        $role = self::KINDS[$kind] ?? abort(404);
+
+        $data = $request->validate($this->rules($role));
+        [$user, $password] = $createPerson($role, $data);
+
+        activity('akun')->causedBy($request->user())->performedOn($user)->log("Akun {$kind} {$user->name} dibuat");
+
+        return $this->withCredentials($user, $password, 'Akun dibuat.');
+    }
+
+    public function update(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('manage-accounts');
+        $role = collect(self::KINDS)->first(fn (Role $role) => $user->hasRole($role->value)) ?? abort(404);
+
+        $data = $request->validate($this->rules($role, $user));
+        $user->update(['name' => $data['name']]);
+        match ($role) {
+            Role::Siswa => $user->student?->update(['gender' => $data['gender'], 'school_class_id' => $data['school_class_id'] ?? null]),
+            Role::Pegawai => $user->staff?->update(['position' => $data['position'] ?? null]),
+            Role::Pembina => null,
+            default => $user->teacher?->update(['gender' => $data['gender'] ?? null]),
+        };
+
+        activity('akun')->causedBy($request->user())->performedOn($user)->withProperties($data)->log("Data {$user->name} diubah");
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data diperbarui.']);
+
+        return back();
+    }
+
+    /** Siswa lulus atau pindah diarsipkan tanpa menghapus riwayat (FR-DATA-03). */
+    public function updateAccount(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('manage-accounts');
+        abort_if($user->hasRole(Role::SuperAdmin->value) && ! $request->user()->hasRole(Role::SuperAdmin->value), 403);
+
+        $data = $request->validate([
+            'is_active' => ['sometimes', 'boolean'],
+            'device_limit' => ['sometimes', 'integer', 'between:1,5'],
+            'student_status' => ['sometimes', Rule::in(['aktif', 'lulus', 'pindah'])],
+            'roles' => ['sometimes', 'array'],
+            'roles.*' => [Rule::in($this->assignableRoles($request->user()))],
+        ]);
+
+        if (isset($data['roles'])) {
+            // Super Admin tidak dapat diberikan atau dicabut lewat panel.
+            $keep = $user->hasRole(Role::SuperAdmin->value) ? [Role::SuperAdmin->value] : [];
+            $user->syncRoles([...$keep, ...$data['roles']]);
+        }
+
+        $user->forceFill(collect($data)->only(['is_active', 'device_limit'])->all())->save();
+        if (isset($data['student_status'])) {
+            $user->student?->update(['status' => $data['student_status']]);
+            $user->forceFill(['is_active' => $data['student_status'] === 'aktif'])->save();
+        }
+
+        activity('akun')->causedBy($request->user())->performedOn($user)->withProperties($data)->log("Akun {$user->name} diubah");
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Akun diperbarui.']);
+
+        return back();
+    }
+
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('manage-accounts');
+        abort_if($user->hasRole(Role::SuperAdmin->value), 403);
+
+        $password = Str::password(10, symbols: false);
+        $user->forceFill(['password' => $password, 'must_change_password' => true])->save();
+
+        activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi {$user->name} direset");
+
+        return $this->withCredentials($user, $password, 'Sandi direset.');
+    }
+
+    public function resetDevices(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('manage-accounts');
+
+        $user->devices()->delete();
+        activity('akun')->causedBy($request->user())->performedOn($user)->log("Perangkat {$user->name} direset");
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Perangkat direset. Pengguna dapat login dari perangkat baru.']);
+
+        return back();
+    }
+
+    /** @return list<string> */
+    private function assignableRoles(User $actor): array
+    {
+        $roles = [Role::KepalaSekolah, Role::Guru, Role::WaliKelas, Role::Pembina, Role::Pegawai, Role::Siswa];
+        if ($actor->hasRole(Role::SuperAdmin->value)) {
+            $roles[] = Role::Admin;
+        }
+
+        return array_map(fn (Role $role) => $role->value, $roles);
+    }
+
+    /** Sandi awal hanya ditampilkan sekali kepada admin untuk diserahkan ke pengguna. */
+    private function withCredentials(User $user, string $password, string $message): RedirectResponse
+    {
+        Inertia::flash('credentials', ['username' => $user->username, 'password' => $password]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+
+        return back();
+    }
+
+    /** @return array<string, mixed> */
+    private function rules(Role $role, ?User $user = null): array
+    {
+        $identifier = match ($role) {
+            Role::Siswa => ['required', 'string', 'max:20', 'alpha_num', Rule::unique('students', 'nisn')],
+            Role::Pegawai => ['required', 'string', 'max:30', 'alpha_num', Rule::unique('staff', 'nip')],
+            Role::Pembina => ['required', 'string', 'max:30', 'alpha_dash'],
+            default => ['required', 'string', 'max:30', 'alpha_num', Rule::unique('teachers', 'nip')],
+        };
+
+        return array_filter([
+            'name' => ['required', 'string', 'max:150'],
+            // NIP/NISN menjadi username dan tidak diubah setelah dibuat.
+            'identifier' => $user ? null : [...$identifier, Rule::unique('users', 'username')],
+            'gender' => $role === Role::Siswa ? ['required', 'in:L,P'] : ($role === Role::Guru ? ['nullable', 'in:L,P'] : null),
+            'school_class_id' => $role === Role::Siswa ? ['nullable', 'integer', 'exists:school_classes,id'] : null,
+            'position' => $role === Role::Pegawai ? ['nullable', 'string', 'max:100'] : null,
+        ]);
+    }
+}
