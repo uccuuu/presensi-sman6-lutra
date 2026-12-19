@@ -7,7 +7,7 @@ import { Icon } from '@/components/icon';
 export function SchoolIdentity() {
     return (
         <div className="flex items-center justify-center gap-3">
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-md border border-border bg-card text-primary shadow-card">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-yellow text-navy shadow-card">
                 <Icon name="school" />
             </div>
             <div>

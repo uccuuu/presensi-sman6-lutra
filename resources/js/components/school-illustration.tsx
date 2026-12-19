@@ -17,13 +17,13 @@ function Boy() {
             {/* kaki/celana */}
             <path
                 d="M17 78 L43 78 L44 120 L34 120 L30.5 92 L27 120 L17 120 Z"
-                fill="#4A6286"
+                fill="#9CA3AD"
             />
-            <path d="M30.5 92 L34 120 L44 120 L43 80 Z" fill="#435A7D" />
+            <path d="M30.5 92 L34 120 L44 120 L43 80 Z" fill="#8A929C" />
             {/* sepatu */}
             <path
                 d="M15 119 L28 119 Q30 124 28 126 L12 126 Q11 121 15 119 Z"
-                fill="#3B5274"
+                fill="#2B2D31"
             />
             <rect
                 x="11"
@@ -35,7 +35,7 @@ function Boy() {
             />
             <path
                 d="M33 119 L45 119 Q49 121 49 126 L33 126 Q31 123 33 119 Z"
-                fill="#3B5274"
+                fill="#2B2D31"
             />
             <rect
                 x="32"
@@ -82,8 +82,8 @@ function Boy() {
             />
             <path d="M30 40 L30 78" stroke="#E4DDD0" strokeWidth="1" />
             {/* dasi */}
-            <path d="M28 41 L32 41 L31.2 44 L28.8 44 Z" fill="#2A4268" />
-            <path d="M28.8 44 L31.2 44 L33 68 L30 72 L27 68 Z" fill="#2F4A72" />
+            <path d="M28 41 L32 41 L31.2 44 L28.8 44 Z" fill="#7B838D" />
+            <path d="M28.8 44 L31.2 44 L33 68 L30 72 L27 68 Z" fill="#8A929C" />
             {/* kerah */}
             <path
                 d="M24 39 L30 43 L27 46 Z M36 39 L30 43 L33 46 Z"
@@ -155,16 +155,16 @@ function Girl() {
             />
             <rect x="47" y="60" width="9" height="12" rx="2" fill="#2A3D5B" />
             {/* rok */}
-            <path d="M18 74 L44 74 L50 124 L12 124 Z" fill="#4A6286" />
+            <path d="M18 74 L44 74 L50 124 L12 124 Z" fill="#9CA3AD" />
             <path
                 d="M24 80 L21 122 M38 80 L41 122"
-                stroke="#3D5375"
+                stroke="#878F99"
                 strokeWidth="1"
             />
             {/* sepatu */}
             <path
                 d="M16 123 L28 123 Q30 127 28 129 L13 129 Q12 125 16 123 Z"
-                fill="#3B5274"
+                fill="#2B2D31"
             />
             <rect
                 x="12"
@@ -176,7 +176,7 @@ function Girl() {
             />
             <path
                 d="M34 123 L45 123 Q49 125 49 129 L34 129 Q32 126 34 123 Z"
-                fill="#3B5274"
+                fill="#2B2D31"
             />
             <rect
                 x="33"
@@ -299,26 +299,26 @@ function Building() {
             {/* gedung */}
             <g>
                 <rect x="58" y="76" width="204" height="106" fill="#F1ECE3" />
-                <rect x="58" y="128" width="204" height="4" fill="#E2DACB" />
-                <path d="M50 78 L84 52 L236 52 L270 78 Z" fill="#2F4A6E" />
+                <rect x="58" y="128" width="204" height="4" fill="#F6E00C" />
+                <path d="M50 78 L84 52 L236 52 L270 78 Z" fill="#1558D4" />
                 <rect
                     x="48"
                     y="76"
                     width="224"
                     height="6"
                     rx="2"
-                    fill="#24395A"
+                    fill="#F6E00C"
                 />
                 {/* bagian tengah */}
                 <rect x="128" y="58" width="64" height="124" fill="#FAF7F1" />
-                <path d="M120 62 L160 34 L200 62 Z" fill="#3E5D88" />
+                <path d="M120 62 L160 34 L200 62 Z" fill="#0A1D6C" />
                 <rect
                     x="118"
                     y="60"
                     width="84"
                     height="5"
                     rx="2"
-                    fill="#24395A"
+                    fill="#F6E00C"
                 />
                 <rect
                     x="138"
@@ -326,7 +326,7 @@ function Building() {
                     width="44"
                     height="10"
                     rx="2"
-                    fill="#1558D4"
+                    fill="#0A1D6C"
                 />
                 <text
                     x="160"
@@ -334,21 +334,29 @@ function Building() {
                     fontFamily="Plus Jakarta Sans, sans-serif"
                     fontSize="5"
                     fontWeight="800"
-                    fill="#FFFFFF"
+                    fill="#F6E00C"
                     textAnchor="middle"
                 >
                     SMAN 6 LUTRA
                 </text>
                 {/* pintu */}
                 <rect
+                    x="143"
+                    y="137"
+                    width="34"
+                    height="45"
+                    rx="3"
+                    fill="#F6E00C"
+                />
+                <rect
                     x="146"
                     y="140"
                     width="28"
                     height="42"
                     rx="2"
-                    fill="#3E5D88"
+                    fill="#1558D4"
                 />
-                <rect x="159.5" y="140" width="1" height="42" fill="#24395A" />
+                <rect x="159.5" y="140" width="1" height="42" fill="#0A1D6C" />
                 <rect x="140" y="178" width="40" height="4" fill="#D8D0C0" />
                 {/* jendela lantai 2 */}
                 <g fill="#BFD3F2" stroke="#FFFFFF" strokeWidth="2">
