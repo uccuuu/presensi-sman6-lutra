@@ -3,10 +3,17 @@
 @import 'tw-animate-css';
 @import '@fontsource-variable/plus-jakarta-sans';
 
+/* Subset Material Symbols Rounded; lihat scripts/build-icons.py. */
+@font-face {
+    font-family: 'Material Symbols Rounded';
+    font-style: normal;
+    font-weight: 500;
+    font-display: block;
+    src: url('../fonts/material-symbols-rounded-subset.woff2') format('woff2');
+}
+
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-
-@custom-variant dark (&:is(.dark *));
 
 @theme {
     --font-sans:
@@ -14,9 +21,49 @@
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
-    --radius-lg: var(--radius);
-    --radius-md: calc(var(--radius) - 2px);
-    --radius-sm: calc(var(--radius) - 4px);
+    /* Sudut DESIGN.md: chip 8, input dan tombol 12, kartu 16, kartu utama dan dialog 20. */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-xl: 20px;
+
+    --color-primary-hover: #1248b0;
+    --color-navy: #0a1d6c;
+    --color-yellow: #f6e00c;
+    --color-yellow-container: #fff8c7;
+    --color-status-hadir: #dcfce7;
+    --color-on-status-hadir: #166534;
+    --color-status-perhatian: #fef3c7;
+    --color-on-status-perhatian: #92400e;
+    --color-status-pelanggaran: #fee2e2;
+    --color-on-status-pelanggaran: #991b1b;
+    --color-status-keterangan: #e8f0fc;
+    --color-on-status-keterangan: #0a1d6c;
+
+    --text-display: 2.25rem;
+    --text-display--line-height: 2.5rem;
+    --text-display--font-weight: 800;
+    --text-headline-lg: 1.5rem;
+    --text-headline-lg--line-height: 2rem;
+    --text-headline-lg--font-weight: 700;
+    --text-headline-md: 1.25rem;
+    --text-headline-md--line-height: 1.75rem;
+    --text-headline-md--font-weight: 700;
+    --text-headline-sm: 1rem;
+    --text-headline-sm--line-height: 1.5rem;
+    --text-headline-sm--font-weight: 700;
+    --text-label-lg: 1rem;
+    --text-label-lg--line-height: 1.5rem;
+    --text-label-lg--font-weight: 700;
+    --text-label-md: 0.875rem;
+    --text-label-md--line-height: 1.25rem;
+    --text-label-md--font-weight: 600;
+    --text-label-sm: 0.75rem;
+    --text-label-sm--line-height: 1rem;
+    --text-label-sm--font-weight: 600;
+
+    --shadow-card: 0 4px 16px rgb(10 29 108 / 0.06);
+    --shadow-dialog: 0 12px 32px rgb(10 29 108 / 0.16);
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);
@@ -63,74 +110,40 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
-}
-
-.dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    /* Palet DESIGN.md bagian 2; nama shadcn dipetakan ke peran yang sama. */
+    --background: #f4f7fd;
+    --foreground: #0a1d6c;
+    --card: #ffffff;
+    --card-foreground: #0a1d6c;
+    --popover: #ffffff;
+    --popover-foreground: #0a1d6c;
+    --primary: #1558d4;
+    --primary-foreground: #ffffff;
+    --secondary: #e8f0fc;
+    --secondary-foreground: #0a1d6c;
+    --muted: #e8f0fc;
+    --muted-foreground: #4a5f82;
+    --accent: #e8f0fc;
+    --accent-foreground: #0a1d6c;
+    --destructive: #991b1b;
+    --destructive-foreground: #ffffff;
+    --border: #e3eaf7;
+    --input: #7489b3;
+    --ring: #1558d4;
+    --chart-1: #1558d4;
+    --chart-2: #166534;
+    --chart-3: #92400e;
+    --chart-4: #991b1b;
+    --chart-5: #0a1d6c;
+    --radius: 0.75rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #0a1d6c;
+    --sidebar-primary: #1558d4;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e8f0fc;
+    --sidebar-accent-foreground: #0a1d6c;
+    --sidebar-border: #e3eaf7;
+    --sidebar-ring: #1558d4;
 }
 
 @layer base {
@@ -140,5 +153,30 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+@layer components {
+    .icon {
+        font-family: 'Material Symbols Rounded';
+        font-weight: 500;
+        font-style: normal;
+        font-size: 1.5rem;
+        line-height: 1;
+        display: inline-block;
+        width: 1em;
+        height: 1em;
+        overflow: hidden;
+        flex-shrink: 0;
+        user-select: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
     }
 }

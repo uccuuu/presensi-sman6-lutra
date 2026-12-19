@@ -1,4 +1,5 @@
 import type { HTMLAttributes } from 'react';
+import { Icon } from '@/components/icon';
 import { cn } from '@/lib/utils';
 
 export default function InputError({
@@ -9,8 +10,12 @@ export default function InputError({
     return message ? (
         <p
             {...props}
-            className={cn('text-sm text-red-600 dark:text-red-400', className)}
+            className={cn(
+                'flex items-start gap-1 text-sm font-medium text-destructive',
+                className,
+            )}
         >
+            <Icon name="error" className="text-xl" />
             {message}
         </p>
     ) : null;
