@@ -1,7 +1,7 @@
 import type { UrlMethodPair } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { usePasskeyVerify } from '@laravel/passkeys/react';
-import { KeyRound } from 'lucide-react';
+import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -40,7 +40,12 @@ export default function PasskeyVerify({
     }
 
     return (
-        <>
+        <div className="flex flex-col gap-4">
+            <div className="flex items-center gap-3 text-sm font-medium text-muted-foreground">
+                <Separator className="flex-1" />
+                {separator ?? 'atau'}
+                <Separator className="flex-1" />
+            </div>
             <div className="grid gap-2">
                 <Button
                     type="button"
@@ -49,26 +54,15 @@ export default function PasskeyVerify({
                     onClick={verify}
                     disabled={isLoading}
                 >
-                    {isLoading ? <Spinner /> : <KeyRound className="h-4 w-4" />}
+                    {isLoading ? <Spinner /> : <Icon name="lock" />}
                     {isLoading
-                        ? (loadingLabel ?? 'Authenticating...')
-                        : (label ?? 'Sign in with a passkey')}
+                        ? (loadingLabel ?? 'Memeriksa passkey...')
+                        : (label ?? 'Masuk dengan passkey')}
                 </Button>
                 {error && (
-                    <InputError message={error} className="text-center" />
+                    <InputError message={error} className="justify-center" />
                 )}
             </div>
-
-            <div className="relative my-6">
-                <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                        {separator ?? 'atau masuk dengan NIP / NISN'}
-                    </span>
-                </div>
-            </div>
-        </>
+        </div>
     );
 }
