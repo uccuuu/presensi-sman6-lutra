@@ -15,12 +15,16 @@ use App\Http\Controllers\User\AttendanceController;
 use App\Http\Controllers\User\JournalController;
 use App\Http\Controllers\User\LeaveRequestController;
 use App\Http\Controllers\User\PrayerAttendanceController;
+use App\Http\Controllers\User\PushSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::post('push', [PushSubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('push.store');
+    Route::delete('push', [PushSubscriptionController::class, 'destroy'])->name('push.destroy');
 
     Route::post('jurnal', [JournalController::class, 'store'])->name('journals.store');
     Route::put('jurnal/{journal}', [JournalController::class, 'update'])->name('journals.update');
