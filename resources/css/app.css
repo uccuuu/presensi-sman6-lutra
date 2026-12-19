@@ -172,6 +172,11 @@
     }
 }
 
+/* Di luar layer agar kelas ukuran seperti text-base tidak ikut mengubah tinggi baris ikon (ikon terpotong). */
+.icon {
+    line-height: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

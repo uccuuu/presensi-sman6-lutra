@@ -1,0 +1,129 @@
+import { format, parseISO } from 'date-fns';
+import { id } from 'date-fns/locale';
+import type { ReactNode } from 'react';
+import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
+import { StudentsIllustration } from '@/components/school-illustration';
+import { cn } from '@/lib/utils';
+
+export function Panel({
+    title,
+    action,
+    className,
+    children,
+}: {
+    title?: string;
+    action?: ReactNode;
+    className?: string;
+    children: ReactNode;
+}) {
+    return (
+        <section
+            className={cn(
+                'rounded-lg border border-border bg-card p-4 shadow-card',
+                className,
+            )}
+        >
+            {(title || action) && (
+                <div className="mb-3 flex items-center justify-between gap-2">
+                    {title && <h2 className="text-headline-sm">{title}</h2>}
+                    {action}
+                </div>
+            )}
+            {children}
+        </section>
+    );
+}
+
+type Tone = 'hadir' | 'perhatian' | 'pelanggaran' | 'keterangan' | 'netral';
+
+const TONES: Record<Tone, string> = {
+    hadir: 'bg-status-hadir text-on-status-hadir',
+    perhatian: 'bg-status-perhatian text-on-status-perhatian',
+    pelanggaran: 'bg-status-pelanggaran text-on-status-pelanggaran',
+    keterangan: 'bg-status-keterangan text-on-status-keterangan',
+    netral: 'bg-border text-muted-foreground',
+};
+
+const STATUSES: Record<string, [string, Tone, IconName]> = {
+    hadir: ['Hadir', 'hadir', 'check_circle'],
+    terlambat: ['Terlambat', 'perhatian', 'schedule'],
+    cepat_pulang: ['Cepat pulang', 'perhatian', 'logout'],
+    izin: ['Izin', 'keterangan', 'description'],
+    sakit: ['Sakit', 'keterangan', 'description'],
+    dinas_luar: ['Dinas luar', 'keterangan', 'badge'],
+    alpa: ['Alpa', 'pelanggaran', 'cancel'],
+    menunggu: ['Menunggu', 'perhatian', 'schedule'],
+    disetujui: ['Disetujui', 'hadir', 'check_circle'],
+    ditolak: ['Ditolak', 'pelanggaran', 'cancel'],
+    berhalangan: ['Berhalangan', 'keterangan', 'do_not_disturb_on'],
+    tidak_sholat: ['Tidak sholat', 'pelanggaran', 'cancel'],
+};
+
+/** Chip status: selalu ikon dan teks, tidak hanya warna (DESIGN.md bagian 2). */
+export function StatusChip({ status }: { status: string }) {
+    const [label, tone, icon] = STATUSES[status] ?? [status, 'netral', 'help'];
+
+    return <Chip tone={tone} icon={icon} label={label} />;
+}
+
+export function Chip({
+    tone,
+    icon,
+    label,
+}: {
+    tone: Tone;
+    icon?: IconName;
+    label: string;
+}) {
+    return (
+        <span
+            className={cn(
+                'inline-flex shrink-0 items-center gap-1 rounded-sm px-2 py-1 text-label-sm',
+                TONES[tone],
+            )}
+        >
+            {icon && <Icon name={icon} className="text-base" />}
+            {label}
+        </span>
+    );
+}
+
+export function EmptyState({
+    title,
+    description,
+    children,
+}: {
+    title: string;
+    description?: string;
+    children?: ReactNode;
+}) {
+    return (
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-4 py-6 text-center shadow-card">
+            <StudentsIllustration className="h-28 w-auto" />
+            <p className="text-headline-sm">{title}</p>
+            {description && (
+                <p className="text-sm font-medium text-muted-foreground">
+                    {description}
+                </p>
+            )}
+            {children}
+        </div>
+    );
+}
+
+/** "Senin, 14 Desember 2026" */
+export function longDate(date: string): string {
+    return format(parseISO(date), 'EEEE, d MMMM yyyy', { locale: id });
+}
+
+/** "Sen, 14 Des" */
+export function shortDate(date: string): string {
+    return format(parseISO(date), 'EEE, d MMM', { locale: id });
+}
+
+export function dateRange(start: string, end: string): string {
+    return start === end
+        ? longDate(start)
+        : `${format(parseISO(start), 'd MMM', { locale: id })} – ${format(parseISO(end), 'd MMM yyyy', { locale: id })}`;
+}
