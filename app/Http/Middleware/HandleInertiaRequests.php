@@ -42,6 +42,12 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
                 'roles' => $request->user()?->getRoleNames() ?? [],
+                // Untuk ilustrasi tokoh sesuai jenis kelamin (FR-UI-01).
+                'gender' => fn () => $request->user()?->student->gender ?? $request->user()?->teacher?->gender,
+            ],
+            'school' => [
+                'name' => config('school.name'),
+                'place' => trim(config('school.district').', '.config('school.city'), ', '),
             ],
             'unreadNotifications' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',

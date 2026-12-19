@@ -6,4 +6,5 @@ return [
     'agency' => env('SCHOOL_AGENCY', 'PEMERINTAH PROVINSI SULAWESI SELATAN'),
     'address' => env('SCHOOL_ADDRESS', ''),
     'city' => env('SCHOOL_CITY', 'Luwu Utara'),
+    'district' => env('SCHOOL_DISTRICT', 'Malangke Barat'),
 ];

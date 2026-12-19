@@ -13,6 +13,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             sidebarOpen: boolean;
             unreadNotifications: number;
+            school: { name: string; place: string };
             [key: string]: unknown;
         };
     }

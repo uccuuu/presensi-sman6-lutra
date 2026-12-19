@@ -1,5 +1,6 @@
-import { router } from '@inertiajs/react';
-import imageCompression from 'browser-image-compression';
+import { router, usePage } from '@inertiajs/react';
+import { format } from 'date-fns';
+import { id } from 'date-fns/locale';
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -12,6 +13,13 @@ import {
 } from 'react-leaflet';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { StatusChip } from '@/components/user/ui';
 import { center, distanceToEdge } from '@/lib/geo';
@@ -50,6 +58,7 @@ export function OnSiteCapture({
     const [geoError, setGeoError] = useState<string | null>(null);
     const [step, setStep] = useState<'map' | 'selfie'>('map');
     const [result, setResult] = useState<Outcome | null>(null);
+    const [confirming, setConfirming] = useState(false);
     const [watchKey, setWatchKey] = useState(0);
 
     useEffect(() => {
@@ -115,6 +124,7 @@ export function OnSiteCapture({
         return (
             <Selfie
                 title={title}
+                fix={fix}
                 onBack={() => setStep('map')}
                 onSubmit={(photo, setBusy) => {
                     setBusy(true);
@@ -280,9 +290,9 @@ export function OnSiteCapture({
             </div>
 
             {fix && accurate && inside ? (
-                <Button className="w-full" onClick={() => setStep('selfie')}>
+                <Button className="w-full" onClick={() => setConfirming(true)}>
                     <Icon name="photo_camera" />
-                    Lanjut ambil swafoto
+                    Absen sekarang
                 </Button>
             ) : (
                 <Button
@@ -302,6 +312,29 @@ export function OnSiteCapture({
                     Ponsel bermasalah? Lapor ke wali kelas.
                 </p>
             )}
+
+            {/* Konfirmasi sebelum kamera terbuka (FR-ATT-00B). */}
+            <Dialog open={confirming} onOpenChange={setConfirming}>
+                <DialogContent>
+                    <DialogTitle>{title} sekarang?</DialogTitle>
+                    <DialogDescription>
+                        Kamera depan akan terbuka untuk swafoto.
+                    </DialogDescription>
+                    <div className="grid grid-cols-2 gap-2">
+                        <DialogClose asChild>
+                            <Button variant="outline">Batal</Button>
+                        </DialogClose>
+                        <Button
+                            onClick={() => {
+                                setConfirming(false);
+                                setStep('selfie');
+                            }}
+                        >
+                            Ya, absen
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }
@@ -328,13 +361,121 @@ function FollowFix({ fix, area }: { fix: Fix; area: Area }) {
 
 type SubmitFn = (photo: File, setBusy: (b: boolean) => void) => void;
 
-/** Swafoto dengan kamera depan dan garis bantu oval (PU-04 layar 5). Tanpa akses kamera, pakai pemilih foto. */
+const OUTPUT_W = 360;
+const OUTPUT_H = 480;
+
+type Stamp = {
+    time: string;
+    day: string;
+    date: string;
+    school: string;
+    place: string;
+    coords: string;
+};
+
+function useStamp(fix: Fix): Stamp {
+    const { school } = usePage().props;
+    const [now, setNow] = useState(() => new Date());
+    useEffect(() => {
+        const id = window.setInterval(() => setNow(new Date()), 1000);
+
+        return () => window.clearInterval(id);
+    }, []);
+
+    return {
+        time: format(now, 'HH.mm'),
+        day: format(now, 'EEEE', { locale: id }),
+        date: format(now, 'd MMMM yyyy', { locale: id }),
+        school: school.name,
+        place: school.place,
+        coords: `${fix.lat.toFixed(5)}, ${fix.lng.toFixed(5)} · ±${fix.accuracy} m`,
+    };
+}
+
+/**
+ * Cetak stempel waktu dan lokasi ke foto, bergaya kamera stempel yang populer di Instagram.
+ * Ukuran mengikuti kanvas keluaran 360 x 480; waktu resmi tetap dicatat server.
+ */
+function drawStamp(ctx: CanvasRenderingContext2D, stamp: Stamp) {
+    const { width: w, height: h } = ctx.canvas;
+    const font =
+        "'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', sans-serif";
+    const shade = ctx.createLinearGradient(0, h * 0.55, 0, h);
+    shade.addColorStop(0, 'rgba(10, 29, 108, 0)');
+    shade.addColorStop(1, 'rgba(10, 29, 108, 0.85)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, h * 0.55, w, h * 0.45);
+
+    const left = 16;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 52px ${font}`;
+    ctx.fillText(stamp.time, left, h - 74);
+    const timeWidth = ctx.measureText(stamp.time).width;
+
+    ctx.fillStyle = '#F6E00C';
+    ctx.fillRect(left + timeWidth + 10, h - 116, 4, 44);
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `700 15px ${font}`;
+    ctx.fillText(stamp.day, left + timeWidth + 22, h - 98);
+    ctx.font = `500 13px ${font}`;
+    ctx.fillText(stamp.date, left + timeWidth + 22, h - 78);
+
+    ctx.font = `700 14px ${font}`;
+    ctx.fillText(stamp.school, left, h - 46, w - left * 2);
+    ctx.font = `500 12px ${font}`;
+    ctx.fillText(stamp.place, left, h - 28, w - left * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.font = `500 11px ${font}`;
+    ctx.fillText(stamp.coords, left, h - 12, w - left * 2);
+}
+
+/** Lapisan stempel di atas pratinjau kamera, sama dengan yang dicetak ke foto. */
+function StampOverlay({ stamp }: { stamp: Stamp }) {
+    return (
+        <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/85 to-transparent px-4 pt-16 pb-3 text-white"
+        >
+            <div className="flex items-center gap-2.5">
+                <span className="text-[3.25rem] leading-none font-extrabold tabular-nums">
+                    {stamp.time}
+                </span>
+                <span className="h-11 w-1 rounded-full bg-yellow" />
+                <span className="flex flex-col leading-tight">
+                    <span className="text-[0.95rem] font-bold capitalize">
+                        {stamp.day}
+                    </span>
+                    <span className="text-[0.8rem] font-medium">
+                        {stamp.date}
+                    </span>
+                </span>
+            </div>
+            <p className="mt-2 flex items-center gap-1 truncate text-sm font-bold">
+                <Icon name="location_on" className="text-base text-yellow" />
+                {stamp.school}
+            </p>
+            <p className="truncate text-xs font-medium">{stamp.place}</p>
+            <p className="truncate text-[0.7rem] font-medium text-white/80 tabular-nums">
+                {stamp.coords}
+            </p>
+        </div>
+    );
+}
+
+/**
+ * Swafoto dari kamera depan secara langsung, tanpa unggah dari galeri (FR-PHOTO-01), dikompres ke WebP
+ * 360 x 480 di perangkat (FR-PHOTO-02) dengan stempel waktu dan lokasi.
+ */
 function Selfie({
     title,
+    fix,
     onBack,
     onSubmit,
 }: {
     title: string;
+    fix: Fix;
     onBack: () => void;
     onSubmit: SubmitFn;
 }) {
@@ -344,8 +485,10 @@ function Selfie({
     const [photo, setPhoto] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const stamp = useStamp(fix);
 
     const start = useCallback(async () => {
+        setCameraError(false);
         try {
             const media = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: 'user', width: { ideal: 960 } },
@@ -376,37 +519,63 @@ function Selfie({
         [preview],
     );
 
-    const use = async (file: File) => {
-        // Server menerima maksimal 2 MB; foto dari kamera bawaan bisa jauh lebih besar.
-        const small =
-            file.size > 1_500_000
-                ? await imageCompression(file, {
-                      maxWidthOrHeight: 960,
-                      maxSizeMB: 1,
-                  })
-                : file;
-        setPhoto(small);
-        setPreview(URL.createObjectURL(small));
-    };
-
-    const capture = () => {
+    const capture = async () => {
         const v = video.current;
-        if (!v) return;
-        const scale = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight));
+        if (!v || !v.videoWidth) return;
+        await document.fonts.ready;
         const canvas = document.createElement('canvas');
-        canvas.width = v.videoWidth * scale;
-        canvas.height = v.videoHeight * scale;
+        canvas.width = OUTPUT_W;
+        canvas.height = OUTPUT_H;
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
-        ctx.translate(canvas.width, 0);
+        // Potong tengah ke 3:4 seperti pratinjau, lalu cerminkan agar sama dengan yang dilihat pengguna.
+        const scale = Math.max(
+            OUTPUT_W / v.videoWidth,
+            OUTPUT_H / v.videoHeight,
+        );
+        const sw = OUTPUT_W / scale;
+        const sh = OUTPUT_H / scale;
+        ctx.save();
+        ctx.translate(OUTPUT_W, 0);
         ctx.scale(-1, 1);
-        ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+        ctx.drawImage(
+            v,
+            (v.videoWidth - sw) / 2,
+            (v.videoHeight - sh) / 2,
+            sw,
+            sh,
+            0,
+            0,
+            OUTPUT_W,
+            OUTPUT_H,
+        );
+        ctx.restore();
+        drawStamp(ctx, stamp);
         canvas.toBlob(
-            (blob) =>
-                blob &&
-                use(new File([blob], 'swafoto.jpg', { type: 'image/jpeg' })),
-            'image/jpeg',
-            0.85,
+            (blob) => {
+                if (!blob) return;
+                // Safari lama tidak bisa membuat WebP dan memberi PNG; JPEG lebih kecil sebagai cadangan.
+                const finish = (b: Blob) => {
+                    const file = new File(
+                        [b],
+                        b.type === 'image/webp'
+                            ? 'swafoto.webp'
+                            : 'swafoto.jpg',
+                        { type: b.type },
+                    );
+                    setPhoto(file);
+                    setPreview(URL.createObjectURL(file));
+                };
+                if (blob.type === 'image/webp') finish(blob);
+                else
+                    canvas.toBlob(
+                        (jpeg) => jpeg && finish(jpeg),
+                        'image/jpeg',
+                        0.8,
+                    );
+            },
+            'image/webp',
+            0.8,
         );
     };
 
@@ -417,7 +586,7 @@ function Selfie({
                 {preview ? (
                     <img
                         src={preview}
-                        alt="Pratinjau swafoto"
+                        alt="Pratinjau swafoto dengan stempel waktu dan lokasi"
                         className="size-full object-cover"
                     />
                 ) : cameraError ? (
@@ -427,8 +596,8 @@ function Selfie({
                             Kamera tidak bisa dibuka
                         </p>
                         <p className="text-sm font-medium opacity-80">
-                            Izinkan kamera di peramban, atau ambil foto lewat
-                            tombol di bawah.
+                            Izinkan akses kamera untuk situs ini di pengaturan
+                            peramban, lalu coba lagi.
                         </p>
                     </div>
                 ) : (
@@ -440,13 +609,7 @@ function Selfie({
                             muted
                             className="size-full -scale-x-100 object-cover"
                         />
-                        <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-x-[18%] top-[12%] bottom-[22%] rounded-[50%] border-4 border-dashed border-yellow"
-                        />
-                        <p className="absolute inset-x-4 bottom-4 rounded-md bg-navy/70 px-3 py-2 text-center text-sm font-semibold text-primary-foreground">
-                            Posisikan wajah di dalam garis bantu oval
-                        </p>
+                        <StampOverlay stamp={stamp} />
                     </>
                 )}
             </div>
@@ -475,21 +638,16 @@ function Selfie({
                     </Button>
                 </>
             ) : cameraError ? (
-                <label className="inline-flex h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-primary text-label-lg text-primary-foreground focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-primary-hover">
-                    <Icon name="photo_camera" />
-                    Ambil foto
-                    <input
-                        type="file"
-                        accept="image/*"
-                        capture="user"
-                        className="sr-only"
-                        onChange={(e) =>
-                            e.target.files?.[0] && use(e.target.files[0])
-                        }
-                    />
-                </label>
+                <Button className="w-full" onClick={() => void start()}>
+                    <Icon name="refresh" />
+                    Coba buka kamera lagi
+                </Button>
             ) : (
-                <Button className="w-full" disabled={!stream} onClick={capture}>
+                <Button
+                    className="w-full"
+                    disabled={!stream}
+                    onClick={() => void capture()}
+                >
                     <Icon name="photo_camera" />
                     Ambil foto
                 </Button>
