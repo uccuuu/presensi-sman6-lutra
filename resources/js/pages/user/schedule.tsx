@@ -34,7 +34,7 @@ export default function Schedule({
             <div
                 role="tablist"
                 aria-label="Hari"
-                className="-mx-4 flex gap-1 overflow-x-auto px-4"
+                className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:px-0"
             >
                 {DAYS.map((name, i) => (
                     <button
@@ -54,7 +54,10 @@ export default function Schedule({
                 ))}
             </div>
 
-            <div role="tabpanel" className="flex flex-col gap-2">
+            <div
+                role="tabpanel"
+                className="grid grid-cols-1 gap-2 lg:grid-cols-2"
+            >
                 {items.length === 0 ? (
                     <EmptyState
                         title="Tidak ada jadwal"

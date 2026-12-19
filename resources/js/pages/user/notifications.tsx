@@ -23,7 +23,7 @@ export default function Notifications({
     notifications: Notification[];
 }) {
     return (
-        <UserLayout title="Notifikasi" back={beranda.url()}>
+        <UserLayout title="Notifikasi" back={beranda.url()} width="narrow">
             {notifications.length === 0 ? (
                 <EmptyState
                     title="Belum ada notifikasi"

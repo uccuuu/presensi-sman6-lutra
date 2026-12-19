@@ -61,105 +61,119 @@ export default function Home({
                 </div>
             }
         >
-            <IdentityCard card={card} />
-            <TodayCard today={today} />
-
-            <Panel title="Menu">
-                <div className="grid grid-cols-4 gap-2">
-                    {isStudent && (
-                        <MenuLink
-                            href={prayers.url()}
-                            icon="mosque"
-                            label="Sholat"
-                        />
-                    )}
-                    {isStudent && (
-                        <MenuLink
-                            href={activities.url()}
-                            icon="groups"
-                            label="Kegiatan"
-                        />
-                    )}
-                    <MenuLink
-                        href={leaveRequests.url()}
-                        icon="description"
-                        label="Pengajuan"
-                    />
-                    <MenuLink
-                        href={announcements.url()}
-                        icon="campaign"
-                        label="Pengumuman"
-                    />
-                    <Guide />
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+                <div className="flex min-w-0 flex-col gap-4">
+                    <IdentityCard card={card} />
+                    <TodayCard today={today} />
                 </div>
-            </Panel>
 
-            {prayerList.length > 0 && (
-                <Panel
-                    title="Sholat hari ini"
-                    action={
-                        <Link
-                            href={prayers.url()}
-                            className="inline-flex min-h-12 items-center text-label-md text-primary hover:underline"
+                <div className="flex min-w-0 flex-col gap-4">
+                    <Panel title="Menu">
+                        <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
+                            {isStudent && (
+                                <MenuLink
+                                    href={prayers.url()}
+                                    icon="mosque"
+                                    label="Sholat"
+                                />
+                            )}
+                            {isStudent && (
+                                <MenuLink
+                                    href={activities.url()}
+                                    icon="groups"
+                                    label="Kegiatan"
+                                />
+                            )}
+                            <MenuLink
+                                href={leaveRequests.url()}
+                                icon="description"
+                                label="Pengajuan"
+                            />
+                            <MenuLink
+                                href={announcements.url()}
+                                icon="campaign"
+                                label="Pengumuman"
+                            />
+                            <Guide />
+                        </div>
+                    </Panel>
+
+                    {prayerList.length > 0 && (
+                        <Panel
+                            title="Sholat hari ini"
+                            action={
+                                <Link
+                                    href={prayers.url()}
+                                    className="inline-flex min-h-12 items-center text-label-md text-primary hover:underline"
+                                >
+                                    Buka
+                                </Link>
+                            }
                         >
-                            Buka
-                        </Link>
-                    }
-                >
-                    <ul className="divide-y divide-border">
-                        {prayerList.map((prayer) => (
-                            <li
-                                key={prayer.type}
-                                className="flex min-h-14 items-center gap-3 py-2"
-                            >
-                                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
-                                    <Icon name="mosque" />
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-label-lg">
-                                        {prayer.label}
-                                    </p>
-                                    <p className="text-sm font-medium text-muted-foreground">
-                                        {prayer.recorded_at ??
-                                            `${prayer.starts_at} – ${prayer.ends_at}`}
-                                    </p>
-                                </div>
-                                {prayer.status ? (
-                                    <StatusChip status={prayer.status} />
-                                ) : prayer.state === 'dibuka' ? (
-                                    <Chip
-                                        tone="keterangan"
-                                        icon="schedule"
-                                        label="Dibuka"
-                                    />
-                                ) : prayer.state === 'lewat' ? (
-                                    <Chip tone="netral" label="Lewat" />
-                                ) : (
-                                    <Chip tone="netral" label="Belum dibuka" />
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                </Panel>
-            )}
+                            <ul className="divide-y divide-border">
+                                {prayerList.map((prayer) => (
+                                    <li
+                                        key={prayer.type}
+                                        className="flex min-h-14 items-center gap-3 py-2"
+                                    >
+                                        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                                            <Icon name="mosque" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-label-lg">
+                                                {prayer.label}
+                                            </p>
+                                            <p className="text-sm font-medium text-muted-foreground">
+                                                {prayer.recorded_at ??
+                                                    `${prayer.starts_at} – ${prayer.ends_at}`}
+                                            </p>
+                                        </div>
+                                        {prayer.status ? (
+                                            <StatusChip
+                                                status={prayer.status}
+                                            />
+                                        ) : prayer.state === 'dibuka' ? (
+                                            <Chip
+                                                tone="keterangan"
+                                                icon="schedule"
+                                                label="Dibuka"
+                                            />
+                                        ) : prayer.state === 'lewat' ? (
+                                            <Chip tone="netral" label="Lewat" />
+                                        ) : (
+                                            <Chip
+                                                tone="netral"
+                                                label="Belum dibuka"
+                                            />
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </Panel>
+                    )}
 
-            <Link
-                href={announcements.url()}
-                className="flex min-h-16 items-center gap-3 rounded-lg border border-yellow bg-yellow-container p-4 shadow-card hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-yellow text-navy">
-                    <Icon name="campaign" />
-                </span>
-                <div className="min-w-0 flex-1">
-                    <p className="truncate text-label-lg">
-                        {announcement?.title ?? 'Belum ada pengumuman'}
-                    </p>
-                    <p className="text-sm font-medium text-muted-foreground">
-                        Lihat semua pengumuman
-                    </p>
+                    <Link
+                        href={announcements.url()}
+                        className="flex min-h-16 items-center gap-3 rounded-lg border border-yellow bg-yellow-container p-4 shadow-card hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-yellow text-navy">
+                            <Icon name="campaign" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-label-lg">
+                                {announcement?.title ?? 'Belum ada pengumuman'}
+                            </p>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Lihat semua pengumuman
+                            </p>
+                        </div>
+                        <Icon
+                            name="chevron_right"
+                            className="text-muted-foreground"
+                        />
+                    </Link>
                 </div>
-                <Icon name="chevron_right" className="text-muted-foreground" />
-            </Link>
+            </div>
         </UserLayout>
     );
 }
@@ -174,7 +188,7 @@ function TodayCard({ today }: { today: Today }) {
                     <p className="text-sm font-medium opacity-80">
                         Jadwal hari ini · {longDate(today.date)}
                     </p>
-                    <p className="mt-1 text-display tabular-nums">
+                    <p className="mt-1 text-headline-lg tabular-nums min-[360px]:text-display">
                         {today.schoolDay
                             ? `${today.schoolDay.check_in} – ${today.schoolDay.check_out}`
                             : 'Libur'}

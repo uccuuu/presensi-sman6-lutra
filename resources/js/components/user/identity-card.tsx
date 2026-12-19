@@ -43,10 +43,10 @@ export function IdentityCard({ card }: { card: Card }) {
             </div>
             <div className="h-1.5 bg-yellow" aria-hidden="true" />
 
-            <div className="flex gap-4 p-4">
+            <div className="flex gap-3 p-4 min-[360px]:gap-4">
                 <div
                     aria-hidden="true"
-                    className="flex h-24 w-[4.5rem] shrink-0 items-center justify-center rounded-md border border-border bg-accent text-headline-lg text-primary"
+                    className="flex h-20 w-14 shrink-0 items-center justify-center rounded-md border border-border bg-accent text-headline-lg text-primary min-[360px]:h-24 min-[360px]:w-[4.5rem]"
                 >
                     {initials(card.name)}
                 </div>

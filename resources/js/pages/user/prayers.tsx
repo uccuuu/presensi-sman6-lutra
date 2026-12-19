@@ -31,7 +31,7 @@ export default function Prayers({ prayers, gender, isSchoolDay, area }: Props) {
 
     if (capturing) {
         return (
-            <UserLayout title={`Sholat ${capturing.label}`}>
+            <UserLayout title={`Sholat ${capturing.label}`} width="narrow">
                 <OnSiteCapture
                     title={`Absen sholat ${capturing.label}`}
                     area={area}
@@ -60,67 +60,69 @@ export default function Prayers({ prayers, gender, isSchoolDay, area }: Props) {
                     }
                 />
             ) : (
-                prayers.map((prayer) => (
-                    <section
-                        key={prayer.type}
-                        className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
-                    >
-                        <div className="flex items-center gap-3">
-                            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
-                                <Icon name="mosque" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                                <h2 className="text-label-lg">
-                                    {prayer.label}
-                                </h2>
-                                <p className="text-sm font-medium text-muted-foreground">
-                                    {prayer.recorded_at
-                                        ? `Tercatat ${prayer.recorded_at}`
-                                        : `Dibuka ${prayer.starts_at} sampai ${prayer.ends_at}`}
-                                </p>
-                            </div>
-                            {prayer.status ? (
-                                <StatusChip status={prayer.status} />
-                            ) : prayer.state === 'dibuka' ? (
-                                <Chip
-                                    tone="keterangan"
-                                    icon="schedule"
-                                    label="Dibuka"
-                                />
-                            ) : (
-                                <Chip
-                                    tone="netral"
-                                    label={
-                                        prayer.state === 'lewat'
-                                            ? 'Lewat'
-                                            : 'Belum dibuka'
-                                    }
-                                />
-                            )}
-                        </div>
-                        {!prayer.status && prayer.state === 'dibuka' && (
-                            <div className="flex flex-col gap-2">
-                                <Button
-                                    className="w-full"
-                                    onClick={() => setCapturing(prayer)}
-                                >
-                                    <Icon name="photo_camera" />
-                                    Absen {prayer.label}
-                                </Button>
-                                {gender === 'P' && (
-                                    <Button
-                                        variant="outline"
-                                        className="w-full"
-                                        onClick={() => setExcused(prayer)}
-                                    >
-                                        <Icon name="do_not_disturb_on" />
-                                        Saya berhalangan
-                                    </Button>
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start xl:grid-cols-3">
+                    {prayers.map((prayer) => (
+                        <section
+                            key={prayer.type}
+                            className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
+                        >
+                            <div className="flex items-center gap-3">
+                                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                                    <Icon name="mosque" />
+                                </span>
+                                <div className="min-w-0 flex-1">
+                                    <h2 className="text-label-lg">
+                                        {prayer.label}
+                                    </h2>
+                                    <p className="text-sm font-medium text-muted-foreground">
+                                        {prayer.recorded_at
+                                            ? `Tercatat ${prayer.recorded_at}`
+                                            : `Dibuka ${prayer.starts_at} sampai ${prayer.ends_at}`}
+                                    </p>
+                                </div>
+                                {prayer.status ? (
+                                    <StatusChip status={prayer.status} />
+                                ) : prayer.state === 'dibuka' ? (
+                                    <Chip
+                                        tone="keterangan"
+                                        icon="schedule"
+                                        label="Dibuka"
+                                    />
+                                ) : (
+                                    <Chip
+                                        tone="netral"
+                                        label={
+                                            prayer.state === 'lewat'
+                                                ? 'Lewat'
+                                                : 'Belum dibuka'
+                                        }
+                                    />
                                 )}
                             </div>
-                        )}
-                    </section>
-                ))
+                            {!prayer.status && prayer.state === 'dibuka' && (
+                                <div className="flex flex-col gap-2">
+                                    <Button
+                                        className="w-full"
+                                        onClick={() => setCapturing(prayer)}
+                                    >
+                                        <Icon name="photo_camera" />
+                                        Absen {prayer.label}
+                                    </Button>
+                                    {gender === 'P' && (
+                                        <Button
+                                            variant="outline"
+                                            className="w-full"
+                                            onClick={() => setExcused(prayer)}
+                                        >
+                                            <Icon name="do_not_disturb_on" />
+                                            Saya berhalangan
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                        </section>
+                    ))}
+                </div>
             )}
 
             <Dialog

@@ -45,7 +45,7 @@ export default function CreateLeaveRequest({
     );
 
     return (
-        <UserLayout title="Buat pengajuan" back={index.url()}>
+        <UserLayout title="Buat pengajuan" back={index.url()} width="narrow">
             <Form
                 {...store.form()}
                 encType="multipart/form-data"
@@ -62,7 +62,7 @@ export default function CreateLeaveRequest({
                                 className={cn(
                                     'grid gap-2',
                                     types.length === 4
-                                        ? 'grid-cols-2'
+                                        ? 'grid-cols-2 sm:grid-cols-4'
                                         : 'grid-cols-3',
                                 )}
                             >
@@ -99,7 +99,7 @@ export default function CreateLeaveRequest({
                                 Cepat pulang berlaku untuk hari ini.
                             </p>
                         ) : (
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="grid gap-3 min-[360px]:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="starts_on">
                                         Dari tanggal

@@ -36,35 +36,37 @@ export default function Announcements({
                     description="Pengumuman dari sekolah, wali kelas, dan pembina akan tampil di sini."
                 />
             ) : (
-                announcements.map((item) => (
-                    <article
-                        key={item.id}
-                        className="flex gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
-                    >
-                        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-yellow-container text-navy">
-                            <Icon name="campaign" />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                            <div className="flex items-start justify-between gap-2">
-                                <p className="text-label-sm text-muted-foreground">
-                                    {SOURCES[item.target_type]} ·{' '}
-                                    {formatDistanceToNow(
-                                        parseISO(item.created_at),
-                                        { addSuffix: true, locale: id },
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+                    {announcements.map((item) => (
+                        <article
+                            key={item.id}
+                            className="flex gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
+                        >
+                            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-yellow-container text-navy">
+                                <Icon name="campaign" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-start justify-between gap-2">
+                                    <p className="text-label-sm text-muted-foreground">
+                                        {SOURCES[item.target_type]} ·{' '}
+                                        {formatDistanceToNow(
+                                            parseISO(item.created_at),
+                                            { addSuffix: true, locale: id },
+                                        )}
+                                    </p>
+                                    {parseISO(item.created_at).getTime() >
+                                        weekAgo && (
+                                        <Chip tone="keterangan" label="Baru" />
                                     )}
+                                </div>
+                                <h2 className="text-label-lg">{item.title}</h2>
+                                <p className="mt-1 text-base whitespace-pre-line">
+                                    {item.body}
                                 </p>
-                                {parseISO(item.created_at).getTime() >
-                                    weekAgo && (
-                                    <Chip tone="keterangan" label="Baru" />
-                                )}
                             </div>
-                            <h2 className="text-label-lg">{item.title}</h2>
-                            <p className="mt-1 text-base whitespace-pre-line">
-                                {item.body}
-                            </p>
-                        </div>
-                    </article>
-                ))
+                        </article>
+                    ))}
+                </div>
             )}
         </UserLayout>
     );

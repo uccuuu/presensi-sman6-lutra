@@ -30,7 +30,7 @@ export default function History({ month, summary, days }: Props) {
 
     return (
         <UserLayout title="Riwayat">
-            <label className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-card px-4 shadow-card focus-within:ring-2 focus-within:ring-ring">
+            <label className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-card px-4 shadow-card focus-within:ring-2 focus-within:ring-ring md:max-w-sm">
                 <Icon name="filter_list" className="text-muted-foreground" />
                 <span className="flex-1">
                     <span className="block text-label-sm text-muted-foreground">
@@ -56,7 +56,7 @@ export default function History({ month, summary, days }: Props) {
                 </span>
             </label>
 
-            <dl className="grid grid-cols-2 gap-2">
+            <dl className="grid grid-cols-2 gap-2 md:grid-cols-4">
                 {[
                     ['Hadir', summary.hadir, 'text-on-status-hadir'],
                     [
@@ -93,7 +93,7 @@ export default function History({ month, summary, days }: Props) {
                     description={`Tidak ada presensi pada ${format(parseISO(month + '-01'), 'MMMM yyyy', { locale: id })}.`}
                 />
             ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
                     {days.map((day) => (
                         <li
                             key={day.date}

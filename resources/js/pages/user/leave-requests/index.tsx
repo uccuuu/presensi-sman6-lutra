@@ -31,7 +31,7 @@ export default function LeaveRequests({
 }) {
     return (
         <UserLayout title="Pengajuan" back={beranda.url()}>
-            <Button asChild className="w-full">
+            <Button asChild className="w-full md:w-auto md:self-start">
                 <Link href={create.url()}>
                     <Icon name="add" />
                     Buat pengajuan
@@ -44,7 +44,7 @@ export default function LeaveRequests({
                     description="Ajukan izin, sakit, atau cepat pulang bila tidak bisa hadir penuh."
                 />
             ) : (
-                <ul className="flex flex-col gap-2">
+                <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:items-start">
                     {requests.map((request) => (
                         <li
                             key={request.id}

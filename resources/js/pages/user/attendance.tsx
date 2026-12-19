@@ -52,7 +52,7 @@ export default function Attendance({
 
     if (capturing && kind) {
         return (
-            <UserLayout title={label}>
+            <UserLayout title={label} width="narrow">
                 <OnSiteCapture
                     title={label}
                     area={area}
@@ -126,7 +126,7 @@ export default function Attendance({
                     Pilih jenis presensi
                 </h2>
                 <div
-                    className="flex flex-col gap-2"
+                    className="grid grid-cols-1 gap-2 lg:grid-cols-2"
                     role="radiogroup"
                     aria-labelledby="jenis"
                 >
@@ -192,7 +192,7 @@ export default function Attendance({
 
             {(canMasuk || canPulang) && (
                 <Button
-                    className="w-full"
+                    className="w-full md:ml-auto md:w-auto md:min-w-64"
                     disabled={!kind}
                     onClick={() => setCapturing(true)}
                 >

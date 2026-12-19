@@ -28,7 +28,7 @@ export default function Activities({
 
     if (capturing) {
         return (
-            <UserLayout title={capturing.activity}>
+            <UserLayout title={capturing.activity} width="narrow">
                 <OnSiteCapture
                     title={`Absen ${capturing.activity}`}
                     area={area}
@@ -48,63 +48,65 @@ export default function Activities({
                     description="Hubungi pembina atau admin sekolah untuk mendaftar ekstrakurikuler."
                 />
             ) : (
-                activities.map((activity) => {
-                    const session = activity.session;
-                    const open =
-                        session &&
-                        session.state === 'dibuka' &&
-                        !session.status;
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+                    {activities.map((activity) => {
+                        const session = activity.session;
+                        const open =
+                            session &&
+                            session.state === 'dibuka' &&
+                            !session.status;
 
-                    return (
-                        <section
-                            key={activity.id}
-                            className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
-                        >
-                            <div className="flex items-start gap-3">
-                                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
-                                    <Icon
-                                        name={
-                                            activity.type === 'kokurikuler'
-                                                ? 'event'
-                                                : 'groups'
-                                        }
-                                    />
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                    <p className="text-label-sm text-muted-foreground uppercase">
-                                        {activity.type}
-                                    </p>
-                                    <h2 className="text-label-lg">
-                                        {activity.name}
-                                    </h2>
-                                    <p className="text-sm font-medium text-muted-foreground">
-                                        {session
-                                            ? `${session.date === today ? 'Hari ini' : shortDate(session.date)}, ${session.starts_at} sampai ${session.ends_at}`
-                                            : 'Belum ada sesi terjadwal'}
-                                    </p>
+                        return (
+                            <section
+                                key={activity.id}
+                                className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
+                            >
+                                <div className="flex items-start gap-3">
+                                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                                        <Icon
+                                            name={
+                                                activity.type === 'kokurikuler'
+                                                    ? 'event'
+                                                    : 'groups'
+                                            }
+                                        />
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-label-sm text-muted-foreground uppercase">
+                                            {activity.type}
+                                        </p>
+                                        <h2 className="text-label-lg">
+                                            {activity.name}
+                                        </h2>
+                                        <p className="text-sm font-medium text-muted-foreground">
+                                            {session
+                                                ? `${session.date === today ? 'Hari ini' : shortDate(session.date)}, ${session.starts_at} sampai ${session.ends_at}`
+                                                : 'Belum ada sesi terjadwal'}
+                                        </p>
+                                    </div>
+                                    {session?.status ? (
+                                        <StatusChip status={session.status} />
+                                    ) : session?.state === 'dibuka' ? (
+                                        <Chip
+                                            tone="hadir"
+                                            icon="schedule"
+                                            label="Sesi dibuka"
+                                        />
+                                    ) : null}
                                 </div>
-                                {session?.status ? (
-                                    <StatusChip status={session.status} />
-                                ) : session?.state === 'dibuka' ? (
-                                    <Chip
-                                        tone="hadir"
-                                        icon="schedule"
-                                        label="Sesi dibuka"
-                                    />
-                                ) : null}
-                            </div>
-                            {open && (
-                                <Button
-                                    className="w-full"
-                                    onClick={() => setCapturing(session)}
-                                >
-                                    <Icon name="photo_camera" />
-                                    Absen kegiatan
-                                </Button>
-                            )}
-                        </section>
-                    );
-                })
+                                {open && (
+                                    <Button
+                                        className="w-full"
+                                        onClick={() => setCapturing(session)}
+                                    >
+                                        <Icon name="photo_camera" />
+                                        Absen kegiatan
+                                    </Button>
+                                )}
+                            </section>
+                        );
+                    })}
+                </div>
             )}
         </UserLayout>
     );
