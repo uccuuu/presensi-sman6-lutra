@@ -46,7 +46,7 @@ export default function Journals({ classes, journals, prefill, today }: Props) {
                         >
                             {({ processing, errors }) => (
                                 <>
-                                    <div className="grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+                                    <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
                                         <div className="grid gap-2">
                                             <Label htmlFor="date">
                                                 Tanggal

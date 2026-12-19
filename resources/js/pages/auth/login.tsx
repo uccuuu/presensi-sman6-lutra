@@ -112,7 +112,7 @@ function ForgotPassword() {
                 <span className="mx-auto flex size-12 items-center justify-center rounded-md bg-accent text-primary">
                     <Icon name="help" />
                 </span>
-                <DialogTitle>Lupa kata sandi</DialogTitle>
+                <DialogTitle className="px-10">Lupa kata sandi</DialogTitle>
                 <DialogDescription>
                     Hubungi admin sekolah untuk mengatur ulang kata sandi.
                 </DialogDescription>

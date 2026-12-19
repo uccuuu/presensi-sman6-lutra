@@ -73,7 +73,7 @@ export default function Selfies({
                     <div
                         role="tablist"
                         aria-label="Jenis presensi"
-                        className="flex gap-1 overflow-x-auto"
+                        className="flex flex-wrap gap-1"
                     >
                         {KINDS.map(([value, label]) => (
                             <button

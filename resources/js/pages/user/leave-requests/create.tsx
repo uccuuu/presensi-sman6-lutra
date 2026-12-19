@@ -99,7 +99,7 @@ export default function CreateLeaveRequest({
                                 Cepat pulang berlaku untuk hari ini.
                             </p>
                         ) : (
-                            <div className="grid gap-3 min-[360px]:grid-cols-2">
+                            <div className="grid gap-3 min-[400px]:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="starts_on">
                                         Dari tanggal

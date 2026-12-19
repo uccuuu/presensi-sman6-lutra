@@ -50,7 +50,7 @@ export default function History({ month, summary, days }: Props) {
                                 { preserveScroll: true },
                             )
                         }
-                        className="w-full bg-transparent text-label-lg outline-none"
+                        className="min-h-11 w-full bg-transparent text-label-lg outline-none"
                         aria-label="Pilih bulan"
                     />
                 </span>

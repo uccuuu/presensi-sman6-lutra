@@ -168,7 +168,7 @@ export function OnSiteCapture({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="h-72 overflow-hidden rounded-lg border border-border shadow-card md:h-96">
+            <div className="isolate h-[45svh] min-h-52 overflow-hidden rounded-lg border border-border shadow-card md:h-96">
                 <MapContainer
                     center={center(area)}
                     zoom={18}
@@ -413,7 +413,7 @@ function Selfie({
     return (
         <div className="flex flex-col gap-3">
             <p className="text-label-lg">{title}</p>
-            <div className="relative mx-auto aspect-[3/4] w-full max-w-md overflow-hidden rounded-lg bg-navy">
+            <div className="relative mx-auto aspect-[3/4] w-full max-w-[min(28rem,45svh)] overflow-hidden rounded-lg bg-navy">
                 {preview ? (
                     <img
                         src={preview}

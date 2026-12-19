@@ -104,7 +104,9 @@ export default function UserLayout({
                     <div
                         className={cn(
                             'mx-auto flex h-14 w-full items-center justify-between gap-3 px-4 md:h-16 md:px-6',
-                            width === 'wide' ? 'max-w-5xl' : 'max-w-2xl',
+                            width === 'wide'
+                                ? 'max-w-5xl 2xl:max-w-6xl'
+                                : 'max-w-2xl',
                         )}
                     >
                         {header ?? (
@@ -130,7 +132,9 @@ export default function UserLayout({
                 <main
                     className={cn(
                         'mx-auto flex w-full flex-col gap-4 px-4 pt-4 pb-28 md:px-6 md:pt-6 md:pb-10',
-                        width === 'wide' ? 'max-w-5xl' : 'max-w-2xl',
+                        width === 'wide'
+                            ? 'max-w-5xl 2xl:max-w-6xl'
+                            : 'max-w-2xl',
                     )}
                 >
                     {children}
@@ -169,7 +173,7 @@ function SideNav() {
     const { side } = useNav();
 
     return (
-        <aside className="sticky top-0 hidden h-svh w-24 shrink-0 flex-col items-center gap-4 overflow-y-auto border-r border-border bg-card px-2 py-4 md:flex lg:w-64 lg:items-stretch lg:px-4">
+        <aside className="sticky top-0 hidden h-svh w-28 shrink-0 flex-col items-center gap-4 overflow-y-auto border-r border-border bg-card px-2 py-4 md:flex lg:w-64 lg:items-stretch lg:px-4">
             <div className="hidden lg:block [&>div]:justify-start">
                 <SchoolIdentity />
             </div>
