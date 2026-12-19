@@ -12,7 +12,7 @@ class ActivitySession extends Model
 {
     protected function casts(): array
     {
-        return ['date' => 'date'];
+        return ['date' => 'date:Y-m-d'];
     }
 
     /** @return BelongsTo<Activity, $this> */

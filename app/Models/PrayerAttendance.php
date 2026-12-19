@@ -11,7 +11,7 @@ class PrayerAttendance extends Model
 {
     protected function casts(): array
     {
-        return ['date' => 'date', 'recorded_at' => 'datetime'];
+        return ['date' => 'date:Y-m-d', 'recorded_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Student, $this> */

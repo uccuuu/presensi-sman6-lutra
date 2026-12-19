@@ -11,7 +11,7 @@ class DailyStatus extends Model
 {
     protected function casts(): array
     {
-        return ['date' => 'date', 'missing_check_in' => 'boolean', 'missing_check_out' => 'boolean'];
+        return ['date' => 'date:Y-m-d', 'missing_check_in' => 'boolean', 'missing_check_out' => 'boolean'];
     }
 
     /** @return BelongsTo<User, $this> */

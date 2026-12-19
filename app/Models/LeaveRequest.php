@@ -12,7 +12,7 @@ class LeaveRequest extends Model
 {
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'decided_at' => 'datetime'];
+        return ['starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d', 'decided_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

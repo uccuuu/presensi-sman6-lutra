@@ -11,7 +11,7 @@ class AcademicYear extends Model
 {
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'is_active' => 'boolean'];
+        return ['starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d', 'is_active' => 'boolean'];
     }
 
     /** @return HasMany<SchoolClass, $this> */
