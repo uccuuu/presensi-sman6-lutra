@@ -2,7 +2,8 @@ import { Link } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
-import { IdentityCard, initials } from '@/components/user/identity-card';
+import { initials } from '@/lib/initials';
+import { StudentCard } from '@/components/user/student-card';
 import { Chip, longDate, Panel, StatusChip } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { guide, history, homeroom } from '@/routes';
@@ -13,7 +14,12 @@ import { attendance as classAttendance } from '@/routes/classes';
 import { index as journals } from '@/routes/journals';
 import { index as leaveRequests } from '@/routes/leave-requests';
 import { index as prayers } from '@/routes/prayers';
-import type { IdentityCard as Card, PrayerToday, Today } from '@/types/app';
+import type {
+    IdentityCard as Card,
+    PrayerToday,
+    StudentCard as StudentCardData,
+    Today,
+} from '@/types/app';
 
 type Lesson = {
     id: number;
@@ -28,6 +34,7 @@ type Lesson = {
 
 type Props = {
     card: Card;
+    studentCard: StudentCardData | null;
     teaching: Lesson[];
     isHomeroom: boolean;
     today: Today;
@@ -49,6 +56,7 @@ function greeting(now: string): string {
 
 export default function Home({
     card,
+    studentCard,
     teaching,
     isHomeroom,
     today,
@@ -85,9 +93,9 @@ export default function Home({
                 </div>
             }
         >
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
                 <div className="flex min-w-0 flex-col gap-4">
-                    {isStudent && <IdentityCard card={card} />}
+                    {studentCard && <StudentCard card={studentCard} />}
                     <TodayCard today={today} />
                     {card.kind === 'guru' && <Teaching lessons={teaching} />}
                 </div>

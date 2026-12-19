@@ -3,17 +3,13 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
-import { initials } from '@/components/user/identity-card';
-import { StudentCard } from '@/components/user/student-card';
+import { initials } from '@/lib/initials';
 import { usePush } from '@/hooks/use-push';
 import UserLayout from '@/layouts/user-layout';
 import { dashboard, guide, logout } from '@/routes';
 import { index as leaveRequests } from '@/routes/leave-requests';
 import { password } from '@/routes/profil';
-import type {
-    IdentityCard as Card,
-    StudentCard as StudentCardData,
-} from '@/types/app';
+import type { IdentityCard as Card } from '@/types/app';
 
 const PUSH_TEXT = {
     unsupported: 'Tidak didukung di peramban ini',
@@ -25,13 +21,7 @@ const PUSH_TEXT = {
 };
 
 /** Profil pengguna (PU-15). */
-export default function Profile({
-    card,
-    studentCard,
-}: {
-    card: Card;
-    studentCard: StudentCardData | null;
-}) {
+export default function Profile({ card }: { card: Card }) {
     const push = usePush();
     // Pindah peran (FR-NAV-06) bagi guru yang juga admin atau kepala sekolah.
     const isLeader = usePage().props.auth.roles.some((role) =>
@@ -41,27 +31,21 @@ export default function Profile({
 
     return (
         <UserLayout title="Profil" width="narrow">
-            {studentCard ? (
-                <StudentCard card={studentCard} />
-            ) : (
-                <section className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 shadow-card">
-                    <span
-                        aria-hidden="true"
-                        className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-accent text-headline-md text-primary"
-                    >
-                        {initials(card.name)}
-                    </span>
-                    <div className="min-w-0">
-                        <h2 className="truncate text-headline-sm">
-                            {card.name}
-                        </h2>
-                        <p className="truncate text-sm font-medium text-muted-foreground">
-                            {idLabel} {card.identifier}
-                            {card.class && ` · ${card.class}`}
-                        </p>
-                    </div>
-                </section>
-            )}
+            <section className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 shadow-card">
+                <span
+                    aria-hidden="true"
+                    className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-accent text-headline-md text-primary"
+                >
+                    {initials(card.name)}
+                </span>
+                <div className="min-w-0">
+                    <h2 className="truncate text-headline-sm">{card.name}</h2>
+                    <p className="truncate text-sm font-medium text-muted-foreground">
+                        {idLabel} {card.identifier}
+                        {card.class && ` · ${card.class}`}
+                    </p>
+                </div>
+            </section>
 
             <nav
                 aria-label="Pengaturan akun"

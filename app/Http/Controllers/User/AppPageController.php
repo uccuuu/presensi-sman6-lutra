@@ -37,6 +37,7 @@ class AppPageController extends Controller
 
         return Inertia::render('user/home', [
             'card' => $this->card($user),
+            'studentCard' => $student ? $this->studentCard($student, $user->name) : null,
             'teaching' => $user->teacher ? $this->teachingToday($user->teacher) : [],
             'isHomeroom' => ClassAccess::homeroomClass($user) !== null,
             'today' => $this->today($user),
@@ -229,10 +230,7 @@ class AppPageController extends Controller
     {
         $user = $this->attendee($request);
 
-        return Inertia::render('user/profile', [
-            'card' => $this->card($user),
-            'studentCard' => $user->student ? $this->studentCard($user->student, $user->name) : null,
-        ]);
+        return Inertia::render('user/profile', ['card' => $this->card($user)]);
     }
 
     /**
