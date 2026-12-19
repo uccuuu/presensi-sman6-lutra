@@ -8,7 +8,9 @@ use App\Http\Controllers\Panel\PeopleController;
 use App\Http\Controllers\Panel\PeopleImportController;
 use App\Http\Controllers\Panel\SchoolSettingsController;
 use App\Http\Controllers\User\ActivityAttendanceController;
+use App\Http\Controllers\User\AnnouncementController;
 use App\Http\Controllers\User\AttendanceController;
+use App\Http\Controllers\User\JournalController;
 use App\Http\Controllers\User\LeaveRequestController;
 use App\Http\Controllers\User\PrayerAttendanceController;
 use Illuminate\Support\Facades\Route;
@@ -17,6 +19,12 @@ Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
+
+    Route::post('jurnal', [JournalController::class, 'store'])->name('journals.store');
+    Route::put('jurnal/{journal}', [JournalController::class, 'update'])->name('journals.update');
+    Route::delete('jurnal/{journal}', [JournalController::class, 'destroy'])->name('journals.destroy');
+    Route::post('pengumuman', [AnnouncementController::class, 'store'])->middleware('throttle:10,1')->name('announcements.store');
+    Route::delete('pengumuman/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
     Route::post('presensi', [AttendanceController::class, 'store'])
         ->middleware('throttle:10,1')->name('attendance.store');

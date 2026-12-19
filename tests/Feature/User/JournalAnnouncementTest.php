@@ -1,0 +1,103 @@
+<?php
+
+namespace Tests\Feature\User;
+
+use App\Enums\Role;
+use App\Models\AcademicYear;
+use App\Models\Activity;
+use App\Models\Announcement;
+use App\Models\Journal;
+use App\Models\SchoolClass;
+use App\Models\User;
+use App\Notifications\NewAnnouncement;
+use Database\Seeders\RoleSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class JournalAnnouncementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private SchoolClass $classA;
+
+    private SchoolClass $classB;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RoleSeeder::class);
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $this->classA = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
+        $this->classB = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'XI-1', 'grade' => 11]);
+    }
+
+    private function teacher(Role ...$extra): User
+    {
+        $user = User::factory()->create()->assignRole(Role::Guru->value, ...array_map(fn ($r) => $r->value, $extra));
+        $user->teacher()->create(['nip' => fake()->unique()->numerify('19########')]);
+
+        return $user;
+    }
+
+    private function student(SchoolClass $class, string $status = 'aktif'): User
+    {
+        $user = User::factory()->create()->assignRole(Role::Siswa->value);
+        $user->student()->create(['nisn' => fake()->unique()->numerify('00########'), 'gender' => 'L', 'school_class_id' => $class->id, 'status' => $status]);
+
+        return $user;
+    }
+
+    public function test_teacher_writes_and_edits_only_own_journal()
+    {
+        $teacher = $this->teacher();
+        $entry = ['date' => today()->toDateString(), 'school_class_id' => $this->classA->id, 'period' => 2, 'material' => 'Persamaan kuadrat'];
+
+        $this->actingAs($teacher)->post(route('journals.store'), $entry)->assertSessionHasNoErrors();
+        $journal = Journal::firstOrFail();
+        $this->assertSame($teacher->teacher?->id, $journal->teacher_id);
+
+        $this->actingAs($this->teacher())->put(route('journals.update', $journal), $entry)->assertForbidden();
+        $this->actingAs($teacher)->post(route('journals.store'), [...$entry, 'date' => today()->addDay()->toDateString()])->assertSessionHasErrors('date');
+
+        $student = $this->student($this->classA);
+        $this->actingAs($student)->post(route('journals.store'), $entry)->assertForbidden();
+    }
+
+    public function test_announcement_reaches_only_its_target()
+    {
+        Notification::fake();
+        $inA = $this->student($this->classA);
+        $inB = $this->student($this->classB);
+        $graduated = $this->student($this->classA, 'lulus');
+        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+
+        $this->actingAs($admin)->post(route('announcements.store'), ['target_type' => 'jenjang', 'target_id' => 10, 'title' => 'Ujian', 'body' => 'Senin'])->assertSessionHasNoErrors();
+
+        Notification::assertSentTo($inA, NewAnnouncement::class);
+        Notification::assertNotSentTo([$inB, $graduated], NewAnnouncement::class);
+        $this->assertSame(1, Announcement::count());
+    }
+
+    public function test_homeroom_teacher_and_coach_are_limited_to_their_own_groups()
+    {
+        Notification::fake();
+        $homeroom = $this->teacher(Role::WaliKelas);
+        $this->classA->update(['homeroom_teacher_id' => $homeroom->teacher?->id]);
+        $student = $this->student($this->classA);
+        $post = fn (User $user, string $type, ?int $id) => $this->actingAs($user)->post(route('announcements.store'), ['target_type' => $type, 'target_id' => $id, 'title' => 'Info', 'body' => 'Isi']);
+
+        $post($homeroom, 'kelas', $this->classA->id)->assertSessionHasNoErrors();
+        Notification::assertSentTo($student, NewAnnouncement::class);
+        $post($homeroom, 'kelas', $this->classB->id)->assertForbidden();
+        $post($homeroom, 'semua', null)->assertForbidden();
+
+        $coach = User::factory()->create()->assignRole(Role::Pembina->value);
+        $activity = Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler', 'coach_id' => $coach->id]);
+        $activity->members()->attach($student->student?->id);
+        $otherActivity = Activity::create(['name' => 'PMR', 'type' => 'ekstrakurikuler', 'coach_id' => null]);
+
+        $post($coach, 'kegiatan', $activity->id)->assertSessionHasNoErrors();
+        $post($coach, 'kegiatan', $otherActivity->id)->assertForbidden();
+    }
+}
