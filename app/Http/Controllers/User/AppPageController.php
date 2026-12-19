@@ -8,12 +8,15 @@ use App\Models\Activity;
 use App\Models\ActivitySession;
 use App\Models\Announcement;
 use App\Models\AttendanceArea;
+use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\PrayerWindow;
 use App\Models\Schedule;
 use App\Models\Student;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Support\AnnouncementFeed;
+use App\Support\ClassAccess;
 use App\Support\SchoolCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -34,6 +37,8 @@ class AppPageController extends Controller
 
         return Inertia::render('user/home', [
             'card' => $this->card($user),
+            'teaching' => $user->teacher ? $this->teachingToday($user->teacher) : [],
+            'isHomeroom' => ClassAccess::homeroomClass($user) !== null,
             'today' => $this->today($user),
             'prayers' => $student ? $this->prayerToday($student) : [],
             'announcement' => AnnouncementFeed::for($user)->first(['id', 'title', 'created_at']),
@@ -138,6 +143,7 @@ class AppPageController extends Controller
                 'subject' => $s->subject->name ?? '',
                 'teacher' => $s->teacher->user->name ?? '',
                 'class' => $s->schoolClass->name ?? '',
+                'class_id' => $s->school_class_id,
             ]);
 
         return Inertia::render('user/schedule', ['schedules' => $schedules, 'today' => now()->isoWeekday(), 'forTeacher' => $classId === null]);
@@ -205,11 +211,49 @@ class AppPageController extends Controller
         ]);
     }
 
+    public function guide(Request $request): Response
+    {
+        $this->attendee($request);
+
+        return Inertia::render('user/guide');
+    }
+
+    public function password(Request $request): Response
+    {
+        $this->attendee($request);
+
+        return Inertia::render('user/password');
+    }
+
     public function profile(Request $request): Response
     {
         $user = $this->attendee($request);
 
         return Inertia::render('user/profile', ['card' => $this->card($user)]);
+    }
+
+    /**
+     * Jadwal mengajar hari ini beserta apakah jurnalnya sudah diisi (PU-03 guru).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function teachingToday(Teacher $teacher): array
+    {
+        $today = now();
+        $filled = $teacher->hasMany(Journal::class)->whereDate('date', $today->toDateString())->get(['school_class_id', 'period']);
+
+        return $teacher->schedules()->where('day', $today->isoWeekday())->with(['schoolClass:id,name', 'subject:id,name'])
+            ->orderBy('period')->get()
+            ->map(fn (Schedule $s) => [
+                'id' => $s->id,
+                'class_id' => $s->school_class_id,
+                'class' => $s->schoolClass->name ?? '',
+                'subject' => $s->subject->name ?? '',
+                'period' => $s->period,
+                'starts_at' => substr($s->starts_at, 0, 5),
+                'ends_at' => substr($s->ends_at, 0, 5),
+                'journal' => $filled->contains(fn ($j) => $j->school_class_id === $s->school_class_id && $j->period === $s->period),
+            ])->all();
     }
 
     private function attendee(Request $request): User

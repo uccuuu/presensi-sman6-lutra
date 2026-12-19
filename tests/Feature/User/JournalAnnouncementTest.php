@@ -8,6 +8,7 @@ use App\Models\Activity;
 use App\Models\Announcement;
 use App\Models\Journal;
 use App\Models\SchoolClass;
+use App\Models\Subject;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use Database\Seeders\RoleSeeder;
@@ -51,6 +52,9 @@ class JournalAnnouncementTest extends TestCase
     public function test_teacher_writes_and_edits_only_own_journal()
     {
         $teacher = $this->teacher();
+        $this->classA->schedules()->create(['teacher_id' => $teacher->teacher?->id, 'subject_id' => Subject::create(['name' => 'Matematika'])->id, 'day' => 1, 'period' => 2, 'starts_at' => '08:15', 'ends_at' => '09:00']);
+        $this->actingAs($teacher)->post(route('journals.store'), ['date' => today()->toDateString(), 'school_class_id' => $this->classB->id, 'period' => 1, 'material' => 'x'])
+            ->assertSessionHasErrors('school_class_id');
         $entry = ['date' => today()->toDateString(), 'school_class_id' => $this->classA->id, 'period' => 2, 'material' => 'Persamaan kuadrat'];
 
         $this->actingAs($teacher)->post(route('journals.store'), $entry)->assertSessionHasNoErrors();

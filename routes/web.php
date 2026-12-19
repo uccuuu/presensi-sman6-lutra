@@ -17,6 +17,7 @@ use App\Http\Controllers\User\JournalController;
 use App\Http\Controllers\User\LeaveRequestController;
 use App\Http\Controllers\User\PrayerAttendanceController;
 use App\Http\Controllers\User\PushSubscriptionController;
+use App\Http\Controllers\User\TeacherPageController;
 use Illuminate\Support\Facades\Route;
 
 // Aplikasi PWA tanpa halaman sambutan: langsung ke beranda atau halaman masuk.
@@ -37,6 +38,19 @@ Route::middleware(['auth'])->group(function () {
         Route::get('pengajuan', 'leaveRequests')->name('leave-requests.index');
         Route::get('pengajuan/buat', 'createLeaveRequest')->name('leave-requests.create');
         Route::get('profil', 'profile')->name('profil');
+        Route::get('profil/kata-sandi', 'password')->name('profil.password');
+        Route::get('panduan', 'guide')->name('guide');
+    });
+
+    Route::controller(TeacherPageController::class)->group(function () {
+        Route::get('jurnal', 'journals')->name('journals.index');
+        Route::get('kelas', 'homeroom')->name('homeroom');
+        Route::get('kelas/pengajuan', 'approvals')->name('homeroom.approvals');
+        Route::get('kelas/swafoto', 'selfies')->name('homeroom.selfies');
+        Route::get('kelas/rekap', 'recap')->name('homeroom.recap');
+        Route::get('kelas/koreksi', 'correction')->name('homeroom.correction');
+        Route::get('kelas/pengumuman', 'classAnnouncement')->name('homeroom.announcement');
+        Route::get('kelas/{class}/kehadiran', 'classAttendance')->name('classes.attendance');
     });
 
     Route::post('push', [PushSubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('push.store');
@@ -54,12 +68,16 @@ Route::middleware(['auth'])->group(function () {
     Route::get('presensi/{attendance}/foto', [AttendanceController::class, 'photo'])
         ->middleware('signed')->name('attendance.photo');
 
+    Route::get('sholat/{prayer}/foto', [PrayerAttendanceController::class, 'photo'])
+        ->middleware('signed')->name('prayer-attendance.photo');
+
     Route::post('sholat', [PrayerAttendanceController::class, 'store'])
         ->middleware('throttle:10,1')->name('prayer-attendance.store');
 
     Route::post('kegiatan/sesi/{session}/presensi', [ActivityAttendanceController::class, 'store'])
         ->middleware('throttle:10,1')->name('activity-attendance.store');
 
+    Route::put('koreksi/sholat', [CorrectionController::class, 'prayer'])->name('corrections.prayer');
     Route::put('koreksi/harian', [CorrectionController::class, 'daily'])->name('corrections.daily');
     Route::put('koreksi/kegiatan/{session}', [CorrectionController::class, 'activity'])->name('corrections.activity');
 

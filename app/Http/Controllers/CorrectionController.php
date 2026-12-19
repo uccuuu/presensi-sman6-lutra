@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\ActivitySession;
 use App\Models\DailyStatus;
+use App\Models\Student;
 use App\Models\User;
+use App\Support\ClassAccess;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /** Koreksi presensi dengan alasan dan jejak pengubah (FR-COR-01 sampai FR-COR-05). */
@@ -48,6 +51,38 @@ class CorrectionController extends Controller
         return back();
     }
 
+    /** Koreksi presensi sholat oleh wali kelas atau admin (PU-20). */
+    public function prayer(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'student_id' => ['required', 'integer', 'exists:students,id'],
+            'date' => ['required', 'date', 'before_or_equal:today'],
+            'type' => ['required', Rule::in(['dhuha', 'dzuhur', 'jumat', 'ashar'])],
+            'status' => ['required', Rule::in(['hadir', 'berhalangan', 'tidak_sholat'])],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        $student = Student::whereKey($data['student_id'])->firstOrFail();
+        $user = $request->user();
+        abort_unless($user->hasRole(Role::Admin->value) || ($student->school_class_id && ClassAccess::isHomeroom($user, $student->school_class_id)), 403);
+        if ($data['status'] === 'berhalangan' && $student->gender !== 'P') {
+            throw ValidationException::withMessages(['status' => 'Berhalangan hanya untuk siswi.']);
+        }
+
+        $record = $student->prayerAttendances()->firstOrNew(['date' => $data['date'], 'type' => $data['type']]);
+        $old = $record->status;
+        $record->status = $data['status'];
+        $record->save();
+
+        activity('koreksi')->causedBy($user)->performedOn($record)
+            ->withProperties(['old' => $old, 'new' => $data['status'], 'reason' => $data['reason']])
+            ->log("Koreksi sholat {$data['type']} {$student->user->name} tanggal {$data['date']}");
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Koreksi tersimpan.']);
+
+        return back();
+    }
+
     public function activity(Request $request, ActivitySession $session): RedirectResponse
     {
         $user = $request->user();
@@ -72,24 +107,10 @@ class CorrectionController extends Controller
         return back();
     }
 
-    /** Admin: semua; wali kelas: siswa kelas perwaliannya; guru: siswa kelas yang diajarnya hari itu. */
     private function canCorrectDaily(User $user, User $target, CarbonImmutable $date): bool
     {
-        if ($user->hasRole(Role::Admin->value)) {
-            return true;
-        }
-
         $classId = $target->student?->school_class_id;
-        $teacher = $user->teacher;
-        if (! $classId || ! $teacher) {
-            return false;
-        }
 
-        if ($user->hasRole(Role::WaliKelas->value) && $teacher->homeroomClasses()->whereKey($classId)->exists()) {
-            return true;
-        }
-
-        return $date->isToday()
-            && $teacher->schedules()->where('school_class_id', $classId)->where('day', $date->isoWeekday())->exists();
+        return $user->hasRole(Role::Admin->value) || ($classId !== null && ClassAccess::canCorrect($user, $classId, $date));
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Models\PrayerAttendance;
 use App\Models\PrayerWindow;
 use App\Support\OnSiteCheck;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -10,7 +11,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Presensi sholat siswa (FR-PRAY-01 sampai FR-PRAY-03). */
 class PrayerAttendanceController extends Controller
@@ -71,5 +74,21 @@ class PrayerAttendanceController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Presensi sholat tercatat pukul '.$now->format('H:i').'.']);
 
         return back();
+    }
+
+    /** Tautan bertanda tangan 10 menit untuk swafoto sholat. */
+    public static function photoUrl(PrayerAttendance $prayer): ?string
+    {
+        return $prayer->photo_path
+            ? URL::temporarySignedRoute('prayer-attendance.photo', now()->addMinutes(10), ['prayer' => $prayer])
+            : null;
+    }
+
+    public function photo(PrayerAttendance $prayer): StreamedResponse
+    {
+        Gate::authorize('viewPhoto', $prayer);
+        abort_unless($prayer->photo_path && Storage::disk('local')->exists($prayer->photo_path), 404);
+
+        return Storage::disk('local')->response($prayer->photo_path, headers: ['Cache-Control' => 'private, no-store']);
     }
 }

@@ -50,7 +50,8 @@ class JournalController extends Controller
     {
         return $request->validate([
             'date' => ['required', 'date', 'before_or_equal:today'],
-            'school_class_id' => ['required', 'integer', Rule::exists('school_classes', 'id')],
+            // Hanya kelas yang memang diajar guru ini.
+            'school_class_id' => ['required', 'integer', Rule::exists('schedules', 'school_class_id')->where('teacher_id', $request->user()?->teacher?->id)],
             'subject_id' => ['nullable', 'integer', Rule::exists('subjects', 'id')],
             'period' => ['required', 'integer', 'between:1,15'],
             'material' => ['required', 'string', 'max:2000'],
