@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Controllers\Panel\ActivityController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
+use App\Http\Controllers\User\ActivityAttendanceController;
 use App\Http\Controllers\User\AttendanceController;
 use App\Http\Controllers\User\LeaveRequestController;
 use App\Http\Controllers\User\PrayerAttendanceController;
@@ -20,11 +22,19 @@ Route::middleware(['auth'])->group(function () {
     Route::post('sholat', [PrayerAttendanceController::class, 'store'])
         ->middleware('throttle:10,1')->name('prayer-attendance.store');
 
+    Route::post('kegiatan/sesi/{session}/presensi', [ActivityAttendanceController::class, 'store'])
+        ->middleware('throttle:10,1')->name('activity-attendance.store');
+
     Route::post('pengajuan', [LeaveRequestController::class, 'store'])
         ->middleware('throttle:10,1')->name('leave-requests.store');
     Route::put('pengajuan/{leave}/setujui', [LeaveRequestController::class, 'approve'])->name('leave-requests.approve');
     Route::put('pengajuan/{leave}/tolak', [LeaveRequestController::class, 'reject'])->name('leave-requests.reject');
     Route::get('pengajuan/{leave}/lampiran', [LeaveRequestController::class, 'attachment'])->name('leave-requests.attachment');
+
+    Route::post('panel/kegiatan', [ActivityController::class, 'store'])->name('panel.activities.store');
+    Route::put('panel/kegiatan/{activity}', [ActivityController::class, 'update'])->name('panel.activities.update');
+    Route::put('panel/kegiatan/{activity}/anggota', [ActivityController::class, 'syncMembers'])->name('panel.activities.members');
+    Route::post('panel/kegiatan/{activity}/sesi', [ActivityController::class, 'storeSession'])->name('panel.activities.sessions.store');
 
     Route::put('panel/area/base', [AttendanceAreaController::class, 'updateBase'])
         ->middleware('throttle:10,1')->name('panel.area.base');

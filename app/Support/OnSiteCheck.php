@@ -35,13 +35,18 @@ class OnSiteCheck
         throw ValidationException::withMessages(['attendance' => $message]);
     }
 
-    /** Perangkat terdaftar dan hari sekolah; mengembalikan pengaturan hari ini. */
-    public static function deviceAndSchoolDay(Request $request): SchoolDay
+    public static function device(Request $request): void
     {
         $token = $request->cookies->getString(BindDevice::COOKIE);
         if ($token === '' || ! $request->user()->devices()->where('token_hash', hash('sha256', $token))->exists()) {
             self::fail('Perangkat ini tidak terdaftar untuk akun Anda.');
         }
+    }
+
+    /** Perangkat terdaftar dan hari sekolah; mengembalikan pengaturan hari ini. */
+    public static function deviceAndSchoolDay(Request $request): SchoolDay
+    {
+        self::device($request);
 
         return SchoolCalendar::schoolDay(now()) ?? self::fail('Hari ini bukan hari sekolah.');
     }
