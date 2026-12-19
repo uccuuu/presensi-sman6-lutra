@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CorrectionController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Panel\ActivityController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
 use App\Http\Controllers\Panel\ClassController;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::post('jurnal', [JournalController::class, 'store'])->name('journals.store');
     Route::put('jurnal/{journal}', [JournalController::class, 'update'])->name('journals.update');
