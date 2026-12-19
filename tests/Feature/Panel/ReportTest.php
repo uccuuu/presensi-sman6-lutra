@@ -4,6 +4,7 @@ namespace Tests\Feature\Panel;
 
 use App\Enums\Role;
 use App\Models\AcademicYear;
+use App\Models\Activity;
 use App\Models\DailyStatus;
 use App\Models\SchoolClass;
 use App\Models\User;
@@ -69,5 +70,37 @@ class ReportTest extends TestCase
         $this->actingAs($wali)->get(route('panel.reports.attendance', [...$query, 'school_class_id' => $own->id]))->assertOk();
         $this->actingAs($wali)->get(route('panel.reports.attendance', [...$query, 'school_class_id' => $other->id]))->assertForbidden();
         $this->actingAs($wali)->get(route('panel.reports.attendance', ['group' => 'guru'] + $query))->assertForbidden();
+    }
+
+    public function test_prayer_and_activity_rows()
+    {
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
+        $user = User::factory()->create(['username' => '0071234567'])->assignRole(Role::Siswa->value);
+        $student = $user->student()->create(['nisn' => '0071234567', 'gender' => 'P', 'school_class_id' => $class->id]);
+        $student->prayerAttendances()->createMany([
+            ['date' => '2027-01-04', 'type' => 'dzuhur', 'status' => 'hadir'],
+            ['date' => '2027-01-04', 'type' => 'ashar', 'status' => 'berhalangan'],
+            ['date' => '2027-01-05', 'type' => 'dzuhur', 'status' => 'tidak_sholat'],
+        ]);
+
+        $coach = User::factory()->create()->assignRole(Role::Pembina->value);
+        $activity = Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler', 'coach_id' => $coach->id]);
+        $activity->members()->attach($student->id);
+        $first = $activity->sessions()->create(['date' => '2027-01-09', 'starts_at' => '14:00', 'ends_at' => '16:00']);
+        $activity->sessions()->create(['date' => '2027-01-16', 'starts_at' => '14:00', 'ends_at' => '16:00']);
+        $first->attendances()->create(['student_id' => $student->id, 'status' => 'hadir']);
+
+        $from = Carbon::parse('2027-01-01');
+        $to = Carbon::parse('2027-01-31');
+        $students = User::with('student')->whereKey($user->id)->get();
+
+        $this->assertSame(['hadir' => 1, 'berhalangan' => 1, 'tidak_sholat' => 1], array_slice(AttendanceReport::prayerRows($students, $from, $to)[0], 3));
+        $this->assertSame(['sesi' => 2, 'hadir' => 1, 'izin' => 0, 'sakit' => 0, 'alpa' => 1], array_slice(AttendanceReport::activityRows($activity, $students, $from, $to)[0], 3));
+
+        $query = ['group' => 'kegiatan', 'activity_id' => $activity->id, 'from' => '2027-01-01', 'to' => '2027-01-31', 'format' => 'xlsx'];
+        $this->actingAs($coach)->get(route('panel.reports.attendance', $query))->assertOk();
+        $other = User::factory()->create()->assignRole(Role::Pembina->value);
+        $this->actingAs($other)->get(route('panel.reports.attendance', $query))->assertForbidden();
     }
 }

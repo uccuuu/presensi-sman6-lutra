@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Panel;
 
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\Activity;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\AttendanceReport;
@@ -18,40 +19,45 @@ use Symfony\Component\HttpFoundation\Response;
 /** Unduh rekap presensi harian sebagai PDF berkop atau Excel (FR-REP-01 s.d. FR-REP-04). */
 class ReportController extends Controller
 {
-    private const HEADINGS = [
-        'no' => 'No', 'nama' => 'Nama', 'hadir' => 'Hadir', 'terlambat' => 'Terlambat', 'cepat_pulang' => 'Cepat pulang',
-        'izin' => 'Izin', 'sakit' => 'Sakit', 'dinas_luar' => 'Dinas luar', 'alpa' => 'Alpa', 'menit_terlambat' => 'Menit terlambat',
-    ];
-
     public function attendance(Request $request): Response
     {
         $data = $request->validate([
-            'group' => ['required', 'in:guru,pegawai,kelas'],
-            'school_class_id' => ['required_if:group,kelas', 'nullable', 'integer', 'exists:school_classes,id'],
+            'group' => ['required', 'in:guru,pegawai,kelas,sholat,kegiatan'],
+            'school_class_id' => ['required_if:group,kelas,sholat', 'nullable', 'integer', 'exists:school_classes,id'],
+            'activity_id' => ['required_if:group,kegiatan', 'nullable', 'integer', 'exists:activities,id'],
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from', 'before_or_equal:'.Carbon::parse($request->string('from'))->addYear()->toDateString()],
             'format' => ['required', 'in:pdf,xlsx'],
         ]);
 
-        $class = $data['group'] === 'kelas' ? SchoolClass::whereKey($data['school_class_id'])->firstOrFail() : null;
-        $this->authorizeReport($request->user(), $class);
-
-        [$users, $identifier, $subject] = match ($data['group']) {
-            'guru' => [$this->byRole(Role::Guru), 'nip', 'Guru'],
-            'pegawai' => [$this->byRole(Role::Pegawai), 'nip', 'Pegawai'],
-            default => [
-                User::whereHas('student', fn ($q) => $q->where('school_class_id', $class?->id)->where('status', 'aktif'))->orderBy('name')->get(),
-                'nisn',
-                "Siswa Kelas {$class?->name}",
-            ],
-        };
+        $class = in_array($data['group'], ['kelas', 'sholat'], true) ? SchoolClass::whereKey($data['school_class_id'])->firstOrFail() : null;
+        $activity = $data['group'] === 'kegiatan' ? Activity::whereKey($data['activity_id'])->firstOrFail() : null;
+        $this->authorizeReport($request->user(), $class, $activity);
 
         $from = Carbon::parse($data['from']);
         $to = Carbon::parse($data['to']);
-        $rows = AttendanceReport::rows($users, $from, $to, $identifier);
-        $headings = array_values([...array_slice(self::HEADINGS, 0, 2), $identifier => Str::upper($identifier), ...array_slice(self::HEADINGS, 2)]);
-        $title = "Rekap Presensi {$subject}";
-        $filename = Str::slug("rekap {$subject} {$from->toDateString()} {$to->toDateString()}");
+        $classStudents = fn () => User::whereHas('student', fn ($q) => $q->where('school_class_id', $class?->id)->where('status', 'aktif'))
+            ->with('student')->orderBy('name')->get();
+
+        [$subject, $identifier, $columns, $rows] = match ($data['group']) {
+            'guru' => ['Presensi Guru', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Guru), $from, $to, 'nip')],
+            'pegawai' => ['Presensi Pegawai', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Pegawai), $from, $to, 'nip')],
+            'kelas' => ["Presensi Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::DAILY, AttendanceReport::rows($classStudents(), $from, $to, 'nisn')],
+            'sholat' => ["Sholat Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::PRAYER, AttendanceReport::prayerRows($classStudents(), $from, $to)],
+            default => ["Kegiatan {$activity?->name}", 'nisn', AttendanceReport::ACTIVITY, AttendanceReport::activityRows(
+                $activity ?? abort(404),
+                User::whereHas('student', fn ($q) => $q->where('status', 'aktif')->whereHas('activities', fn ($a) => $a->whereKey($activity->id)))
+                    ->with('student')->orderBy('name')->get(),
+                $from, $to,
+            )],
+        };
+
+        $headings = array_map(
+            fn (string $key) => in_array($key, ['nip', 'nisn'], true) ? Str::upper($key) : Str::ucfirst(str_replace('_', ' ', $key)),
+            ['no', 'nama', $identifier, ...$columns],
+        );
+        $title = "Rekap {$subject}";
+        $filename = Str::slug("{$title} {$from->toDateString()} {$to->toDateString()}");
 
         if ($data['format'] === 'xlsx') {
             $path = tempnam(sys_get_temp_dir(), 'rekap').'.xlsx';
@@ -74,11 +80,17 @@ class ReportController extends Controller
         ])->setPaper('a4', 'landscape')->download("{$filename}.pdf");
     }
 
-    /** Kepala sekolah dan admin: semua rekap. Wali kelas: hanya kelas perwaliannya (rekap rapor). */
-    private function authorizeReport(?User $user, ?SchoolClass $class): void
+    /** Kepala sekolah dan admin: semua rekap. Wali kelas: kelas perwaliannya (rekap rapor). Pembina: kegiatannya. */
+    private function authorizeReport(?User $user, ?SchoolClass $class, ?Activity $activity): void
     {
         abort_unless($user !== null, 403);
         if ($user->hasAnyRole([Role::KepalaSekolah->value, Role::Admin->value])) {
+            return;
+        }
+
+        if ($activity !== null) {
+            abort_unless($activity->coach_id === $user->id, 403);
+
             return;
         }
 
