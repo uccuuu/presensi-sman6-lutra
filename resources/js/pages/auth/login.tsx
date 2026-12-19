@@ -127,5 +127,4 @@ function ForgotPassword() {
 Login.layout = {
     title: 'Masuk',
     description: 'Gunakan akun dari sekolah',
-    illustration: true,
 };

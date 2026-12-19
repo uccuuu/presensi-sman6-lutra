@@ -1,12 +1,12 @@
 import { SchoolIdentity } from '@/components/school-identity';
-import { SchoolIllustration } from '@/components/school-illustration';
+import { SchoolScene } from '@/components/school-illustration';
 import type { AuthLayoutProps } from '@/types';
 
 export default function AuthSimpleLayout({
     children,
     title,
     description,
-    illustration = false,
+    illustration = true,
 }: AuthLayoutProps) {
     return (
         <div className="flex min-h-svh flex-col justify-center bg-background px-4 py-6">
@@ -14,7 +14,7 @@ export default function AuthSimpleLayout({
                 <SchoolIdentity />
 
                 {illustration && (
-                    <SchoolIllustration className="mx-auto h-36 w-full max-w-60" />
+                    <SchoolScene className="mx-auto h-auto w-full max-w-80" />
                 )}
 
                 <main className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 shadow-card sm:p-5">

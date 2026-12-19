@@ -1,57 +1,438 @@
-/** Gedung sekolah dengan siswa dan siswi berseragam putih abu-abu (DESIGN.md bagian 5). Dekoratif. */
-export function SchoolIllustration({ className }: { className?: string }) {
+/**
+ * Ilustrasi sekolah bergaya vektor datar: gedung SMAN 6, siswa dan siswi berseragam
+ * putih abu-abu. Dekoratif (aria-hidden); dipakai di halaman masuk dan halaman lain,
+ * kecuali beranda yang memakai kartu pelajar.
+ */
+
+/** Siswa laki-laki, kotak 60 x 130, kaki di y = 128. */
+function Boy() {
     return (
-        <svg viewBox="0 0 260 156" className={className} aria-hidden="true">
-            <rect
-                x="36"
-                y="34"
-                width="188"
-                height="114"
-                rx="4"
-                fill="#E8F0FC"
-            />
-            <polygon points="26,36 130,8 234,36" fill="#0A1D6C" />
-            <rect x="114" y="84" width="32" height="64" rx="2" fill="#1558D4" />
-            <rect x="52" y="54" width="22" height="22" rx="2" fill="#FFFFFF" />
-            <rect x="82" y="54" width="22" height="22" rx="2" fill="#FFFFFF" />
-            <rect x="156" y="54" width="22" height="22" rx="2" fill="#FFFFFF" />
-            <rect x="186" y="54" width="22" height="22" rx="2" fill="#FFFFFF" />
-            <rect x="122" y="20" width="16" height="10" rx="2" fill="#F6E00C" />
-
-            <circle cx="88" cy="86" r="11" fill="#D9A78B" />
-            <path d="M77 82 C77 73 99 73 99 82 Z" fill="#0A1D6C" />
-            <rect
-                x="75"
-                y="99"
-                width="26"
-                height="25"
-                rx="4"
-                fill="#FFFFFF"
-                stroke="#E3EAF7"
-                strokeWidth="1.5"
-            />
-            <rect x="78" y="124" width="9" height="24" rx="2" fill="#64748B" />
-            <rect x="89" y="124" width="9" height="24" rx="2" fill="#64748B" />
-
-            <circle cx="172" cy="86" r="11" fill="#E2B49A" />
+        <>
+            {/* tas */}
             <path
-                d="M159 85 C159 70 185 70 185 85 L187 106 L157 106 Z"
-                fill="#FFFFFF"
-                stroke="#E3EAF7"
-                strokeWidth="1.5"
+                d="M4 50 Q4 42 12 42 L16 42 L16 84 L8 84 Q4 84 4 79 Z"
+                fill="#33496B"
             />
-            <circle cx="172" cy="87" r="8" fill="#E2B49A" />
+            <rect x="5" y="62" width="9" height="12" rx="2" fill="#2A3D5B" />
+            {/* kaki/celana */}
+            <path
+                d="M17 78 L43 78 L44 120 L34 120 L30.5 92 L27 120 L17 120 Z"
+                fill="#4A6286"
+            />
+            <path d="M30.5 92 L34 120 L44 120 L43 80 Z" fill="#435A7D" />
+            {/* sepatu */}
+            <path
+                d="M15 119 L28 119 Q30 124 28 126 L12 126 Q11 121 15 119 Z"
+                fill="#3B5274"
+            />
             <rect
-                x="159"
-                y="104"
-                width="26"
-                height="21"
-                rx="4"
+                x="11"
+                y="125"
+                width="18"
+                height="2.5"
+                rx="1.2"
+                fill="#FFFFFF"
+            />
+            <path
+                d="M33 119 L45 119 Q49 121 49 126 L33 126 Q31 123 33 119 Z"
+                fill="#3B5274"
+            />
+            <rect
+                x="32"
+                y="125"
+                width="18"
+                height="2.5"
+                rx="1.2"
+                fill="#FFFFFF"
+            />
+            <path
+                d="M17 121 L23 121 M36 121 L42 121"
+                stroke="#FFFFFF"
+                strokeWidth="1"
+            />
+            {/* kemeja */}
+            <path
+                d="M18 41 Q30 37 42 41 Q46 42 47 47 L44 78 L17 78 L14 47 Q15 42 18 41 Z"
+                fill="#F4F0E8"
+            />
+            <path d="M44 78 L45 56 Q42 66 40 78 Z" fill="#E6DFD2" />
+            {/* lengan pendek */}
+            <path d="M15 43 Q9 46 9 56 L17 58 L19 47 Z" fill="#F4F0E8" />
+            <path d="M45 43 Q51 46 51 56 L43 58 L41 47 Z" fill="#F4F0E8" />
+            <path
+                d="M9 55 L17 57 M51 55 L43 57"
+                stroke="#E4DDD0"
+                strokeWidth="1"
+            />
+            {/* tali tas */}
+            <path
+                d="M18 42 Q15 44 15 50 L15 70 L18 70 L18 50 Q18 46 20 44 Z"
+                fill="#2A3D5B"
+            />
+            {/* lengan kiri menggenggam tali */}
+            <path
+                d="M10 56 L16 57 Q16 64 18 66 L14 69 Q9 63 10 56 Z"
+                fill="#F3B48E"
+            />
+            <ellipse cx="17" cy="66" rx="3.2" ry="2.8" fill="#F6C09C" />
+            {/* lengan kanan masuk saku */}
+            <path
+                d="M44 57 L50 56 Q51 66 45 76 L41 73 Q45 66 44 57 Z"
+                fill="#F3B48E"
+            />
+            <path d="M30 40 L30 78" stroke="#E4DDD0" strokeWidth="1" />
+            {/* dasi */}
+            <path d="M28 41 L32 41 L31.2 44 L28.8 44 Z" fill="#2A4268" />
+            <path d="M28.8 44 L31.2 44 L33 68 L30 72 L27 68 Z" fill="#2F4A72" />
+            {/* kerah */}
+            <path
+                d="M24 39 L30 43 L27 46 Z M36 39 L30 43 L33 46 Z"
+                fill="#FFFFFF"
+            />
+            {/* badge OSIS */}
+            <rect
+                x="35.5"
+                y="46"
+                width="5"
+                height="1.6"
+                rx=".8"
+                fill="#E0463F"
+            />
+            <rect
+                x="35.5"
+                y="49"
+                width="5.5"
+                height="6"
+                rx=".8"
+                fill="#2F2F33"
+            />
+            {/* ikat pinggang */}
+            <rect x="16" y="76" width="29" height="3.5" fill="#2F2F33" />
+            <rect x="28.5" y="76" width="4" height="3.5" fill="#9AA3B2" />
+            {/* leher & kepala */}
+            <rect x="27" y="33" width="7" height="7" rx="2" fill="#E9A47F" />
+            <ellipse cx="30.5" cy="22" rx="11.5" ry="12.5" fill="#F6C09C" />
+            <ellipse cx="19.5" cy="23" rx="2.2" ry="3" fill="#F3B48E" />
+            <path
+                d="M18.5 23 Q14 12 21 7 Q26 2 33 4 Q41 3 44 10 Q46 15 42 20 Q40 15 35 15 Q33 12 29 14 Q25 13 22 17 Q20 19 20.5 23 Z"
+                fill="#5A3A2C"
+            />
+            <path d="M24 6 Q29 2 34 5 Q30 6 27 9 Z" fill="#6E4A3A" />
+            <path
+                d="M20 13 Q22 9 26 10"
+                stroke="#6E4A3A"
+                strokeWidth="1.5"
+                fill="none"
+                strokeLinecap="round"
+            />
+            <ellipse cx="29" cy="23" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <ellipse cx="36.5" cy="23" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <path
+                d="M27 19.5 L31 19 M35 19 L38.5 19.5"
+                stroke="#5A3A2C"
+                strokeWidth="1"
+                strokeLinecap="round"
+            />
+            <path
+                d="M31.5 29 Q33.5 30.2 35.5 29"
+                stroke="#C26F5A"
+                strokeWidth="1"
+                fill="none"
+                strokeLinecap="round"
+            />
+        </>
+    );
+}
+
+/** Siswi berjilbab, kotak 60 x 132, kaki di y = 130. */
+function Girl() {
+    return (
+        <>
+            {/* tas */}
+            <path
+                d="M44 50 Q44 42 51 42 L54 42 Q58 42 58 48 L58 80 Q58 84 54 84 L46 84 Z"
+                fill="#33496B"
+            />
+            <rect x="47" y="60" width="9" height="12" rx="2" fill="#2A3D5B" />
+            {/* rok */}
+            <path d="M18 74 L44 74 L50 124 L12 124 Z" fill="#4A6286" />
+            <path
+                d="M24 80 L21 122 M38 80 L41 122"
+                stroke="#3D5375"
+                strokeWidth="1"
+            />
+            {/* sepatu */}
+            <path
+                d="M16 123 L28 123 Q30 127 28 129 L13 129 Q12 125 16 123 Z"
+                fill="#3B5274"
+            />
+            <rect
+                x="12"
+                y="128"
+                width="17"
+                height="2.5"
+                rx="1.2"
+                fill="#FFFFFF"
+            />
+            <path
+                d="M34 123 L45 123 Q49 125 49 129 L34 129 Q32 126 34 123 Z"
+                fill="#3B5274"
+            />
+            <rect
+                x="33"
+                y="128"
+                width="17"
+                height="2.5"
+                rx="1.2"
+                fill="#FFFFFF"
+            />
+            {/* kemeja lengan panjang */}
+            <path d="M17 42 Q31 37 45 42 L46 76 L16 76 Z" fill="#F4F0E8" />
+            <path d="M17 42 Q11 50 12 66 L18 66 L20 50 Z" fill="#F4F0E8" />
+            <path d="M45 42 Q51 50 50 66 L44 66 L42 50 Z" fill="#F4F0E8" />
+            {/* buku */}
+            <rect
+                x="17"
+                y="49"
+                width="18"
+                height="15"
+                rx="1.5"
+                fill="#B75D4C"
+                transform="rotate(-10 26 56)"
+            />
+            <rect
+                x="19"
+                y="46"
+                width="17"
+                height="4"
+                rx="1"
+                fill="#E6C98E"
+                transform="rotate(-10 27 48)"
+            />
+            {/* tangan memeluk buku */}
+            <path
+                d="M12 64 Q20 66 30 61 L31 65 Q21 71 13 68 Z"
+                fill="#F4F0E8"
+            />
+            <ellipse cx="31" cy="62.5" rx="3.2" ry="2.6" fill="#F3B48E" />
+            <path
+                d="M50 64 Q42 68 36 64 L35 60 Q43 63 49 60 Z"
+                fill="#F4F0E8"
+            />
+            <ellipse cx="35" cy="61.5" rx="3" ry="2.5" fill="#F3B48E" />
+            {/* badge OSIS */}
+            <rect x="37" y="45" width="5" height="1.6" rx=".8" fill="#E0463F" />
+            <rect x="37" y="48" width="5.5" height="6" rx=".8" fill="#2F2F33" />
+            {/* jilbab */}
+            <path
+                d="M17 24 Q15 4 31 4 Q47 4 45 24 L46 36 Q40 46 31 47 Q22 46 16 36 Z"
+                fill="#F1ECE3"
+            />
+            <path
+                d="M18 34 Q24 42 31 42 Q38 42 44 34 L45 40 Q38 48 31 48 Q24 48 17 40 Z"
+                fill="#E6DFD2"
+            />
+            {/* wajah */}
+            <ellipse cx="31" cy="22" rx="9.5" ry="11" fill="#F6C09C" />
+            <path
+                d="M21.5 18 Q22 8 31 8 Q40 8 40.5 18 Q36 12 31 12 Q26 12 21.5 18 Z"
+                fill="#F1ECE3"
+            />
+            <ellipse cx="27.5" cy="22.5" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <ellipse cx="34.5" cy="22.5" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <path
+                d="M25.5 19.3 L29 19 M33 19 L36.5 19.3"
+                stroke="#5A3A2C"
+                strokeWidth="1"
+                strokeLinecap="round"
+            />
+            <ellipse
+                cx="25"
+                cy="26.5"
+                rx="2"
+                ry="1.2"
+                fill="#F2A08C"
+                opacity=".6"
+            />
+            <ellipse
+                cx="37"
+                cy="26.5"
+                rx="2"
+                ry="1.2"
+                fill="#F2A08C"
+                opacity=".6"
+            />
+            <path
+                d="M29 28.5 Q31 29.8 33 28.5"
+                stroke="#C26F5A"
+                strokeWidth="1"
+                fill="none"
+                strokeLinecap="round"
+            />
+        </>
+    );
+}
+
+function Building() {
+    return (
+        <>
+            {/* tiang bendera */}
+            <rect
+                x="256"
+                y="40"
+                width="2.5"
+                height="142"
+                rx="1"
+                fill="#8A9AB5"
+            />
+            <rect x="258.5" y="42" width="22" height="7" fill="#D93B3B" />
+            <rect
+                x="258.5"
+                y="49"
+                width="22"
+                height="7"
                 fill="#FFFFFF"
                 stroke="#E3EAF7"
-                strokeWidth="1.5"
+                strokeWidth=".8"
             />
-            <polygon points="161,125 183,125 187,148 157,148" fill="#64748B" />
+            <circle cx="257.25" cy="39" r="2.5" fill="#F6E00C" />
+            {/* gedung */}
+            <g>
+                <rect x="58" y="76" width="204" height="106" fill="#F1ECE3" />
+                <rect x="58" y="128" width="204" height="4" fill="#E2DACB" />
+                <path d="M50 78 L84 52 L236 52 L270 78 Z" fill="#2F4A6E" />
+                <rect
+                    x="48"
+                    y="76"
+                    width="224"
+                    height="6"
+                    rx="2"
+                    fill="#24395A"
+                />
+                {/* bagian tengah */}
+                <rect x="128" y="58" width="64" height="124" fill="#FAF7F1" />
+                <path d="M120 62 L160 34 L200 62 Z" fill="#3E5D88" />
+                <rect
+                    x="118"
+                    y="60"
+                    width="84"
+                    height="5"
+                    rx="2"
+                    fill="#24395A"
+                />
+                <rect
+                    x="138"
+                    y="70"
+                    width="44"
+                    height="10"
+                    rx="2"
+                    fill="#1558D4"
+                />
+                <text
+                    x="160"
+                    y="77.5"
+                    fontFamily="Plus Jakarta Sans, sans-serif"
+                    fontSize="5"
+                    fontWeight="800"
+                    fill="#FFFFFF"
+                    textAnchor="middle"
+                >
+                    SMAN 6 LUTRA
+                </text>
+                {/* pintu */}
+                <rect
+                    x="146"
+                    y="140"
+                    width="28"
+                    height="42"
+                    rx="2"
+                    fill="#3E5D88"
+                />
+                <rect x="159.5" y="140" width="1" height="42" fill="#24395A" />
+                <rect x="140" y="178" width="40" height="4" fill="#D8D0C0" />
+                {/* jendela lantai 2 */}
+                <g fill="#BFD3F2" stroke="#FFFFFF" strokeWidth="2">
+                    <rect x="70" y="92" width="20" height="24" rx="2" />
+                    <rect x="98" y="92" width="20" height="24" rx="2" />
+                    <rect x="140" y="92" width="16" height="24" rx="2" />
+                    <rect x="164" y="92" width="16" height="24" rx="2" />
+                    <rect x="202" y="92" width="20" height="24" rx="2" />
+                    <rect x="230" y="92" width="20" height="24" rx="2" />
+                    <rect x="70" y="142" width="20" height="24" rx="2" />
+                    <rect x="98" y="142" width="20" height="24" rx="2" />
+                    <rect x="202" y="142" width="20" height="24" rx="2" />
+                    <rect x="230" y="142" width="20" height="24" rx="2" />
+                </g>
+                <g fill="#FFFFFF" opacity=".55">
+                    <path d="M72 94 L80 94 L72 104 Z" />
+                    <path d="M100 94 L108 94 L100 104 Z" />
+                    <path d="M204 94 L212 94 L204 104 Z" />
+                    <path d="M232 94 L240 94 L232 104 Z" />
+                    <path d="M72 144 L80 144 L72 154 Z" />
+                    <path d="M100 144 L108 144 L100 154 Z" />
+                    <path d="M204 144 L212 144 L204 154 Z" />
+                    <path d="M232 144 L240 144 L232 154 Z" />
+                </g>
+            </g>
+            {/* siswa */}
+        </>
+    );
+}
+
+export function SchoolScene({ className }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 320 200" className={className} aria-hidden="true">
+            {/* tanah */}
+            <ellipse cx="160" cy="186" rx="150" ry="10" fill="#E3EAF7" />
+            {/* pohon */}
+            <g>
+                <rect
+                    x="22"
+                    y="128"
+                    width="5"
+                    height="54"
+                    rx="2"
+                    fill="#7A5A44"
+                />
+                <circle cx="24" cy="118" r="20" fill="#6F9E78" />
+                <circle cx="14" cy="128" r="13" fill="#5F8E69" />
+                <circle cx="35" cy="126" r="12" fill="#7FAE87" />
+                <rect
+                    x="293"
+                    y="132"
+                    width="5"
+                    height="50"
+                    rx="2"
+                    fill="#7A5A44"
+                />
+                <circle cx="295" cy="122" r="18" fill="#6F9E78" />
+                <circle cx="305" cy="132" r="12" fill="#5F8E69" />
+                <circle cx="285" cy="131" r="11" fill="#7FAE87" />
+            </g>
+            <Building />
+            <ellipse cx="102" cy="187" rx="24" ry="3.5" fill="#C9D5EA" />
+            <g transform="translate(72 60)">
+                <Boy />
+            </g>
+            <ellipse cx="227" cy="189" rx="24" ry="3.5" fill="#C9D5EA" />
+            <g transform="translate(196 58)">
+                <Girl />
+            </g>
+        </svg>
+    );
+}
+
+/** Siswa dan siswi berdampingan tanpa gedung, untuk keadaan kosong dan dialog. */
+export function StudentsIllustration({ className }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 130 140" className={className} aria-hidden="true">
+            <ellipse cx="65" cy="134" rx="56" ry="4" fill="#E3EAF7" />
+            <g transform="translate(4 4)">
+                <Boy />
+            </g>
+            <g transform="translate(66 2)">
+                <Girl />
+            </g>
         </svg>
     );
 }

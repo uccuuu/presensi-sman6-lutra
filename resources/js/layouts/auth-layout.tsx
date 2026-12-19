@@ -3,7 +3,7 @@ import AuthLayoutTemplate from '@/layouts/auth/auth-simple-layout';
 export default function AuthLayout({
     title = '',
     description = '',
-    illustration = false,
+    illustration = true,
     children,
 }: {
     title?: string;
