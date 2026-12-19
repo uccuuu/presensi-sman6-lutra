@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\DailyStatus;
 use App\Models\LeaveRequest;
 use App\Models\User;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -15,10 +16,15 @@ class DashboardController extends Controller
 {
     private const GROUPS = ['guru' => Role::Guru, 'pegawai' => Role::Pegawai, 'siswa' => Role::Siswa];
 
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
-        $isLeader = $user?->hasAnyRole([Role::KepalaSekolah->value, Role::Admin->value]) ?? false;
+        $isLeader = $user?->hasAnyRole([Role::KepalaSekolah->value, Role::Admin->value, Role::SuperAdmin->value]) ?? false;
+
+        // Siswa, guru, dan pegawai memakai aplikasi pengguna (PU-03).
+        if (! $isLeader && $user?->can('attend')) {
+            return redirect()->route('beranda');
+        }
 
         return Inertia::render('dashboard', [
             'summary' => $isLeader ? $this->summary() : null,

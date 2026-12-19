@@ -31,6 +31,6 @@ class DashboardSummaryTest extends TestCase
             ->where('summary.groups.siswa.not_yet', 1)
             ->where('summary.absent_today.0.name', 'Siti'));
 
-        $this->actingAs($late)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('summary', null));
+        $this->actingAs($late)->get(route('dashboard'))->assertRedirect(route('beranda'));
     }
 }

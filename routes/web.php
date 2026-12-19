@@ -11,6 +11,7 @@ use App\Http\Controllers\Panel\ReportController;
 use App\Http\Controllers\Panel\SchoolSettingsController;
 use App\Http\Controllers\User\ActivityAttendanceController;
 use App\Http\Controllers\User\AnnouncementController;
+use App\Http\Controllers\User\AppPageController;
 use App\Http\Controllers\User\AttendanceController;
 use App\Http\Controllers\User\JournalController;
 use App\Http\Controllers\User\LeaveRequestController;
@@ -18,10 +19,25 @@ use App\Http\Controllers\User\PrayerAttendanceController;
 use App\Http\Controllers\User\PushSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+// Aplikasi PWA tanpa halaman sambutan: langsung ke beranda atau halaman masuk.
+Route::get('/', fn () => redirect()->route(auth()->check() ? 'dashboard' : 'login'))->name('home');
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::controller(AppPageController::class)->group(function () {
+        Route::get('beranda', 'home')->name('beranda');
+        Route::get('presensi', 'attendance')->name('attendance.index');
+        Route::get('sholat', 'prayers')->name('prayers.index');
+        Route::get('kegiatan', 'activities')->name('activities.index');
+        Route::get('riwayat', 'history')->name('history');
+        Route::get('jadwal', 'schedule')->name('schedule');
+        Route::get('pengumuman', 'announcements')->name('announcements.index');
+        Route::get('notifikasi', 'notifications')->name('notifications.index');
+        Route::get('pengajuan', 'leaveRequests')->name('leave-requests.index');
+        Route::get('pengajuan/buat', 'createLeaveRequest')->name('leave-requests.create');
+        Route::get('profil', 'profile')->name('profil');
+    });
 
     Route::post('push', [PushSubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('push.store');
     Route::delete('push', [PushSubscriptionController::class, 'destroy'])->name('push.destroy');

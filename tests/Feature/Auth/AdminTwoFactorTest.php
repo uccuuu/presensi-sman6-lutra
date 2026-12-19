@@ -37,6 +37,6 @@ class AdminTwoFactorTest extends TestCase
     {
         $teacher = User::factory()->create()->assignRole(Role::Guru->value);
 
-        $this->actingAs($teacher)->get(route('dashboard'))->assertOk();
+        $this->actingAs($teacher)->get(route('beranda'))->assertOk();
     }
 }
