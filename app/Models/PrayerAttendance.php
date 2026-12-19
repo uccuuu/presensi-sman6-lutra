@@ -1,0 +1,22 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable(['date', 'type', 'status', 'recorded_at', 'lat', 'lng', 'accuracy_m', 'photo_path'])]
+class PrayerAttendance extends Model
+{
+    protected function casts(): array
+    {
+        return ['date' => 'date', 'recorded_at' => 'datetime'];
+    }
+
+    /** @return BelongsTo<Student, $this> */
+    public function student(): BelongsTo
+    {
+        return $this->belongsTo(Student::class);
+    }
+}
