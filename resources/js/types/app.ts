@@ -18,6 +18,27 @@ export type IdentityCard = {
     academic_year: string | null;
 };
 
+export type StudentCard = {
+    nis: string | null;
+    nisn: string;
+    name: string;
+    birth: string | null;
+    religion: string | null;
+    address: string | null;
+    school: {
+        agency: string;
+        title: string;
+        address: string;
+        place: string;
+        date: string | null;
+        principal: string | null;
+        principal_nip: string | null;
+        logo: string | null;
+        vision: string | null;
+        missions: string[];
+    };
+};
+
 export type Today = {
     date: string;
     now: string;

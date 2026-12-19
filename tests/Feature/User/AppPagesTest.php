@@ -94,6 +94,23 @@ class AppPagesTest extends TestCase
         $this->actingAs($this->user)->get(route('activities.index'))->assertOk();
     }
 
+    public function test_student_profile_shows_the_printed_card_and_teachers_do_not()
+    {
+        $this->user->student?->update(['nis' => '5170', 'birth_place' => 'Amassangan 1', 'birth_date' => '2008-05-23', 'religion' => 'Islam']);
+        config(['school.principal' => '', 'school.missions' => ['Misi satu']]);
+
+        $this->actingAs($this->user)->get(route('profil'))->assertInertia(fn (Assert $page) => $page
+            ->where('studentCard.nis', '5170')
+            ->where('studentCard.birth', 'Amassangan 1, 23-05-2008')
+            ->where('studentCard.address', null)
+            ->where('studentCard.school.principal', null)
+            ->where('studentCard.school.missions', ['Misi satu']));
+
+        $teacher = User::factory()->create()->assignRole(Role::Guru->value);
+        $teacher->teacher()->create(['nip' => '2']);
+        $this->actingAs($teacher)->get(route('profil'))->assertInertia(fn (Assert $page) => $page->where('studentCard', null));
+    }
+
     public function test_notifications_page_marks_them_read()
     {
         $this->user->notify(new Reminder('Halo', 'Isi'));

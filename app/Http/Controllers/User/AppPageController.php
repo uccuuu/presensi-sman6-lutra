@@ -229,7 +229,41 @@ class AppPageController extends Controller
     {
         $user = $this->attendee($request);
 
-        return Inertia::render('user/profile', ['card' => $this->card($user)]);
+        return Inertia::render('user/profile', [
+            'card' => $this->card($user),
+            'studentCard' => $user->student ? $this->studentCard($user->student, $user->name) : null,
+        ]);
+    }
+
+    /**
+     * Isi kartu pelajar fisik: depan (data siswa, kepala sekolah) dan belakang (visi misi).
+     *
+     * @return array<string, mixed>
+     */
+    private function studentCard(Student $student, string $name): array
+    {
+        $birth = array_filter([$student->birth_place, $student->birth_date?->format('d-m-Y')]);
+
+        return [
+            'nis' => $student->nis,
+            'nisn' => $student->nisn,
+            'name' => $name,
+            'birth' => $birth ? implode(', ', $birth) : null,
+            'religion' => $student->religion,
+            'address' => $student->address,
+            'school' => [
+                'agency' => config('school.agency'),
+                'title' => config('school.card_title'),
+                'address' => config('school.address'),
+                'place' => config('school.district'),
+                'date' => config('school.card_date') ?: null,
+                'principal' => config('school.principal') ?: null,
+                'principal_nip' => config('school.principal_nip') ?: null,
+                'logo' => is_file(public_path('images/logo-provinsi.png')) ? '/images/logo-provinsi.png' : null,
+                'vision' => config('school.vision'),
+                'missions' => config('school.missions'),
+            ],
+        ];
     }
 
     /**
