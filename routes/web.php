@@ -3,6 +3,7 @@
 use App\Http\Controllers\Panel\AttendanceAreaController;
 use App\Http\Controllers\User\AttendanceController;
 use App\Http\Controllers\User\LeaveRequestController;
+use App\Http\Controllers\User\PrayerAttendanceController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -15,6 +16,9 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('presensi/{attendance}/foto', [AttendanceController::class, 'photo'])
         ->middleware('signed')->name('attendance.photo');
+
+    Route::post('sholat', [PrayerAttendanceController::class, 'store'])
+        ->middleware('throttle:10,1')->name('prayer-attendance.store');
 
     Route::post('pengajuan', [LeaveRequestController::class, 'store'])
         ->middleware('throttle:10,1')->name('leave-requests.store');
