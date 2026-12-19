@@ -5,6 +5,7 @@ use App\Http\Controllers\Panel\ActivityController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
 use App\Http\Controllers\Panel\ClassController;
 use App\Http\Controllers\Panel\PeopleController;
+use App\Http\Controllers\Panel\PeopleImportController;
 use App\Http\Controllers\Panel\SchoolSettingsController;
 use App\Http\Controllers\User\ActivityAttendanceController;
 use App\Http\Controllers\User\AttendanceController;
@@ -44,6 +45,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('panel/kegiatan/{activity}/sesi', [ActivityController::class, 'storeSession'])->name('panel.activities.sessions.store');
 
     Route::post('panel/orang/{kind}', [PeopleController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.people.store');
+    Route::get('panel/impor/{kind}/templat', [PeopleImportController::class, 'template'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.import.template');
+    Route::post('panel/impor/{kind}', [PeopleImportController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->middleware('throttle:10,1')->name('panel.import.store');
     Route::put('panel/orang/{user}', [PeopleController::class, 'update'])->name('panel.people.update');
     Route::put('panel/akun/{user}', [PeopleController::class, 'updateAccount'])->name('panel.accounts.update');
     Route::put('panel/akun/{user}/reset-sandi', [PeopleController::class, 'resetPassword'])->name('panel.accounts.reset-password');
