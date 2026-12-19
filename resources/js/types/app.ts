@@ -33,7 +33,6 @@ export type StudentCard = {
         date: string | null;
         principal: string | null;
         principal_nip: string | null;
-        logo: string | null;
         vision: string | null;
         missions: string[];
     };

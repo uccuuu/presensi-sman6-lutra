@@ -259,7 +259,6 @@ class AppPageController extends Controller
                 'date' => config('school.card_date') ?: null,
                 'principal' => config('school.principal') ?: null,
                 'principal_nip' => config('school.principal_nip') ?: null,
-                'logo' => is_file(public_path('images/logo-provinsi.png')) ? '/images/logo-provinsi.png' : null,
                 'vision' => config('school.vision'),
                 'missions' => config('school.missions'),
             ],

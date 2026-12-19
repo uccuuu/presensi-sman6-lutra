@@ -8,7 +8,7 @@ return [
     'city' => env('SCHOOL_CITY', 'Luwu Utara'),
     'district' => env('SCHOOL_DISTRICT', 'Malangke Barat'),
 
-    // Kartu pelajar (profil siswa). Logo provinsi: public/images/logo-provinsi.png.
+    // Kartu pelajar (profil siswa). Logo sekolah: public/images/logo-sekolah.png.
     'card_title' => env('SCHOOL_CARD_TITLE', 'UPT SMAN 6 LUWU UTARA'),
     'principal' => env('SCHOOL_PRINCIPAL'),
     'principal_nip' => env('SCHOOL_PRINCIPAL_NIP'),

@@ -1,4 +1,4 @@
-import { Icon } from '@/components/icon';
+import { SchoolLogo } from '@/components/school-logo';
 import type { IdentityCard as Card } from '@/types/app';
 
 const TITLES = {
@@ -29,9 +29,7 @@ export function IdentityCard({ card }: { card: Card }) {
             className="overflow-hidden rounded-xl border border-border bg-card shadow-card"
         >
             <div className="flex items-center gap-3 bg-primary px-4 py-3 text-primary-foreground">
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-yellow text-navy">
-                    <Icon name="school" />
-                </span>
+                <SchoolLogo className="h-11 w-auto shrink-0" />
                 <div className="min-w-0 flex-1">
                     <p className="text-label-sm tracking-wide uppercase opacity-90">
                         {TITLES[card.kind]}
