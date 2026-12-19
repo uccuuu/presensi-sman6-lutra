@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Enums\Role;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -24,6 +27,17 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureGates();
+    }
+
+    /**
+     * Abilities that follow the access matrix in SRS section 4.
+     */
+    protected function configureGates(): void
+    {
+        // Area dasar hanya Super Admin; perluasan juga Kepala Sekolah (FR-AREA-01, FR-AREA-03, FR-AREA-05).
+        Gate::define('draw-area', fn (User $user) => $user->hasRole(Role::SuperAdmin->value));
+        Gate::define('adjust-area', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::KepalaSekolah->value]));
     }
 
     /**
