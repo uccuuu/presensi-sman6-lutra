@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CorrectionController;
 use App\Http\Controllers\Panel\ActivityController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
 use App\Http\Controllers\User\ActivityAttendanceController;
@@ -24,6 +25,9 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('kegiatan/sesi/{session}/presensi', [ActivityAttendanceController::class, 'store'])
         ->middleware('throttle:10,1')->name('activity-attendance.store');
+
+    Route::put('koreksi/harian', [CorrectionController::class, 'daily'])->name('corrections.daily');
+    Route::put('koreksi/kegiatan/{session}', [CorrectionController::class, 'activity'])->name('corrections.activity');
 
     Route::post('pengajuan', [LeaveRequestController::class, 'store'])
         ->middleware('throttle:10,1')->name('leave-requests.store');
