@@ -1,0 +1,490 @@
+import { router } from '@inertiajs/react';
+import imageCompression from 'browser-image-compression';
+import 'leaflet/dist/leaflet.css';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+    Circle,
+    CircleMarker,
+    MapContainer,
+    Polygon,
+    TileLayer,
+    useMap,
+} from 'react-leaflet';
+import { Icon } from '@/components/icon';
+import InputError from '@/components/input-error';
+import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { center, distanceToEdge } from '@/lib/geo';
+import type { Area } from '@/types/app';
+
+type Fix = { lat: number; lng: number; accuracy: number };
+
+type Props = {
+    /** Judul langkah, misalnya "Absen masuk". */
+    title: string;
+    area: Area | null;
+    url: string;
+    /** Data tambahan yang ikut dikirim, misalnya jenis presensi. */
+    data?: Record<string, string>;
+    onCancel: () => void;
+    onDone: (message?: string) => void;
+    /** Pesan sukses dari flash server; tanpa ini toast server yang tampil. */
+    successMessage?: (flash: Record<string, unknown>) => string | undefined;
+};
+
+/**
+ * Alur presensi di lokasi (PU-04 layar 2 sampai 5): cari lokasi, cek area, swafoto, kirim.
+ * Pengecekan di perangkat hanya panduan; server memeriksa ulang lokasi, akurasi, dan perangkat.
+ */
+export function OnSiteCapture({
+    title,
+    area,
+    url,
+    data = {},
+    onCancel,
+    onDone,
+    successMessage,
+}: Props) {
+    const [fix, setFix] = useState<Fix | null>(null);
+    const [geoError, setGeoError] = useState<string | null>(null);
+    const [step, setStep] = useState<'map' | 'selfie'>('map');
+    const [watchKey, setWatchKey] = useState(0);
+
+    useEffect(() => {
+        if (!('geolocation' in navigator)) {
+            setGeoError('Perangkat ini tidak mendukung lokasi.');
+
+            return;
+        }
+        setGeoError(null);
+        const id = navigator.geolocation.watchPosition(
+            (pos) =>
+                setFix({
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude,
+                    accuracy: Math.round(pos.coords.accuracy),
+                }),
+            (err) =>
+                setGeoError(
+                    err.code === err.PERMISSION_DENIED
+                        ? 'Izin lokasi ditolak. Aktifkan izin lokasi untuk aplikasi ini di pengaturan peramban.'
+                        : 'Lokasi belum didapat. Pastikan GPS aktif dan coba di tempat terbuka.',
+                ),
+            { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+        );
+
+        return () => navigator.geolocation.clearWatch(id);
+    }, [watchKey]);
+
+    if (!area) {
+        return (
+            <div className="rounded-lg border border-border bg-card p-4 text-center shadow-card">
+                <p className="text-label-lg">Area sekolah belum diatur</p>
+                <p className="mt-1 text-sm font-medium text-muted-foreground">
+                    Hubungi admin sekolah.
+                </p>
+                <Button
+                    variant="outline"
+                    className="mt-4 w-full"
+                    onClick={onCancel}
+                >
+                    Kembali
+                </Button>
+            </div>
+        );
+    }
+
+    if (step === 'selfie' && fix) {
+        return (
+            <Selfie
+                title={title}
+                onBack={() => setStep('map')}
+                onSubmit={(photo, setError, setBusy) => {
+                    setBusy(true);
+                    router.post(
+                        url,
+                        {
+                            ...data,
+                            lat: String(fix.lat),
+                            lng: String(fix.lng),
+                            accuracy: String(fix.accuracy),
+                            photo,
+                        },
+                        {
+                            forceFormData: true,
+                            preserveScroll: true,
+                            onSuccess: (page) =>
+                                onDone(
+                                    successMessage?.(
+                                        (page.flash ?? {}) as Record<
+                                            string,
+                                            unknown
+                                        >,
+                                    ),
+                                ),
+                            onError: (errors) =>
+                                setError(
+                                    errors.attendance ??
+                                        errors.photo ??
+                                        Object.values(errors)[0] ??
+                                        'Gagal mengirim.',
+                                ),
+                            onFinish: () => setBusy(false),
+                        },
+                    );
+                }}
+            />
+        );
+    }
+
+    const distance = fix ? distanceToEdge(area, fix.lat, fix.lng) : null;
+    const accurate = fix !== null && fix.accuracy <= area.accuracy_limit_m;
+    const inside = distance !== null && distance <= area.expansion_m;
+
+    return (
+        <div className="flex flex-col gap-3">
+            <div className="h-72 overflow-hidden rounded-lg border border-border shadow-card">
+                <MapContainer
+                    center={center(area)}
+                    zoom={18}
+                    className="size-full"
+                    attributionControl
+                >
+                    <TileLayer
+                        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+                        attribution="&copy; OpenStreetMap"
+                        maxZoom={19}
+                    />
+                    <Polygon
+                        positions={area.geojson.coordinates[0].map(
+                            ([lng, lat]) => [lat, lng],
+                        )}
+                        pathOptions={{
+                            color: '#1558D4',
+                            weight: 2,
+                            fillOpacity: 0.15,
+                        }}
+                    />
+                    {fix && (
+                        <>
+                            <Circle
+                                center={[fix.lat, fix.lng]}
+                                radius={fix.accuracy}
+                                pathOptions={{
+                                    color: '#0A1D6C',
+                                    weight: 1,
+                                    dashArray: '4',
+                                    fillOpacity: 0.08,
+                                }}
+                            />
+                            <CircleMarker
+                                center={[fix.lat, fix.lng]}
+                                radius={7}
+                                pathOptions={{
+                                    color: '#FFFFFF',
+                                    weight: 3,
+                                    fillColor: '#0A1D6C',
+                                    fillOpacity: 1,
+                                }}
+                            />
+                            <FollowFix fix={fix} area={area} />
+                        </>
+                    )}
+                </MapContainer>
+            </div>
+
+            <div
+                role="status"
+                aria-live="polite"
+                className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
+            >
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                    <Icon
+                        name={
+                            geoError
+                                ? 'location_off'
+                                : !fix
+                                  ? 'my_location'
+                                  : inside
+                                    ? 'location_on'
+                                    : 'location_off'
+                        }
+                    />
+                </span>
+                <div className="min-w-0">
+                    {geoError ? (
+                        <p className="text-label-lg">{geoError}</p>
+                    ) : !fix ? (
+                        <>
+                            <p className="text-label-lg">Mencari lokasi Anda</p>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Tunggu beberapa detik.
+                            </p>
+                        </>
+                    ) : !accurate ? (
+                        <>
+                            <p className="text-label-lg">Lokasi belum akurat</p>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Akurasi {fix.accuracy} m, perlu{' '}
+                                {area.accuracy_limit_m} m atau kurang. Pindah ke
+                                tempat terbuka.
+                            </p>
+                        </>
+                    ) : inside ? (
+                        <>
+                            <p className="text-label-lg">
+                                Anda di dalam area sekolah
+                            </p>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Akurasi {fix.accuracy} m · Siap absen
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            <p className="text-label-lg">
+                                Anda di luar area sekolah
+                            </p>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Sekitar{' '}
+                                {Math.round((distance ?? 0) - area.expansion_m)}{' '}
+                                m dari batas
+                            </p>
+                        </>
+                    )}
+                </div>
+            </div>
+
+            {fix && accurate && inside ? (
+                <Button className="w-full" onClick={() => setStep('selfie')}>
+                    <Icon name="photo_camera" />
+                    Lanjut ambil swafoto
+                </Button>
+            ) : (
+                <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setWatchKey((k) => k + 1)}
+                >
+                    <Icon name="refresh" />
+                    Cek lokasi lagi
+                </Button>
+            )}
+            <Button variant="ghost" className="w-full" onClick={onCancel}>
+                Batal
+            </Button>
+            {fix && !inside && accurate && (
+                <p className="text-center text-sm font-medium text-muted-foreground">
+                    Ponsel bermasalah? Lapor ke wali kelas.
+                </p>
+            )}
+        </div>
+    );
+}
+
+/** Saat lokasi pertama didapat, tampilkan area sekolah dan posisi pengguna sekaligus. */
+function FollowFix({ fix, area }: { fix: Fix; area: Area }) {
+    const map = useMap();
+    const fitted = useRef(false);
+    useEffect(() => {
+        if (!fitted.current) {
+            const points: [number, number][] = [
+                ...area.geojson.coordinates[0].map(
+                    ([lng, lat]) => [lat, lng] as [number, number],
+                ),
+                [fix.lat, fix.lng],
+            ];
+            map.fitBounds(points, { padding: [24, 24], maxZoom: 18 });
+            fitted.current = true;
+        }
+    }, [fix, area, map]);
+
+    return null;
+}
+
+type SubmitFn = (
+    photo: File,
+    setError: (m: string) => void,
+    setBusy: (b: boolean) => void,
+) => void;
+
+/** Swafoto dengan kamera depan dan garis bantu oval (PU-04 layar 5). Tanpa akses kamera, pakai pemilih foto. */
+function Selfie({
+    title,
+    onBack,
+    onSubmit,
+}: {
+    title: string;
+    onBack: () => void;
+    onSubmit: SubmitFn;
+}) {
+    const video = useRef<HTMLVideoElement>(null);
+    const [stream, setStream] = useState<MediaStream | null>(null);
+    const [cameraError, setCameraError] = useState(false);
+    const [photo, setPhoto] = useState<File | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+
+    const start = useCallback(async () => {
+        try {
+            const media = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: 'user', width: { ideal: 960 } },
+                audio: false,
+            });
+            setStream(media);
+        } catch {
+            setCameraError(true);
+        }
+    }, []);
+
+    useEffect(() => {
+        void start();
+    }, [start]);
+
+    useEffect(() => {
+        if (video.current && stream) {
+            video.current.srcObject = stream;
+        }
+
+        return () => stream?.getTracks().forEach((track) => track.stop());
+    }, [stream]);
+
+    useEffect(
+        () => () => {
+            if (preview) URL.revokeObjectURL(preview);
+        },
+        [preview],
+    );
+
+    const use = async (file: File) => {
+        // Server menerima maksimal 2 MB; foto dari kamera bawaan bisa jauh lebih besar.
+        const small =
+            file.size > 1_500_000
+                ? await imageCompression(file, {
+                      maxWidthOrHeight: 960,
+                      maxSizeMB: 1,
+                  })
+                : file;
+        setPhoto(small);
+        setPreview(URL.createObjectURL(small));
+        setError(null);
+    };
+
+    const capture = () => {
+        const v = video.current;
+        if (!v) return;
+        const scale = Math.min(1, 960 / Math.max(v.videoWidth, v.videoHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = v.videoWidth * scale;
+        canvas.height = v.videoHeight * scale;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+            (blob) =>
+                blob &&
+                use(new File([blob], 'swafoto.jpg', { type: 'image/jpeg' })),
+            'image/jpeg',
+            0.85,
+        );
+    };
+
+    return (
+        <div className="flex flex-col gap-3">
+            <p className="text-label-lg">{title}</p>
+            <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-navy">
+                {preview ? (
+                    <img
+                        src={preview}
+                        alt="Pratinjau swafoto"
+                        className="size-full object-cover"
+                    />
+                ) : cameraError ? (
+                    <div className="flex size-full flex-col items-center justify-center gap-2 p-6 text-center text-primary-foreground">
+                        <Icon name="photo_camera" className="text-4xl" />
+                        <p className="text-label-lg">
+                            Kamera tidak bisa dibuka
+                        </p>
+                        <p className="text-sm font-medium opacity-80">
+                            Izinkan kamera di peramban, atau ambil foto lewat
+                            tombol di bawah.
+                        </p>
+                    </div>
+                ) : (
+                    <>
+                        <video
+                            ref={video}
+                            autoPlay
+                            playsInline
+                            muted
+                            className="size-full -scale-x-100 object-cover"
+                        />
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-[18%] top-[12%] bottom-[22%] rounded-[50%] border-4 border-dashed border-yellow"
+                        />
+                        <p className="absolute inset-x-4 bottom-4 rounded-md bg-navy/70 px-3 py-2 text-center text-sm font-semibold text-primary-foreground">
+                            Posisikan wajah di dalam garis bantu oval
+                        </p>
+                    </>
+                )}
+            </div>
+
+            {error && <InputError message={error} />}
+
+            {photo ? (
+                <>
+                    <Button
+                        className="w-full"
+                        disabled={busy}
+                        onClick={() => onSubmit(photo, setError, setBusy)}
+                    >
+                        {busy ? <Spinner /> : <Icon name="check" />}
+                        Kirim presensi
+                    </Button>
+                    <Button
+                        variant="outline"
+                        className="w-full"
+                        disabled={busy}
+                        onClick={() => {
+                            setPhoto(null);
+                            setPreview(null);
+                        }}
+                    >
+                        <Icon name="refresh" />
+                        Ulangi foto
+                    </Button>
+                </>
+            ) : cameraError ? (
+                <label className="inline-flex h-13 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-primary text-label-lg text-primary-foreground focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 hover:bg-primary-hover">
+                    <Icon name="photo_camera" />
+                    Ambil foto
+                    <input
+                        type="file"
+                        accept="image/*"
+                        capture="user"
+                        className="sr-only"
+                        onChange={(e) =>
+                            e.target.files?.[0] && use(e.target.files[0])
+                        }
+                    />
+                </label>
+            ) : (
+                <Button className="w-full" disabled={!stream} onClick={capture}>
+                    <Icon name="photo_camera" />
+                    Ambil foto
+                </Button>
+            )}
+            <Button
+                variant="ghost"
+                className="w-full"
+                disabled={busy}
+                onClick={onBack}
+            >
+                Kembali ke peta
+            </Button>
+        </div>
+    );
+}
