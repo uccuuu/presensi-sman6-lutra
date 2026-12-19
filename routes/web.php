@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Panel\AttendanceAreaController;
 use App\Http\Controllers\User\AttendanceController;
+use App\Http\Controllers\User\LeaveRequestController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
@@ -11,6 +12,12 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('presensi', [AttendanceController::class, 'store'])
         ->middleware('throttle:10,1')->name('attendance.store');
+
+    Route::post('pengajuan', [LeaveRequestController::class, 'store'])
+        ->middleware('throttle:10,1')->name('leave-requests.store');
+    Route::put('pengajuan/{leave}/setujui', [LeaveRequestController::class, 'approve'])->name('leave-requests.approve');
+    Route::put('pengajuan/{leave}/tolak', [LeaveRequestController::class, 'reject'])->name('leave-requests.reject');
+    Route::get('pengajuan/{leave}/lampiran', [LeaveRequestController::class, 'attachment'])->name('leave-requests.attachment');
 
     Route::put('panel/area/base', [AttendanceAreaController::class, 'updateBase'])
         ->middleware('throttle:10,1')->name('panel.area.base');
