@@ -93,7 +93,8 @@ export default function Home({
                 </div>
 
                 <div className="flex min-w-0 flex-col gap-4">
-                    <Panel title="Menu">
+                    {/* Di tablet dan laptop semua menu sudah ada di rel atau sidebar. */}
+                    <Panel title="Menu" className="min-[600px]:hidden">
                         <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
                             {isStudent && (
                                 <MenuLink
