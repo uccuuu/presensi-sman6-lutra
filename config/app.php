@@ -123,4 +123,13 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    | Akun Super Admin pertama untuk db:seed (lihat SuperAdminSeeder).
+    */
+
+    'seed_super_admin' => [
+        'username' => env('SEED_SUPER_ADMIN_USERNAME'),
+        'password' => env('SEED_SUPER_ADMIN_PASSWORD'),
+    ],
+
 ];
