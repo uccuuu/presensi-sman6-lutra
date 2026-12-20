@@ -212,67 +212,84 @@ function Back({ card, hidden }: { card: Card; hidden: boolean }) {
     );
 }
 
-// Balik kartu dalam dua lapis yang masing-masing mulus dari awal sampai akhir:
-// putaran memakai satu kurva (ancang-ancang dan pantulan sudah di dalam kurvanya),
-// angkatan dan kemiringan satu lengkungan naik-turun. Tidak ada titik berhenti di tengah.
-const DURATION = 1000;
-const SPIN = 'cubic-bezier(.55,-0.18,.25,1.22)';
-const ARC = 'cubic-bezier(.37,0,.63,1)';
+// Balik kartu dengan pegas fisik. Gerakan disimulasikan sekali, lalu dijalankan sebagai
+// keyframe rapat (tiap bingkai 60 fps) di GPU, sehingga tetap mulus walau halaman sibuk.
+const FPS = 60;
+const PERSPECTIVE = 3; // jarak pandang = 3x lebar kartu (lihat [perspective:300cqw])
+const TILT = 7; // derajat kemiringan rotateX di puncak putaran
 
-function flip(
-    lift: HTMLElement,
-    spin: HTMLElement,
-    shadow: HTMLElement,
-    from: number,
-) {
+type Frame = { turn: number; tilt: number; scale: number };
+
+function springFrames(): Frame[] {
+    // Pegas teredam (rasio redaman 0,78): pantulan kecil sekitar 2-3 derajat lalu diam.
+    // Kecepatan awal negatif memberi ancang-ancang kecil ke arah sebaliknya.
+    const omega = 9.5;
+    const zeta = 0.78;
+    const dt = 1 / FPS;
+    let x = 0;
+    let v = -1.4;
+    const frames: Frame[] = [];
+
+    for (let i = 0; i < FPS * 1.4; i++) {
+        const turn = x * 180;
+        const side = Math.abs(Math.sin((turn * Math.PI) / 180));
+        const tilt = TILT * side;
+        // Sisi kartu yang mendekat tampak membesar karena perspektif; kecilkan kartu sebanyak itu
+        // agar bayangan 3D-nya tidak pernah keluar dari kotak asal (tidak menyentuh header atau tepi layar).
+        const near = 1 + side / (2 * PERSPECTIVE);
+        const bow =
+            1 +
+            (Math.sin((tilt * Math.PI) / 180) * 54) / (85.6 * 2 * PERSPECTIVE);
+        frames.push({
+            turn,
+            tilt,
+            scale: 0.985 / (near * bow) + 0.015 * (1 - side),
+        });
+
+        if (i > FPS * 0.3 && Math.abs(1 - x) < 0.0008 && Math.abs(v) < 0.01) {
+            break;
+        }
+
+        v += (-(omega * omega) * (x - 1) - 2 * zeta * omega * v) * dt;
+        x += v * dt;
+    }
+
+    frames.push({ turn: 180, tilt: 0, scale: 1 });
+
+    return frames;
+}
+
+const FRAMES = springFrames();
+const DURATION = ((FRAMES.length - 1) / FPS) * 1000;
+
+function flip(spin: HTMLElement, shadow: HTMLElement, from: number) {
     spin.animate(
-        [
-            { transform: `rotateY(${from}deg)` },
-            { transform: `rotateY(${from + 180}deg)` },
-        ],
-        {
-            duration: DURATION,
-            easing: SPIN,
-        },
-    );
-    lift.animate(
-        [
-            {
-                transform: 'translateY(0) scale(1) rotateX(0deg) rotateZ(0deg)',
-                easing: ARC,
-            },
-            {
-                transform:
-                    'translateY(-3%) scale(1.06) rotateX(10deg) rotateZ(-1.5deg)',
-                offset: 0.42,
-                easing: ARC,
-            },
-            { transform: 'translateY(0) scale(1) rotateX(0deg) rotateZ(0deg)' },
-        ],
+        FRAMES.map(({ turn, tilt, scale }) => ({
+            // Kemiringan di sumbu kartu sendiri (setelah rotateY) agar kedalaman tidak terlempar ke atas.
+            transform: `scale(${scale.toFixed(4)}) rotateY(${(from + turn).toFixed(2)}deg) rotateX(${tilt.toFixed(2)}deg)`,
+        })),
         { duration: DURATION },
     );
     shadow.animate(
-        [
-            { transform: 'scale(1)', opacity: 0.55, easing: ARC },
-            {
-                transform: 'scale(.75, .6)',
-                opacity: 0.25,
-                offset: 0.42,
-                easing: ARC,
-            },
-            { transform: 'scale(1)', opacity: 0.55 },
-        ],
+        FRAMES.map(({ turn, scale }) => {
+            const side = Math.abs(Math.sin((turn * Math.PI) / 180));
+
+            return {
+                transform: `scale(${(scale * (1 - 0.3 * side)).toFixed(4)}, ${(1 - 0.4 * side).toFixed(4)})`,
+                opacity: 0.55 - 0.3 * side,
+            };
+        }),
         { duration: DURATION },
     );
     spin.querySelectorAll<HTMLElement>('[data-sheen]').forEach((sheen) =>
         sheen.animate(
             [
                 { transform: 'translateX(-110%)', opacity: 0 },
-                { opacity: 0, offset: 0.3 },
-                { opacity: 1, offset: 0.62 },
+                { opacity: 0, offset: 0.2 },
+                { opacity: 1, offset: 0.5 },
                 { transform: 'translateX(110%)', opacity: 0 },
             ],
-            { duration: DURATION, easing: 'cubic-bezier(.45,0,.55,1)' },
+            { duration: DURATION * 0.8, easing: 'cubic-bezier(.45,0,.55,1)' },
         ),
     );
 }
@@ -280,31 +297,25 @@ function flip(
 /** Kartu pelajar di beranda siswa: depan data siswa, ketuk untuk membalik ke visi dan misi. */
 export function StudentCard({ card }: { card: Card }) {
     const [angle, setAngle] = useState(0);
-    const liftRef = useRef<HTMLDivElement>(null);
     const spinRef = useRef<HTMLDivElement>(null);
     const shadowRef = useRef<HTMLDivElement>(null);
     const back = (angle / 180) % 2 === 1;
 
     function toggle() {
-        const [lift, spin, shadow] = [
-            liftRef.current,
-            spinRef.current,
-            shadowRef.current,
-        ];
+        const [spin, shadow] = [spinRef.current, shadowRef.current];
 
         if (
-            lift &&
             spin &&
             shadow &&
             !window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ) {
             // Ketukan beruntun: selesaikan animasi berjalan dulu agar putaran tidak menumpuk.
-            [lift, shadow].forEach((el) =>
+            [spin, shadow].forEach((el) =>
                 el
                     .getAnimations({ subtree: true })
                     .forEach((animation) => animation.finish()),
             );
-            flip(lift, spin, shadow, angle);
+            flip(spin, shadow, angle);
             navigator.vibrate?.(12);
         }
 
@@ -312,25 +323,21 @@ export function StudentCard({ card }: { card: Card }) {
     }
 
     return (
-        <section aria-label="Kartu pelajar" className="relative">
+        <section aria-label="Kartu pelajar" className="@container relative">
             <div
                 ref={shadowRef}
                 aria-hidden="true"
                 className="absolute inset-x-[8%] -bottom-[3%] h-[14%] rounded-[50%] bg-navy/35 opacity-55 blur-xl will-change-[transform,opacity]"
             />
-            <div className="@container relative aspect-[85.6/54] w-full [perspective:1400px]">
+            {/* Perspektif ikut lebar kartu (300cqw dari section) agar gerakan sama di HP dan laptop. */}
+            <div className="@container relative aspect-[85.6/54] w-full [perspective:300cqw]">
                 <div
-                    ref={liftRef}
+                    ref={spinRef}
+                    style={{ transform: `rotateY(${angle}deg)` }}
                     className="relative size-full will-change-transform [transform-style:preserve-3d]"
                 >
-                    <div
-                        ref={spinRef}
-                        style={{ transform: `rotateY(${angle}deg)` }}
-                        className="relative size-full will-change-transform [transform-style:preserve-3d]"
-                    >
-                        <Front card={card} hidden={back} />
-                        <Back card={card} hidden={!back} />
-                    </div>
+                    <Front card={card} hidden={back} />
+                    <Back card={card} hidden={!back} />
                 </div>
                 <button
                     type="button"
