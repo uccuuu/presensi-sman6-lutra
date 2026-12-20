@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { SchoolIdentity } from '@/components/school-identity';
-import { canGoBack } from '@/lib/back';
+import { backHref, canGoBack } from '@/lib/back';
 import { cn } from '@/lib/utils';
 import {
     beranda,
@@ -109,6 +109,8 @@ export default function UserLayout({
     width = 'wide',
     children,
 }: Props) {
+    const { url } = usePage();
+
     return (
         <div className="min-h-svh bg-background text-foreground min-[600px]:flex">
             <Head title={title} />
@@ -128,7 +130,7 @@ export default function UserLayout({
                             <div className="flex min-w-0 items-center gap-1">
                                 {back && (
                                     <Link
-                                        href={back}
+                                        href={backHref(url, back)}
                                         onClick={(event) => {
                                             // Kembali ke halaman asal (mis. Jadwal -> Notifikasi -> Jadwal), bukan selalu ke alamat cadangan.
                                             if (canGoBack()) {
@@ -153,7 +155,7 @@ export default function UserLayout({
 
                 <main
                     className={cn(
-                        'mx-auto flex w-full flex-col gap-4 px-4 pt-4 pb-28 min-[600px]:px-6 min-[600px]:pt-6 min-[600px]:pb-10',
+                        'mx-auto flex w-full flex-col gap-4 px-4 pt-3 pb-28 min-[600px]:px-6 min-[600px]:pt-4 min-[600px]:pb-10',
                         width === 'wide'
                             ? 'max-w-5xl 2xl:max-w-6xl'
                             : 'max-w-2xl',

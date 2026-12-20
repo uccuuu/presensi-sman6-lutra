@@ -4,6 +4,7 @@ import { TooltipProvider } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import '@/lib/back'; // daftarkan pelacak tombol kembali sebelum halaman pertama dirender
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 

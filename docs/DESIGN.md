@@ -170,9 +170,11 @@ Satu set: Material Symbols Rounded, weight 500, fill 0, grade 0. Ukuran 24 px (2
 | Label ke input                  | 8 px    | 8 px                   |
 | Ikon ke teks                    | 8 px    | 8 px                   |
 | Isi kartu bertumpuk             | 12 px   | 12 px                  |
-| Judul halaman ke konten         | 16 px   | 24 px                  |
+| Judul halaman ke konten         | 12 px   | 16 px                  |
 | Baris daftar (tinggi minimum)   | 56 px   | 56 px                  |
 | Baris tabel panel (tinggi)      | 52 px   | 52 px                  |
+
+Jarak judul halaman ke konten dirapatkan dari 16/24 px menjadi 12/16 px atas permintaan pemilik (21 Des 2026).
 
 ### 6.5 Bilah dan area aman
 
