@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\Role;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -28,6 +29,20 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureGates();
+        $this->configureProxies();
+    }
+
+    /**
+     * Percayai hanya proxy yang disebut di TRUSTED_PROXIES; kosong berarti tidak ada,
+     * agar X-Forwarded-For dan X-Forwarded-Proto tidak bisa dipalsukan pengguna langsung.
+     */
+    protected function configureProxies(): void
+    {
+        $proxies = (string) config('app.trusted_proxies');
+
+        if ($proxies !== '') {
+            TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
     }
 
     /**

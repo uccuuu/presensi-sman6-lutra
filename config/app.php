@@ -54,6 +54,10 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    // Proxy di depan aplikasi yang boleh menentukan skema/IP asli (koma, atau *).
+    // Contoh: 127.0.0.1 untuk terowongan HTTPS (cloudflared, ngrok) atau nginx di server yang sama.
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
