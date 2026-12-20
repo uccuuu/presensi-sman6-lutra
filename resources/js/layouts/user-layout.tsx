@@ -155,7 +155,8 @@ export default function UserLayout({
 
                 <main
                     className={cn(
-                        'mx-auto flex w-full flex-col gap-4 px-4 pt-3 pb-28 min-[600px]:px-6 min-[600px]:pt-4 min-[600px]:pb-10',
+                        // DESIGN.md 6.2 dan 6.5: margin 16/24/32 px (kiri = kanan), ruang bawah 96 px + area aman di atas navigasi bawah.
+                        'mx-auto flex w-full flex-col gap-4 px-4 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] min-[600px]:px-6 min-[600px]:pt-4 min-[600px]:pb-10 min-[840px]:px-8',
                         width === 'wide'
                             ? 'max-w-5xl 2xl:max-w-6xl'
                             : 'max-w-2xl',
