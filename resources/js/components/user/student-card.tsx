@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from '@/components/icon';
 import { SchoolLogo } from '@/components/school-logo';
 import type { StudentCard as Card } from '@/types/app';
@@ -21,6 +21,17 @@ const outline = (color: string) =>
     ]
         .map((offset) => `${offset} 0 ${color}`)
         .join(', ');
+
+// Kilau cahaya yang menyapu permukaan kartu saat dibalik (dianimasikan dari StudentCard).
+function Sheen() {
+    return (
+        <span
+            data-sheen
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(105deg,transparent_30%,rgba(255,255,255,.7)_47%,rgba(255,255,255,.15)_53%,transparent_70%)] opacity-0"
+        />
+    );
+}
 
 function Front({ card, hidden }: { card: Card; hidden: boolean }) {
     const { school } = card;
@@ -118,6 +129,7 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                     </p>
                 </div>
             </div>
+            <Sheen />
         </div>
     );
 }
@@ -195,26 +207,119 @@ function Back({ card, hidden }: { card: Card; hidden: boolean }) {
                     </p>
                 )}
             </div>
+            <Sheen />
         </div>
     );
 }
 
-/** Kartu pelajar di profil siswa: depan data siswa, ketuk untuk membalik ke visi dan misi. */
+// Balik kartu: terangkat dan miring, berputar sedikit lewat lalu memantul, kilau menyapu,
+// bayangan menjauh lalu kembali. Sudut terus bertambah agar kartu selalu berputar ke arah yang sama.
+function flip(card: HTMLElement, shadow: HTMLElement, from: number) {
+    const to = from + 180;
+    const y = (deg: number) => `rotateY(${from + deg}deg)`;
+
+    card.animate(
+        [
+            // Ancang-ancang: kartu sedikit terangkat dan memutar ke arah sebaliknya.
+            {
+                transform: `translateY(0) scale(1) rotateX(0deg) ${y(0)} rotateZ(0deg)`,
+                easing: 'cubic-bezier(.3,0,.4,1)',
+            },
+            {
+                transform: `translateY(-1%) scale(1.03) rotateX(12deg) ${y(-16)} rotateZ(-2deg)`,
+                offset: 0.16,
+                easing: 'cubic-bezier(.5,0,.3,1)',
+            },
+            // Putaran utama, lewat sedikit dari 180 derajat.
+            {
+                transform: `translateY(-3%) scale(1.06) rotateX(8deg) ${y(100)} rotateZ(1.5deg)`,
+                offset: 0.48,
+                easing: 'cubic-bezier(.3,0,.3,1)',
+            },
+            {
+                transform: `translateY(-1%) scale(1.03) rotateX(-4deg) ${y(198)} rotateZ(0deg)`,
+                offset: 0.74,
+                easing: 'ease-in-out',
+            },
+            // Memantul balik lalu diam.
+            {
+                transform: `translateY(0) scale(0.99) rotateX(2deg) ${y(174)} rotateZ(0deg)`,
+                offset: 0.88,
+                easing: 'ease-out',
+            },
+            {
+                transform: `translateY(0) scale(1) rotateX(0deg) rotateY(${to}deg) rotateZ(0deg)`,
+            },
+        ],
+        { duration: 1100 },
+    );
+    shadow.animate(
+        [
+            { transform: 'scale(1)', opacity: 0.55 },
+            { transform: 'scale(.75, .6)', opacity: 0.25, offset: 0.48 },
+            { transform: 'scale(1.04)', opacity: 0.6, offset: 0.85 },
+            { transform: 'scale(1)', opacity: 0.55 },
+        ],
+        { duration: 1100, easing: 'ease-in-out' },
+    );
+    card.querySelectorAll<HTMLElement>('[data-sheen]').forEach((sheen) =>
+        sheen.animate(
+            [
+                { transform: 'translateX(-110%)', opacity: 0 },
+                { opacity: 0, offset: 0.25 },
+                { opacity: 1, offset: 0.6 },
+                { transform: 'translateX(110%)', opacity: 0 },
+            ],
+            { duration: 1100, easing: 'ease-in-out' },
+        ),
+    );
+}
+
+/** Kartu pelajar di beranda siswa: depan data siswa, ketuk untuk membalik ke visi dan misi. */
 export function StudentCard({ card }: { card: Card }) {
-    const [back, setBack] = useState(false);
+    const [angle, setAngle] = useState(0);
+    const cardRef = useRef<HTMLDivElement>(null);
+    const shadowRef = useRef<HTMLDivElement>(null);
+    const back = (angle / 180) % 2 === 1;
+
+    function toggle() {
+        const el = cardRef.current;
+
+        if (
+            el &&
+            shadowRef.current &&
+            !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) {
+            // Ketukan beruntun: selesaikan animasi berjalan dulu agar putaran tidak menumpuk.
+            el.getAnimations({ subtree: true }).forEach((animation) =>
+                animation.finish(),
+            );
+            flip(el, shadowRef.current, angle);
+            navigator.vibrate?.(12);
+        }
+
+        setAngle((value) => value + 180);
+    }
 
     return (
-        <section aria-label="Kartu pelajar" className="flex flex-col gap-2">
-            <div className="@container relative aspect-[85.6/54] w-full [perspective:1600px]">
+        <section aria-label="Kartu pelajar" className="relative">
+            <div
+                ref={shadowRef}
+                aria-hidden="true"
+                className="absolute inset-x-[8%] -bottom-[3%] h-[14%] rounded-[50%] bg-navy/35 opacity-55 blur-xl"
+            />
+            <div className="@container relative aspect-[85.6/54] w-full [perspective:1400px]">
                 <div
-                    className={`relative size-full transition-transform duration-700 ease-out [transform-style:preserve-3d] motion-reduce:transition-none ${back ? '[transform:rotateY(180deg)]' : ''}`}
+                    ref={cardRef}
+                    style={{ transform: `rotateY(${angle}deg)` }}
+                    className="relative size-full [transform-style:preserve-3d]"
                 >
                     <Front card={card} hidden={back} />
                     <Back card={card} hidden={!back} />
                 </div>
                 <button
                     type="button"
-                    onClick={() => setBack((value) => !value)}
+                    onClick={toggle}
                     aria-pressed={back}
                     aria-label={
                         back
@@ -224,11 +329,6 @@ export function StudentCard({ card }: { card: Card }) {
                     className="absolute inset-0 z-10 cursor-pointer rounded-[3.2cqw] outline-none focus-visible:ring-4 focus-visible:ring-ring"
                 />
             </div>
-            <p className="flex items-center justify-center gap-1.5 text-label-md text-muted-foreground">
-                <Icon name="swap_horiz" className="text-lg" />
-                Ketuk kartu untuk melihat{' '}
-                {back ? 'sisi depan' : 'visi dan misi'}
-            </p>
         </section>
     );
 }
