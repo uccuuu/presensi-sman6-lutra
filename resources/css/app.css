@@ -2,6 +2,9 @@
 
 @import 'tw-animate-css';
 @import '@fontsource-variable/plus-jakarta-sans';
+/* Arimo: metrik sama dengan Arial, untuk kartu pelajar di perangkat tanpa Arial (Android). */
+@import '@fontsource/arimo/latin-400.css';
+@import '@fontsource/arimo/latin-700.css';
 
 /* Subset Material Symbols Rounded; lihat scripts/build-icons.py. */
 @font-face {

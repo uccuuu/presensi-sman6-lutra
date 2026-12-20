@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { StudentFigure } from '@/components/school-illustration';
 import { SchoolLogo } from '@/components/school-logo';
 import type { StudentCard as Card } from '@/types/app';
@@ -7,7 +7,8 @@ import type { StudentCard as Card } from '@/types/app';
 // tata letaknya sama seperti kartu cetak di lebar layar berapa pun.
 const FACE =
     'absolute inset-0 overflow-hidden rounded-[3.2cqw] shadow-card [backface-visibility:hidden]';
-const ARIAL = { fontFamily: 'Arial, Helvetica, sans-serif' };
+// Arimo lebih dulu: ukuran hurufnya sama dengan Arial, sehingga kop sama persis di Android, iPhone, dan laptop.
+const ARIAL = { fontFamily: 'Arimo, Arial, Helvetica, sans-serif' };
 
 // Garis tepi tipis di sekeliling huruf kop, seperti cetakan kartu.
 const outline = (color: string) =>
@@ -30,6 +31,55 @@ function Sheen() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-20 bg-[linear-gradient(105deg,transparent_30%,rgba(255,255,255,.7)_47%,rgba(255,255,255,.15)_53%,transparent_70%)] opacity-0"
         />
+    );
+}
+
+// Satu baris teks yang dirapatkan (scaleX) bila terlalu panjang, seperti cetakan kartu, bukan dipotong "...".
+function FitLine({
+    children,
+    className,
+}: {
+    children: string;
+    className: string;
+}) {
+    const box = useRef<HTMLParagraphElement>(null);
+    const text = useRef<HTMLSpanElement>(null);
+    const [scale, setScale] = useState(1);
+
+    useLayoutEffect(() => {
+        const fit = () => {
+            if (box.current && text.current) {
+                setScale(
+                    Math.min(
+                        1,
+                        box.current.clientWidth / text.current.scrollWidth,
+                    ),
+                );
+            }
+        };
+        fit();
+        const observer = new ResizeObserver(fit);
+
+        if (box.current) {
+            observer.observe(box.current);
+        }
+
+        return () => observer.disconnect();
+    }, [children]);
+
+    return (
+        <p
+            ref={box}
+            className={`overflow-hidden whitespace-nowrap ${className}`}
+        >
+            <span
+                ref={text}
+                className="inline-block origin-left"
+                style={{ transform: `scaleX(${scale})` }}
+            >
+                {children}
+            </span>
+        </p>
     );
 }
 
@@ -84,9 +134,7 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                     </span>
                 </p>
             </div>
-            <p className="absolute top-[16cqw] right-[1.6cqw] left-[3.4cqw] truncate text-[2.9cqw] leading-none font-bold tracking-[-0.015em]">
-                Alamat {school.address}
-            </p>
+            <FitLine className="absolute top-[16cqw] right-[1.6cqw] left-[3.4cqw] text-[2.9cqw] leading-none font-bold tracking-[-0.015em]">{`Alamat ${school.address}`}</FitLine>
             <div
                 aria-hidden="true"
                 className="absolute inset-x-0 top-[20.2cqw] h-[1.05cqw] border-y-[0.32cqw] border-[#2E2E2E]"
