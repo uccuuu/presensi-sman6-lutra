@@ -180,7 +180,7 @@
 
 :root {
     /* Palet DESIGN.md bagian 2; nama shadcn dipetakan ke peran yang sama. */
-    --background: #f4f7fd;
+    --background: #ebf0f8; /* 1,14:1 terhadap kartu putih, terlihat juga di layar laptop yang pucat */
     --foreground: #0a1d6c;
     --card: #ffffff;
     --card-foreground: #0a1d6c;
@@ -196,7 +196,7 @@
     --accent-foreground: #0a1d6c;
     --destructive: #991b1b;
     --destructive-foreground: #ffffff;
-    --border: #e3eaf7;
+    --border: #dae3f2;
     --input: #7489b3;
     --ring: #1558d4;
     --chart-1: #1558d4;
@@ -211,7 +211,7 @@
     --sidebar-primary-foreground: #ffffff;
     --sidebar-accent: #e8f0fc;
     --sidebar-accent-foreground: #0a1d6c;
-    --sidebar-border: #e3eaf7;
+    --sidebar-border: #dae3f2;
     --sidebar-ring: #1558d4;
 }
 

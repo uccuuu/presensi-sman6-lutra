@@ -11,7 +11,7 @@ function Phone({ marker }: { marker: 'menu' | 'share' }) {
             aria-hidden="true"
         >
             <rect x="4" y="2" width="72" height="126" rx="12" fill="#0A1D6C" />
-            <rect x="9" y="12" width="62" height="106" rx="4" fill="#F4F7FD" />
+            <rect x="9" y="12" width="62" height="106" rx="4" fill="#EBF0F8" />
             <rect x="30" y="6" width="20" height="3" rx="1.5" fill="#24395A" />
             <rect x="15" y="20" width="50" height="8" rx="2" fill="#1558D4" />
             <rect x="15" y="34" width="34" height="5" rx="2" fill="#BFD3F2" />

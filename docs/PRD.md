@@ -153,7 +153,7 @@ Rincian lengkap ada di DESIGN.md versi 2.0. Ringkasan keputusan:
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Warna primary   | Biru sekolah #1558D4 (dari pamflet)                                                                                                                                                         |
 | Warna secondary | Biru tua #0A1D6C dan kuning #F6E00C (dari pamflet)                                                                                                                                          |
-| Latar dan kartu | Latar #F4F7FD, seluruh isi dibungkus kartu putih bersudut 16 px                                                                                                                             |
+| Latar dan kartu | Latar #EBF0F8, seluruh isi dibungkus kartu putih bersudut 16 px                                                                                                                             |
 | Gradasi         | Tidak dipakai; penekanan memakai bidang warna polos                                                                                                                                         |
 | Huruf           | Plus Jakarta Sans                                                                                                                                                                           |
 | Ikon            | Material Symbols Rounded, daftar terkunci di DESIGN.md bagian 4                                                                                                                             |

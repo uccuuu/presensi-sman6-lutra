@@ -27,9 +27,9 @@ Versi 2.0, 14 Desember 2026. Dokumen ini adalah satu-satunya acuan visual untuk 
 
 | Token          | Nilai                                 | Pemakaian                                     |
 | -------------- | ------------------------------------- | --------------------------------------------- |
-| `background`   | #F4F7FD                               | Latar halaman                                 |
+| `background`   | #EBF0F8                               | Latar halaman (dari #F4F7FD, 21 Des 2026)     |
 | `surface`      | #FFFFFF                               | Kartu, input, navigasi, dialog                |
-| `border`       | #E3EAF7                               | Garis kartu dan pemisah (dekoratif)           |
+| `border`       | #DAE3F2                               | Garis kartu dan pemisah (dekoratif)           |
 | `border-input` | #7489B3                               | Batas input dan kontrol (kontras 3,52:1)      |
 | `text`         | #0A1D6C                               | Teks utama                                    |
 | `text-muted`   | #4A5F82                               | Teks pendukung (kontras 6,02:1 di atas latar) |
@@ -53,7 +53,7 @@ Status selalu tampil sebagai ikon dan teks, tidak pernah warna saja.
 
 ### 2.4 Bidang warna
 
-Tidak ada gradasi. Penekanan dibuat dengan bidang warna polos: kartu jam di Beranda berlatar #0A1D6C dengan teks putih (14,94:1) dan tombol kuning, header panel kepala sekolah berlatar #1558D4. Selebihnya kartu putih di atas latar #F4F7FD.
+Tidak ada gradasi. Penekanan dibuat dengan bidang warna polos: kartu jam di Beranda berlatar #0A1D6C dengan teks putih (14,94:1) dan tombol kuning, header panel kepala sekolah berlatar #1558D4. Selebihnya kartu putih di atas latar #EBF0F8.
 
 ### 2.5 Kontras yang sudah dihitung
 
@@ -62,8 +62,8 @@ Tidak ada gradasi. Penekanan dibuat dengan bidang warna polos: kartu jam di Bera
 | Putih di atas #1558D4                 | 6,22  |
 | Putih di atas #0A1D6C                 | 14,94 |
 | #0A1D6C di atas #F6E00C               | 11,09 |
-| #0A1D6C di atas #F4F7FD               | 13,93 |
-| #4A5F82 di atas #F4F7FD               | 6,02  |
+| #0A1D6C di atas #EBF0F8               | 13,06 |
+| #4A5F82 di atas #EBF0F8               | 5,65  |
 | #1558D4 di atas #FFFFFF               | 6,22  |
 | #1558D4 di atas #E8F0FC               | 5,42  |
 | #0A1D6C di atas #FFF8C7               | 13,88 |
@@ -174,11 +174,11 @@ Satu set: Material Symbols Rounded, weight 500, fill 0, grade 0. Ukuran 24 px (2
 | Baris daftar (tinggi minimum)   | 56 px   | 56 px                  |
 | Baris tabel panel (tinggi)      | 52 px   | 52 px                  |
 
-\* Diukur dari tepi bawah header. Header menyatu dengan latar halaman saat diam (putih bergaris setelah digulir) dan `theme-color` = #F4F7FD, sehingga jarak teks judul ke kartu pertama sekitar 22 px (compact) dan 28 px (medium ke atas). Diubah atas permintaan pemilik (21 Des 2026).
+\* Diukur dari tepi bawah header. Header menyatu dengan latar halaman saat diam (putih bergaris setelah digulir) dan `theme-color` = #EBF0F8, sehingga jarak teks judul ke kartu pertama sekitar 22 px (compact) dan 28 px (medium ke atas). Diubah atas permintaan pemilik (21 Des 2026).
 
 ### 6.5 Bilah dan area aman
 
-- Bilah atas: tinggi 56 px (compact) dan 64 px (medium ke atas). Saat diam berlatar sama dengan halaman tanpa garis; setelah digulir putih dengan garis bawah. `theme-color` #F4F7FD agar bilah status menyatu.
+- Bilah atas: tinggi 56 px (compact) dan 64 px (medium ke atas). Saat diam berlatar sama dengan halaman tanpa garis; setelah digulir putih dengan garis bawah. `theme-color` #EBF0F8 agar bilah status menyatu.
 - Navigasi bawah: tinggi 64 px ditambah `env(safe-area-inset-bottom)`. Konten di atasnya diberi ruang bawah 96 px agar tidak tertutup.
 - Tombol Absen tengah: lingkaran 56 px, naik 16 px dari bilah, bingkai putih 4 px.
 - Seluruh tepi menghormati `env(safe-area-inset-*)` untuk ponsel berponi.
@@ -200,7 +200,7 @@ Satu set: Material Symbols Rounded, weight 500, fill 0, grade 0. Ukuran 24 px (2
 
 Tidak ada elemen lain berbentuk kapsul.
 
-Kedalaman: kartu memakai garis 1 px #E3EAF7 dan satu bayangan lembut `0 4px 16px rgba(10,29,108,0.06)`. Dialog memakai `0 12px 32px rgba(10,29,108,0.16)`. Tidak ada bayangan lain.
+Kedalaman: kartu memakai garis 1 px #DAE3F2 dan satu bayangan lembut `0 4px 16px rgba(10,29,108,0.06)`. Dialog memakai `0 12px 32px rgba(10,29,108,0.16)`. Tidak ada bayangan lain.
 
 ## 8. Komponen
 
@@ -219,11 +219,11 @@ Semua isi layar dibungkus kartu putih. Kartu yang dapat diklik: bayangan sedikit
 | Bahaya                  | Latar putih, garis 1 px #991B1B, teks #991B1B (hapus, tolak)   |
 | Ikon                    | Kotak 48 px, ikon 24 px, nama aksesibel wajib                  |
 
-Satu tombol utama per layar. Label berupa kata kerja dan objek: Absen sekarang, Kirim pengajuan, Unduh rekap. Tanpa panah dekoratif. Keadaan: hover menggelap, tekan mengecil 2 persen, nonaktif berlatar #E3EAF7 dengan teks #4A5F82 dan alasannya ditulis di bawah tombol.
+Satu tombol utama per layar. Label berupa kata kerja dan objek: Absen sekarang, Kirim pengajuan, Unduh rekap. Tanpa panah dekoratif. Keadaan: hover menggelap, tekan mengecil 2 persen, nonaktif berlatar #DAE3F2 dengan teks #4A5F82 dan alasannya ditulis di bawah tombol.
 
 ### 8.3 Input
 
-Di dalam kartu. Label terlihat di atas (14 px 600). Tinggi 52 px, sudut 12 px, latar #F4F7FD, garis 1 px #7489B3; saat fokus garis 2 px #1558D4. Pesan galat di bawah field, 14 px #991B1B dengan ikon error. Kata sandi punya tombol visibility.
+Di dalam kartu. Label terlihat di atas (14 px 600). Tinggi 52 px, sudut 12 px, latar #EBF0F8, garis 1 px #7489B3; saat fokus garis 2 px #1558D4. Pesan galat di bawah field, 14 px #991B1B dengan ikon error. Kata sandi punya tombol visibility.
 
 ### 8.4 Chip status
 
@@ -244,13 +244,13 @@ Kartu peta bersudut 16 px, tinggi 280 px di compact dan 360 px ke atas. Area sek
 
 ### 8.7 Daftar dan tabel
 
-Daftar di ponsel berupa kartu baris tinggi minimal 56 px dengan chevron_right bila dapat dibuka. Tabel panel: kepala tabel #F4F7FD, baris 52 px, angka rata kanan dengan angka tabular. Di compact, tabel berubah menjadi daftar kartu; tidak ada tabel yang memaksa gulir menyamping kecuali rekap lebar yang diberi bayangan tepi sebagai petunjuk gulir.
+Daftar di ponsel berupa kartu baris tinggi minimal 56 px dengan chevron_right bila dapat dibuka. Tabel panel: kepala tabel #EBF0F8, baris 52 px, angka rata kanan dengan angka tabular. Di compact, tabel berubah menjadi daftar kartu; tidak ada tabel yang memaksa gulir menyamping kecuali rekap lebar yang diberi bayangan tepi sebagai petunjuk gulir.
 
 ### 8.8 Kondisi layar
 
 Setiap layar data punya tiga kondisi:
 
-- Memuat: kerangka abu muda #E3EAF7 berbentuk sama dengan kartu, tanpa pemintal di seluruh layar.
+- Memuat: kerangka abu muda #DAE3F2 berbentuk sama dengan kartu, tanpa pemintal di seluruh layar.
 - Kosong: ilustrasi tanpa latar, satu kalimat, dan satu tindakan bila ada.
 - Galat: ikon error, kalimat sebab dan langkah, tombol Coba lagi.
 

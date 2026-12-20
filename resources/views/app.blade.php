@@ -6,8 +6,8 @@
 
         {{-- Aplikasi hanya bertema terang (DESIGN.md). --}}
         <meta name="color-scheme" content="light">
-        <meta name="theme-color" content="#F4F7FD">
-        <style>html { background-color: #F4F7FD; }</style>
+        <meta name="theme-color" content="#EBF0F8">
+        <style>html { background-color: #EBF0F8; }</style>
 
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
