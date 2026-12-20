@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { SchoolIdentity } from '@/components/school-identity';
+import { canGoBack } from '@/lib/back';
 import { cn } from '@/lib/utils';
 import {
     beranda,
@@ -128,6 +129,13 @@ export default function UserLayout({
                                 {back && (
                                     <Link
                                         href={back}
+                                        onClick={(event) => {
+                                            // Kembali ke halaman asal (mis. Jadwal -> Notifikasi -> Jadwal), bukan selalu ke alamat cadangan.
+                                            if (canGoBack()) {
+                                                event.preventDefault();
+                                                window.history.back();
+                                            }
+                                        }}
                                         aria-label="Kembali"
                                         className="-ml-3 inline-flex size-12 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
