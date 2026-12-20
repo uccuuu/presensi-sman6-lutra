@@ -23,7 +23,7 @@ class ProfilePhotoTest extends TestCase
         Storage::fake('local');
     }
 
-    public function test_user_sets_own_photo_cropped_to_pasfoto_webp_and_others_can_see_it()
+    public function test_user_sets_own_photo_cropped_to_pasfoto_2x3_webp_and_others_can_see_it()
     {
         $student = User::factory()->create()->assignRole(Role::Siswa->value);
         $teacher = User::factory()->create()->assignRole(Role::Guru->value);
@@ -34,7 +34,7 @@ class ProfilePhotoTest extends TestCase
         $path = $student->refresh()->avatar_path;
         Storage::disk('local')->assertExists($path);
         $image = Image::decode(Storage::disk('local')->get($path));
-        $this->assertSame([360, 480], [$image->width(), $image->height()]);
+        $this->assertSame([400, 600], [$image->width(), $image->height()]);
         $this->assertStringStartsWith('/pengguna/'.$student->id.'/foto?v=', $student->avatar);
 
         // Semua pengguna yang masuk boleh melihat; tamu tidak.

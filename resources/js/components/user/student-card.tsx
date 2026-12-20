@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Icon } from '@/components/icon';
+import { StudentFigure } from '@/components/school-illustration';
 import { SchoolLogo } from '@/components/school-logo';
 import type { StudentCard as Card } from '@/types/app';
 
@@ -92,21 +92,25 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                 className="absolute inset-x-0 top-[20.2cqw] h-[1.05cqw] border-y-[0.32cqw] border-[#2E2E2E]"
             />
 
-            {/* Pasfoto: foto profil pilihan siswa; siluet bila belum dipasang. */}
+            {/* Pas foto 2x3: foto profil pilihan siswa; karakter siswa/siswi bila belum dipasang. */}
             <div
                 aria-hidden="true"
-                className="absolute top-[23.2cqw] left-[1.3cqw] flex h-[36cqw] w-[25.6cqw] items-end justify-center overflow-hidden bg-[linear-gradient(180deg,#EF5257_0%,#E2393F_100%)] text-white/85 [&_.icon]:text-[27cqw]"
+                className="absolute top-[23.2cqw] left-[1.3cqw] flex h-[36cqw] w-[24cqw] overflow-hidden bg-[linear-gradient(180deg,#EF5257_0%,#E2393F_100%)]"
             >
                 {card.photo ? (
                     <img
                         src={card.photo}
                         alt=""
-                        width={360}
-                        height={480}
+                        width={400}
+                        height={600}
                         className="size-full object-cover"
                     />
                 ) : (
-                    <Icon name="person" className="-mb-[3.6cqw]" />
+                    // Bingkai kepala sampai dada: karakter digambar lebih besar dari kotak lalu dipotong.
+                    <StudentFigure
+                        gender={card.gender}
+                        className="absolute top-[1.5cqw] left-1/2 h-[78cqw] w-auto max-w-none -translate-x-1/2"
+                    />
                 )}
             </div>
 

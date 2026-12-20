@@ -23,6 +23,7 @@ export type StudentCard = {
     nisn: string;
     name: string;
     photo: string | null;
+    gender: 'L' | 'P';
     birth: string | null;
     religion: string | null;
     address: string | null;

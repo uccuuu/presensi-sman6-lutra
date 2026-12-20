@@ -247,6 +247,7 @@ class AppPageController extends Controller
             'nisn' => $student->nisn,
             'name' => $user->name,
             'photo' => $user->avatar,
+            'gender' => $student->gender,
             'birth' => $birth ? implode(', ', $birth) : null,
             'religion' => $student->religion,
             'address' => $student->address,

@@ -21,9 +21,9 @@ class ProfilePhotoController extends Controller
             'photo' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200'],
         ]);
 
-        // Diencode ulang: potong 3:4 (ukuran pasfoto kartu), buang metadata EXIF termasuk lokasi.
+        // Diencode ulang: potong pas foto 2x3 (400x600 piksel, sesuai kotak foto kartu pelajar), buang metadata EXIF termasuk lokasi.
         $webp = Image::decodePath($request->file('photo')->getRealPath())
-            ->cover(360, 480)
+            ->cover(400, 600)
             ->encodeUsingFormat(Format::WEBP, quality: 80);
 
         $user = $request->user();
