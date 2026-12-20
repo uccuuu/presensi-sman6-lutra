@@ -212,65 +212,67 @@ function Back({ card, hidden }: { card: Card; hidden: boolean }) {
     );
 }
 
-// Balik kartu: terangkat dan miring, berputar sedikit lewat lalu memantul, kilau menyapu,
-// bayangan menjauh lalu kembali. Sudut terus bertambah agar kartu selalu berputar ke arah yang sama.
-function flip(card: HTMLElement, shadow: HTMLElement, from: number) {
-    const to = from + 180;
-    const y = (deg: number) => `rotateY(${from + deg}deg)`;
+// Balik kartu dalam dua lapis yang masing-masing mulus dari awal sampai akhir:
+// putaran memakai satu kurva (ancang-ancang dan pantulan sudah di dalam kurvanya),
+// angkatan dan kemiringan satu lengkungan naik-turun. Tidak ada titik berhenti di tengah.
+const DURATION = 1000;
+const SPIN = 'cubic-bezier(.55,-0.18,.25,1.22)';
+const ARC = 'cubic-bezier(.37,0,.63,1)';
 
-    card.animate(
+function flip(
+    lift: HTMLElement,
+    spin: HTMLElement,
+    shadow: HTMLElement,
+    from: number,
+) {
+    spin.animate(
         [
-            // Ancang-ancang: kartu sedikit terangkat dan memutar ke arah sebaliknya.
-            {
-                transform: `translateY(0) scale(1) rotateX(0deg) ${y(0)} rotateZ(0deg)`,
-                easing: 'cubic-bezier(.3,0,.4,1)',
-            },
-            {
-                transform: `translateY(-1%) scale(1.03) rotateX(12deg) ${y(-16)} rotateZ(-2deg)`,
-                offset: 0.16,
-                easing: 'cubic-bezier(.5,0,.3,1)',
-            },
-            // Putaran utama, lewat sedikit dari 180 derajat.
-            {
-                transform: `translateY(-3%) scale(1.06) rotateX(8deg) ${y(100)} rotateZ(1.5deg)`,
-                offset: 0.48,
-                easing: 'cubic-bezier(.3,0,.3,1)',
-            },
-            {
-                transform: `translateY(-1%) scale(1.03) rotateX(-4deg) ${y(198)} rotateZ(0deg)`,
-                offset: 0.74,
-                easing: 'ease-in-out',
-            },
-            // Memantul balik lalu diam.
-            {
-                transform: `translateY(0) scale(0.99) rotateX(2deg) ${y(174)} rotateZ(0deg)`,
-                offset: 0.88,
-                easing: 'ease-out',
-            },
-            {
-                transform: `translateY(0) scale(1) rotateX(0deg) rotateY(${to}deg) rotateZ(0deg)`,
-            },
+            { transform: `rotateY(${from}deg)` },
+            { transform: `rotateY(${from + 180}deg)` },
         ],
-        { duration: 1100 },
+        {
+            duration: DURATION,
+            easing: SPIN,
+        },
+    );
+    lift.animate(
+        [
+            {
+                transform: 'translateY(0) scale(1) rotateX(0deg) rotateZ(0deg)',
+                easing: ARC,
+            },
+            {
+                transform:
+                    'translateY(-3%) scale(1.06) rotateX(10deg) rotateZ(-1.5deg)',
+                offset: 0.42,
+                easing: ARC,
+            },
+            { transform: 'translateY(0) scale(1) rotateX(0deg) rotateZ(0deg)' },
+        ],
+        { duration: DURATION },
     );
     shadow.animate(
         [
-            { transform: 'scale(1)', opacity: 0.55 },
-            { transform: 'scale(.75, .6)', opacity: 0.25, offset: 0.48 },
-            { transform: 'scale(1.04)', opacity: 0.6, offset: 0.85 },
+            { transform: 'scale(1)', opacity: 0.55, easing: ARC },
+            {
+                transform: 'scale(.75, .6)',
+                opacity: 0.25,
+                offset: 0.42,
+                easing: ARC,
+            },
             { transform: 'scale(1)', opacity: 0.55 },
         ],
-        { duration: 1100, easing: 'ease-in-out' },
+        { duration: DURATION },
     );
-    card.querySelectorAll<HTMLElement>('[data-sheen]').forEach((sheen) =>
+    spin.querySelectorAll<HTMLElement>('[data-sheen]').forEach((sheen) =>
         sheen.animate(
             [
                 { transform: 'translateX(-110%)', opacity: 0 },
-                { opacity: 0, offset: 0.25 },
-                { opacity: 1, offset: 0.6 },
+                { opacity: 0, offset: 0.3 },
+                { opacity: 1, offset: 0.62 },
                 { transform: 'translateX(110%)', opacity: 0 },
             ],
-            { duration: 1100, easing: 'ease-in-out' },
+            { duration: DURATION, easing: 'cubic-bezier(.45,0,.55,1)' },
         ),
     );
 }
@@ -278,23 +280,31 @@ function flip(card: HTMLElement, shadow: HTMLElement, from: number) {
 /** Kartu pelajar di beranda siswa: depan data siswa, ketuk untuk membalik ke visi dan misi. */
 export function StudentCard({ card }: { card: Card }) {
     const [angle, setAngle] = useState(0);
-    const cardRef = useRef<HTMLDivElement>(null);
+    const liftRef = useRef<HTMLDivElement>(null);
+    const spinRef = useRef<HTMLDivElement>(null);
     const shadowRef = useRef<HTMLDivElement>(null);
     const back = (angle / 180) % 2 === 1;
 
     function toggle() {
-        const el = cardRef.current;
+        const [lift, spin, shadow] = [
+            liftRef.current,
+            spinRef.current,
+            shadowRef.current,
+        ];
 
         if (
-            el &&
-            shadowRef.current &&
+            lift &&
+            spin &&
+            shadow &&
             !window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ) {
             // Ketukan beruntun: selesaikan animasi berjalan dulu agar putaran tidak menumpuk.
-            el.getAnimations({ subtree: true }).forEach((animation) =>
-                animation.finish(),
+            [lift, shadow].forEach((el) =>
+                el
+                    .getAnimations({ subtree: true })
+                    .forEach((animation) => animation.finish()),
             );
-            flip(el, shadowRef.current, angle);
+            flip(lift, spin, shadow, angle);
             navigator.vibrate?.(12);
         }
 
@@ -306,16 +316,21 @@ export function StudentCard({ card }: { card: Card }) {
             <div
                 ref={shadowRef}
                 aria-hidden="true"
-                className="absolute inset-x-[8%] -bottom-[3%] h-[14%] rounded-[50%] bg-navy/35 opacity-55 blur-xl"
+                className="absolute inset-x-[8%] -bottom-[3%] h-[14%] rounded-[50%] bg-navy/35 opacity-55 blur-xl will-change-[transform,opacity]"
             />
             <div className="@container relative aspect-[85.6/54] w-full [perspective:1400px]">
                 <div
-                    ref={cardRef}
-                    style={{ transform: `rotateY(${angle}deg)` }}
-                    className="relative size-full [transform-style:preserve-3d]"
+                    ref={liftRef}
+                    className="relative size-full will-change-transform [transform-style:preserve-3d]"
                 >
-                    <Front card={card} hidden={back} />
-                    <Back card={card} hidden={!back} />
+                    <div
+                        ref={spinRef}
+                        style={{ transform: `rotateY(${angle}deg)` }}
+                        className="relative size-full will-change-transform [transform-style:preserve-3d]"
+                    >
+                        <Front card={card} hidden={back} />
+                        <Back card={card} hidden={!back} />
+                    </div>
                 </div>
                 <button
                     type="button"
