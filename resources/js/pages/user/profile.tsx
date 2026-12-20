@@ -64,10 +64,10 @@ export default function Profile({ card }: { card: Card }) {
                         ) : push.state === 'on' || push.state === 'off' ? (
                             <span
                                 aria-hidden="true"
-                                className={`inline-flex h-7 w-12 items-center rounded-full p-0.5 transition-colors ${push.state === 'on' ? 'bg-primary' : 'bg-border'}`}
+                                className={`inline-flex h-7 w-12 items-center rounded-sm p-0.5 transition-colors ${push.state === 'on' ? 'bg-primary' : 'bg-border'}`}
                             >
                                 <span
-                                    className={`size-6 rounded-full bg-card shadow-card transition-transform ${push.state === 'on' ? 'translate-x-5' : ''}`}
+                                    className={`size-6 rounded-[6px] bg-card shadow-card transition-transform ${push.state === 'on' ? 'translate-x-5' : ''}`}
                                 />
                             </span>
                         ) : undefined

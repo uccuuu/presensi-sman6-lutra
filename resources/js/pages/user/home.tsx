@@ -103,7 +103,7 @@ export default function Home({
                 <div className="flex min-w-0 flex-col gap-4">
                     {/* Di tablet dan laptop semua menu sudah ada di rel atau sidebar. */}
                     <Panel title="Menu" className="min-[600px]:hidden">
-                        <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-4 lg:grid-cols-3 xl:grid-cols-4">
+                        <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-4">
                             {isStudent && (
                                 <MenuLink
                                     href={prayers.url()}
@@ -253,13 +253,13 @@ function TodayCard({ today }: { today: Today }) {
                     <div className="rounded-md bg-white/15 px-3 py-2">
                         <dt className="font-medium opacity-80">Masuk</dt>
                         <dd className="text-label-lg tabular-nums">
-                            {today.masuk ?? '—'}
+                            {today.masuk ?? 'Belum'}
                         </dd>
                     </div>
                     <div className="rounded-md bg-white/15 px-3 py-2">
                         <dt className="font-medium opacity-80">Pulang</dt>
                         <dd className="text-label-lg tabular-nums">
-                            {today.pulang ?? '—'}
+                            {today.pulang ?? 'Belum'}
                         </dd>
                     </div>
                 </dl>
@@ -291,12 +291,15 @@ function MenuLink({
     return (
         <Link
             href={href}
-            className="flex min-h-20 flex-col items-center justify-center gap-1 rounded-md text-center hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            // Tanpa kotak saat hover: umpan balik ada di kotak ikon (lebih pekat, mengecil saat ditekan) dan label berwarna primary.
+            className="group flex min-h-20 flex-col items-center justify-center gap-2 rounded-md text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-            <span className="inline-flex size-11 items-center justify-center rounded-md bg-accent text-primary">
+            <span className="inline-flex size-10 items-center justify-center rounded-md bg-accent text-primary transition-[background-color,scale] duration-150 group-hover:bg-primary/15 group-active:scale-[0.98]">
                 <Icon name={icon} />
             </span>
-            <span className="text-label-sm">{label}</span>
+            <span className="text-label-sm transition-colors duration-150 group-hover:text-primary">
+                {label}
+            </span>
         </Link>
     );
 }

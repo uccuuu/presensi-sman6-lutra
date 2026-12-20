@@ -72,7 +72,7 @@ export default function Activities({
                                         />
                                     </span>
                                     <div className="min-w-0 flex-1">
-                                        <p className="text-label-sm text-muted-foreground uppercase">
+                                        <p className="text-label-sm text-muted-foreground capitalize">
                                             {activity.type}
                                         </p>
                                         <h2 className="text-label-lg">

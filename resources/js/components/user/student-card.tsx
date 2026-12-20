@@ -92,10 +92,11 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                 className="absolute inset-x-0 top-[20.2cqw] h-[1.05cqw] border-y-[0.32cqw] border-[#2E2E2E]"
             />
 
-            {/* Pas foto 2x3: foto profil pilihan siswa; karakter siswa/siswi bila belum dipasang. */}
+            {/* Pas foto 2x3: foto profil pilihan siswa; karakter siswa/siswi bila belum dipasang.
+                Jarak foto ke tepi kiri kartu (2,4cqw) sama dengan jarak foto ke biodata. */}
             <div
                 aria-hidden="true"
-                className="absolute top-[23.2cqw] left-[1.3cqw] flex h-[36cqw] w-[24cqw] overflow-hidden bg-[linear-gradient(180deg,#EF5257_0%,#E2393F_100%)]"
+                className="absolute top-[23.2cqw] left-[2.4cqw] flex h-[36cqw] w-[24cqw] overflow-hidden bg-[linear-gradient(180deg,#EF5257_0%,#E2393F_100%)]"
             >
                 {card.photo ? (
                     <img
@@ -114,8 +115,8 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                 )}
             </div>
 
-            <div className="absolute top-[23.4cqw] right-[1.6cqw] bottom-[0.9cqw] left-[28.4cqw] flex flex-col">
-                <dl className="grid grid-cols-[14.6cqw_auto_1fr] content-start gap-x-[0.7cqw] gap-y-[0.75cqw] text-[2.55cqw] leading-[1.2] font-bold tracking-[-0.015em]">
+            <div className="absolute top-[23.4cqw] right-[1.6cqw] bottom-[0.9cqw] left-[28.8cqw] flex flex-col">
+                <dl className="grid grid-cols-[14.2cqw_auto_1fr] content-start gap-x-[0.7cqw] gap-y-[0.75cqw] text-[2.55cqw] leading-[1.2] font-bold tracking-[-0.015em]">
                     {rows.map(([label, value]) => (
                         <div key={label} className="contents">
                             <dt>{label}</dt>
@@ -127,7 +128,7 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                     ))}
                 </dl>
 
-                <div className="mt-auto ml-[36.6cqw] pt-[0.6cqw] text-[2.2cqw] leading-[1.15] font-bold tracking-[-0.01em]">
+                <div className="mt-auto ml-[36.2cqw] pt-[0.6cqw] text-[2.2cqw] leading-[1.15] font-bold tracking-[-0.01em]">
                     <p className="whitespace-nowrap">
                         {school.place}, {school.date ?? '.................'}
                     </p>

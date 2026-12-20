@@ -84,15 +84,19 @@
     --text-label-md--line-height: 1.4;
     --text-label-md--font-weight: 600;
     --text-label-sm: clamp(
-        0.705rem,
-        calc(0.75rem + (100vw - 24.375rem) * 0.00162),
+        0.75rem,
+        /* DESIGN.md §3: huruf terkecil 12 px */ calc(
+            0.75rem + (100vw - 24.375rem) * 0.00162
+        ),
         0.84rem
     );
     --text-label-sm--line-height: 1.35;
     --text-label-sm--font-weight: 600;
     --text-xs: clamp(
-        0.705rem,
-        calc(0.75rem + (100vw - 24.375rem) * 0.00162),
+        0.75rem,
+        /* DESIGN.md §3: huruf terkecil 12 px */ calc(
+            0.75rem + (100vw - 24.375rem) * 0.00162
+        ),
         0.84rem
     );
     --text-xs--line-height: 1.35;

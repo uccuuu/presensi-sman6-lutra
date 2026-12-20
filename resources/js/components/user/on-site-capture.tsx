@@ -436,6 +436,7 @@ function StampOverlay({ stamp }: { stamp: Stamp }) {
     return (
         <div
             aria-hidden="true"
+            // Pengecualian DESIGN §2.4 (permintaan pemilik: cap waktu gaya IG): bayangan bawah agar teks putih terbaca di atas foto apa pun.
             className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/85 to-transparent px-4 pt-16 pb-3 text-white"
         >
             <div className="flex items-center gap-2.5">
@@ -683,7 +684,7 @@ function Result({
             className="mx-auto flex w-full max-w-md flex-col items-center gap-3 rounded-xl border border-border bg-card p-6 text-center shadow-dialog"
         >
             <span
-                className={`inline-flex size-16 items-center justify-center rounded-full ${result.ok ? 'bg-status-hadir text-on-status-hadir' : 'bg-status-pelanggaran text-on-status-pelanggaran'}`}
+                className={`inline-flex size-16 items-center justify-center rounded-lg ${result.ok ? 'bg-status-hadir text-on-status-hadir' : 'bg-status-pelanggaran text-on-status-pelanggaran'}`}
             >
                 <Icon
                     name={result.ok ? 'check_circle' : 'cancel'}

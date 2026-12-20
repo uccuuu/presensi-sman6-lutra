@@ -129,7 +129,7 @@ export default function Selfies({
                                     {item.name}
                                 </p>
                                 <p className="text-sm font-medium text-muted-foreground tabular-nums">
-                                    {item.time ?? '—'}
+                                    {item.time ?? 'Belum absen'}
                                     {item.distance !== null &&
                                         ` · ${item.distance} m dari batas`}
                                 </p>
