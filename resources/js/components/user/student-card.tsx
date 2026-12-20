@@ -92,12 +92,22 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                 className="absolute inset-x-0 top-[20.2cqw] h-[1.05cqw] border-y-[0.32cqw] border-[#2E2E2E]"
             />
 
-            {/* shortcut: siluet menggantikan pasfoto sampai foto siswa dikumpulkan. */}
+            {/* Pasfoto: foto profil pilihan siswa; siluet bila belum dipasang. */}
             <div
                 aria-hidden="true"
                 className="absolute top-[23.2cqw] left-[1.3cqw] flex h-[36cqw] w-[25.6cqw] items-end justify-center overflow-hidden bg-[linear-gradient(180deg,#EF5257_0%,#E2393F_100%)] text-white/85 [&_.icon]:text-[27cqw]"
             >
-                <Icon name="person" className="-mb-[3.6cqw]" />
+                {card.photo ? (
+                    <img
+                        src={card.photo}
+                        alt=""
+                        width={360}
+                        height={480}
+                        className="size-full object-cover"
+                    />
+                ) : (
+                    <Icon name="person" className="-mb-[3.6cqw]" />
+                )}
             </div>
 
             <div className="absolute top-[23.4cqw] right-[1.6cqw] bottom-[0.9cqw] left-[28.4cqw] flex flex-col">

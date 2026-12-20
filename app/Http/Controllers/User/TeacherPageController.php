@@ -69,6 +69,7 @@ class TeacherPageController extends Controller
             'students' => $students->map(fn ($s) => [
                 'user_id' => $s['user_id'],
                 'name' => $s['name'],
+                'avatar' => $s['avatar'],
                 'status' => $statuses->get($s['user_id'])?->status,
                 'late_minutes' => $statuses->get($s['user_id'])?->late_minutes,
                 'masuk' => $checkIns->get($s['user_id'])?->recorded_at->format('H:i'),
@@ -105,10 +106,11 @@ class TeacherPageController extends Controller
         return Inertia::render('teacher/approvals', [
             'status' => $status,
             'requests' => LeaveRequest::whereIn('user_id', $this->students($class)->pluck('user_id'))
-                ->where('status', $status)->with('user:id,name')->latest()->limit(100)->get()
+                ->where('status', $status)->with('user:id,name,avatar_path')->latest()->limit(100)->get()
                 ->map(fn (LeaveRequest $l) => [
                     'id' => $l->id,
                     'name' => $l->user->name ?? '',
+                    'avatar' => $l->user?->avatar,
                     'type' => $l->type,
                     'starts_on' => $l->starts_on->toDateString(),
                     'ends_on' => $l->ends_on->toDateString(),
@@ -221,11 +223,11 @@ class TeacherPageController extends Controller
         return ClassAccess::homeroomClass($request->user() ?? abort(403)) ?? abort(403, 'Halaman ini untuk wali kelas.');
     }
 
-    /** @return Collection<int, array{user_id: int, student_id: int, name: string, gender: string}> */
+    /** @return Collection<int, array{user_id: int, student_id: int, name: string, avatar: string|null, gender: string}> */
     private function students(SchoolClass $class): Collection
     {
-        return $class->students()->where('status', 'aktif')->with('user:id,name')->get()
-            ->map(fn (Student $s) => ['user_id' => $s->user_id, 'student_id' => $s->id, 'name' => $s->user->name ?? '', 'gender' => $s->gender])
+        return $class->students()->where('status', 'aktif')->with('user:id,name,avatar_path')->get()
+            ->map(fn (Student $s) => ['user_id' => $s->user_id, 'student_id' => $s->id, 'name' => $s->user->name ?? '', 'avatar' => $s->user?->avatar, 'gender' => $s->gender])
             ->sortBy('name')->values();
     }
 

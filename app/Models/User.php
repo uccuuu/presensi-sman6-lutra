@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -22,6 +23,8 @@ use Spatie\Permission\Traits\HasRoles;
  * @property string $name
  * @property string $username
  * @property string|null $email
+ * @property string|null $avatar_path
+ * @property-read string|null $avatar
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property bool $must_change_password
@@ -35,7 +38,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'username', 'email', 'password'])]
-#[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
+#[Hidden(['password', 'avatar_path', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -46,6 +49,21 @@ class User extends Authenticatable implements PasskeyUser
      *
      * @return array<string, string>
      */
+    /** @var list<string> */
+    protected $appends = ['avatar'];
+
+    /**
+     * URL foto profil (rute terlindungi login) dengan versi agar cache langsung berganti, atau null.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function avatar(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->avatar_path
+            ? route('users.photo', ['user' => $this->id, 'v' => substr(md5($this->avatar_path), 0, 8)], false)
+            : null);
+    }
+
     protected function casts(): array
     {
         return [

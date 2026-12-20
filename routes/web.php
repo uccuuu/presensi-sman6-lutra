@@ -16,6 +16,7 @@ use App\Http\Controllers\User\AttendanceController;
 use App\Http\Controllers\User\JournalController;
 use App\Http\Controllers\User\LeaveRequestController;
 use App\Http\Controllers\User\PrayerAttendanceController;
+use App\Http\Controllers\User\ProfilePhotoController;
 use App\Http\Controllers\User\PushSubscriptionController;
 use App\Http\Controllers\User\TeacherPageController;
 use Illuminate\Support\Facades\Route;
@@ -52,6 +53,10 @@ Route::middleware(['auth'])->group(function () {
         Route::get('kelas/pengumuman', 'classAnnouncement')->name('homeroom.announcement');
         Route::get('kelas/{class}/kehadiran', 'classAttendance')->name('classes.attendance');
     });
+
+    Route::post('profil/foto', [ProfilePhotoController::class, 'update'])->middleware('throttle:10,1')->name('profil.photo.update');
+    Route::delete('profil/foto', [ProfilePhotoController::class, 'destroy'])->name('profil.photo.destroy');
+    Route::get('pengguna/{user}/foto', [ProfilePhotoController::class, 'show'])->name('users.photo');
 
     Route::post('push', [PushSubscriptionController::class, 'store'])->middleware('throttle:10,1')->name('push.store');
     Route::delete('push', [PushSubscriptionController::class, 'destroy'])->name('push.destroy');

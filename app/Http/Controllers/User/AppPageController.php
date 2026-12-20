@@ -37,7 +37,7 @@ class AppPageController extends Controller
 
         return Inertia::render('user/home', [
             'card' => $this->card($user),
-            'studentCard' => $student ? $this->studentCard($student, $user->name) : null,
+            'studentCard' => $student ? $this->studentCard($student, $user) : null,
             'teaching' => $user->teacher ? $this->teachingToday($user->teacher) : [],
             'isHomeroom' => ClassAccess::homeroomClass($user) !== null,
             'today' => $this->today($user),
@@ -238,14 +238,15 @@ class AppPageController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function studentCard(Student $student, string $name): array
+    private function studentCard(Student $student, User $user): array
     {
         $birth = array_filter([$student->birth_place, $student->birth_date?->format('d-m-Y')]);
 
         return [
             'nis' => $student->nis,
             'nisn' => $student->nisn,
-            'name' => $name,
+            'name' => $user->name,
+            'photo' => $user->avatar,
             'birth' => $birth ? implode(', ', $birth) : null,
             'religion' => $student->religion,
             'address' => $student->address,

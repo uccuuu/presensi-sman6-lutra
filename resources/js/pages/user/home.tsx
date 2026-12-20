@@ -1,9 +1,9 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
-import { initials } from '@/lib/initials';
 import { StudentCard } from '@/components/user/student-card';
+import { UserAvatar } from '@/components/user/user-avatar';
 import { Chip, longDate, Panel, StatusChip } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { guide, history, homeroom } from '@/routes';
@@ -64,18 +64,18 @@ export default function Home({
     announcement,
 }: Props) {
     const isStudent = card.kind === 'siswa';
+    const avatar = usePage().props.auth.user.avatar;
 
     return (
         <UserLayout
             title="Beranda"
             header={
                 <div className="flex min-w-0 items-center gap-3">
-                    <span
-                        aria-hidden="true"
-                        className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-headline-sm text-primary"
-                    >
-                        {initials(card.name)}
-                    </span>
+                    <UserAvatar
+                        name={card.name}
+                        src={avatar}
+                        className="size-10 text-headline-sm"
+                    />
                     <div className="min-w-0">
                         <h1 className="truncate text-headline-sm">
                             {isStudent ? 'Halo' : greeting(today.now)},{' '}

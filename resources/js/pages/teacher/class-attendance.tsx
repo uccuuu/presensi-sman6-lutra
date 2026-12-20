@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
+import { UserAvatar } from '@/components/user/user-avatar';
 import { Input } from '@/components/ui/input';
 import { DailyCorrectionDialog } from '@/components/user/daily-correction-dialog';
 import { Chip, EmptyState, StatusChip } from '@/components/user/ui';
@@ -9,6 +10,7 @@ import { beranda } from '@/routes';
 type Row = {
     user_id: number;
     name: string;
+    avatar: string | null;
     status: string | null;
     late_minutes: number | null;
     masuk: string | null;
@@ -107,6 +109,11 @@ export default function ClassAttendance({
                             key={student.user_id}
                             className="flex items-center gap-3 rounded-lg border border-border bg-card p-3 shadow-card"
                         >
+                            <UserAvatar
+                                name={student.name}
+                                src={student.avatar}
+                                className="size-11 text-label-lg"
+                            />
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-label-lg">
                                     {student.name}

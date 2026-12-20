@@ -12,6 +12,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/user/form';
+import { UserAvatar } from '@/components/user/user-avatar';
 import { dateRange, EmptyState, StatusChip } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
@@ -22,6 +23,7 @@ import { approve, attachment, reject } from '@/routes/leave-requests';
 type Request = {
     id: number;
     name: string;
+    avatar: string | null;
     type: 'izin' | 'sakit' | 'cepat_pulang' | 'dinas_luar';
     starts_on: string;
     ends_on: string;
@@ -97,7 +99,12 @@ export default function Approvals({
                             className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
                         >
                             <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0">
+                                <UserAvatar
+                                    name={item.name}
+                                    src={item.avatar}
+                                    className="size-11 text-label-lg"
+                                />
+                                <div className="min-w-0 flex-1">
                                     <p className="text-label-lg">{item.name}</p>
                                     <p className="text-sm font-medium text-muted-foreground">
                                         {LABELS[item.type]} ·{' '}

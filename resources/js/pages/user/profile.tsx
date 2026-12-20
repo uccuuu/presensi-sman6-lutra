@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
-import { initials } from '@/lib/initials';
+import { ProfilePhoto } from '@/components/user/profile-photo';
 import { usePush } from '@/hooks/use-push';
 import UserLayout from '@/layouts/user-layout';
 import { dashboard, guide, logout } from '@/routes';
@@ -31,21 +31,10 @@ export default function Profile({ card }: { card: Card }) {
 
     return (
         <UserLayout title="Profil" width="narrow">
-            <section className="flex items-center gap-4 rounded-lg border border-border bg-card p-4 shadow-card">
-                <span
-                    aria-hidden="true"
-                    className="inline-flex size-14 shrink-0 items-center justify-center rounded-full bg-accent text-headline-md text-primary"
-                >
-                    {initials(card.name)}
-                </span>
-                <div className="min-w-0">
-                    <h2 className="truncate text-headline-sm">{card.name}</h2>
-                    <p className="truncate text-sm font-medium text-muted-foreground">
-                        {idLabel} {card.identifier}
-                        {card.class && ` · ${card.class}`}
-                    </p>
-                </div>
-            </section>
+            <ProfilePhoto
+                name={card.name}
+                detail={`${idLabel} ${card.identifier}${card.class ? ` · ${card.class}` : ''}`}
+            />
 
             <nav
                 aria-label="Pengaturan akun"
