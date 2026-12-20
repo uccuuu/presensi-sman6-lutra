@@ -6,7 +6,7 @@
 
         {{-- Aplikasi hanya bertema terang (DESIGN.md). --}}
         <meta name="color-scheme" content="light">
-        <meta name="theme-color" content="#1558D4">
+        <meta name="theme-color" content="#F4F7FD">
         <style>html { background-color: #F4F7FD; }</style>
 
         <link rel="icon" href="/favicon.ico" sizes="any">

@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
@@ -89,6 +90,20 @@ function useNav() {
     };
 }
 
+function useScrolled() {
+    const [scrolled, setScrolled] = useState(false);
+
+    useEffect(() => {
+        const update = () => setScrolled(window.scrollY > 4);
+        update();
+        window.addEventListener('scroll', update, { passive: true });
+
+        return () => window.removeEventListener('scroll', update);
+    }, []);
+
+    return scrolled;
+}
+
 function useIsActive() {
     const { url } = usePage();
 
@@ -110,6 +125,7 @@ export default function UserLayout({
     children,
 }: Props) {
     const { url } = usePage();
+    const scrolled = useScrolled();
 
     return (
         <div className="min-h-svh bg-background text-foreground min-[600px]:flex">
@@ -117,10 +133,19 @@ export default function UserLayout({
             <SideNav />
 
             <div className="min-w-0 flex-1">
-                <header className="sticky top-0 z-20 border-b border-border bg-card">
+                {/* Saat diam header menyatu dengan latar halaman (judul dan kartu pertama satu kelompok);
+                    setelah digulir menjadi putih bergaris agar konten tidak tembus di belakangnya. */}
+                <header
+                    className={cn(
+                        'sticky top-0 z-20 border-b transition-colors duration-150',
+                        scrolled
+                            ? 'border-border bg-card'
+                            : 'border-transparent bg-background',
+                    )}
+                >
                     <div
                         className={cn(
-                            'mx-auto flex h-14 w-full items-center justify-between gap-3 px-4 min-[600px]:h-16 min-[600px]:px-6',
+                            'mx-auto flex h-14 w-full items-center justify-between gap-3 px-4 min-[600px]:h-16 min-[600px]:px-6 min-[840px]:px-8',
                             width === 'wide'
                                 ? 'max-w-5xl 2xl:max-w-6xl'
                                 : 'max-w-2xl',
@@ -156,7 +181,8 @@ export default function UserLayout({
                 <main
                     className={cn(
                         // DESIGN.md 6.2 dan 6.5: margin 16/24/32 px (kiri = kanan), ruang bawah 96 px + area aman di atas navigasi bawah.
-                        'mx-auto flex w-full flex-col gap-4 px-4 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] min-[600px]:px-6 min-[600px]:pt-4 min-[600px]:pb-10 min-[840px]:px-8',
+                        // Atas 4/8 px: header menyatu dengan latar, jadi teks judul ke kartu pertama sekitar 22-28 px.
+                        'mx-auto flex w-full flex-col gap-4 px-4 pt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] min-[600px]:px-6 min-[600px]:pt-2 min-[600px]:pb-10 min-[840px]:px-8',
                         width === 'wide'
                             ? 'max-w-5xl 2xl:max-w-6xl'
                             : 'max-w-2xl',

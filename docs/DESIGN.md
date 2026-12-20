@@ -170,15 +170,15 @@ Satu set: Material Symbols Rounded, weight 500, fill 0, grade 0. Ukuran 24 px (2
 | Label ke input                  | 8 px    | 8 px                   |
 | Ikon ke teks                    | 8 px    | 8 px                   |
 | Isi kartu bertumpuk             | 12 px   | 12 px                  |
-| Judul halaman ke konten         | 12 px   | 16 px                  |
+| Judul halaman ke konten         | 4 px*   | 8 px*                  |
 | Baris daftar (tinggi minimum)   | 56 px   | 56 px                  |
 | Baris tabel panel (tinggi)      | 52 px   | 52 px                  |
 
-Jarak judul halaman ke konten dirapatkan dari 16/24 px menjadi 12/16 px atas permintaan pemilik (21 Des 2026).
+\* Diukur dari tepi bawah header. Header menyatu dengan latar halaman saat diam (putih bergaris setelah digulir) dan `theme-color` = #F4F7FD, sehingga jarak teks judul ke kartu pertama sekitar 22 px (compact) dan 28 px (medium ke atas). Diubah atas permintaan pemilik (21 Des 2026).
 
 ### 6.5 Bilah dan area aman
 
-- Bilah atas: tinggi 56 px (compact) dan 64 px (medium ke atas), latar putih atau transparan di atas latar halaman.
+- Bilah atas: tinggi 56 px (compact) dan 64 px (medium ke atas). Saat diam berlatar sama dengan halaman tanpa garis; setelah digulir putih dengan garis bawah. `theme-color` #F4F7FD agar bilah status menyatu.
 - Navigasi bawah: tinggi 64 px ditambah `env(safe-area-inset-bottom)`. Konten di atasnya diberi ruang bawah 96 px agar tidak tertutup.
 - Tombol Absen tengah: lingkaran 56 px, naik 16 px dari bilah, bingkai putih 4 px.
 - Seluruh tepi menghormati `env(safe-area-inset-*)` untuk ponsel berponi.
