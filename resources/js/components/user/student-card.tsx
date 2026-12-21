@@ -54,7 +54,11 @@ function FitLine({
             if (box.current && text.current) {
                 // Lebar alami = lebar sekarang dibagi skala sekarang.
                 const natural = text.current.scrollWidth / current;
-                current = Math.min(1, box.current.clientWidth / natural);
+                // Cadangan 2% untuk pembulatan piksel dan garis tebal huruf (text-stroke).
+                current = Math.min(
+                    1,
+                    (box.current.clientWidth * 0.98) / natural,
+                );
                 setScale(current);
             }
         };
@@ -183,12 +187,12 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                     ))}
                 </dl>
 
-                <div className="mt-auto ml-[30.2cqw] pt-[0.6cqw] text-[2.45cqw] leading-[1.12] font-bold tracking-[-0.01em]">
+                <div className="mt-auto ml-[30.2cqw] pt-[1.2cqw] text-[2.45cqw] leading-[1.12] font-bold tracking-[-0.01em]">
                     <p className="whitespace-nowrap">
                         {school.place}, {school.date ?? '.................'}
                     </p>
                     <p>Kepala Sekolah</p>
-                    <p className="mt-[2.8cqw] truncate underline underline-offset-[0.35cqw]">
+                    <p className="mt-[2.2cqw] truncate underline underline-offset-[0.35cqw]">
                         {school.principal ??
                             '......................................'}
                     </p>
