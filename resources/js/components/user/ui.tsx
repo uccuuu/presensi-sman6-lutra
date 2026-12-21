@@ -103,7 +103,8 @@ export function EmptyState({
     children?: ReactNode;
 }) {
     return (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-4 py-6 text-center shadow-card">
+        // col-span-full: di dalam grid dua kolom tetap selebar penuh, jadi karakter di tengah.
+        <div className="col-span-full flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-4 py-6 text-center shadow-card">
             <Character className="h-28 w-auto" />
             <p className="text-headline-sm">{title}</p>
             {description && (
