@@ -97,14 +97,15 @@ export function ProfilePhoto({
                         )}
                     </span>
                 </button>
-                {/* Tiga baris setinggi foto (72 px): nama sejajar tepi atas foto, tautan sejajar tepi bawahnya. */}
+                {/* Setinggi foto (72 px): nama dan NISN rapat di atas, sejajar tepi atas foto;
+                    tautan foto terpisah di bawah, sejajar tepi bawah foto. */}
                 <div className="flex h-18 min-w-0 flex-1 flex-col justify-between">
-                    <h2 className="truncate text-headline-sm leading-[1.2]">
-                        {name}
-                    </h2>
-                    <p className="truncate text-sm leading-[1.2] font-medium text-muted-foreground">
-                        {detail}
-                    </p>
+                    <div className="min-w-0">
+                        <h2 className="truncate text-headline-sm">{name}</h2>
+                        <p className="truncate text-sm font-medium text-muted-foreground">
+                            {detail}
+                        </p>
+                    </div>
                     <div className="flex gap-4">
                         <button
                             type="button"
