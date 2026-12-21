@@ -215,7 +215,7 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                 )}
             </div>
 
-            <div className="absolute top-[23.4cqw] right-[1.6cqw] bottom-[0.5cqw] left-[28.8cqw]">
+            <div className="absolute top-[23.4cqw] right-[1.6cqw] bottom-[0.9cqw] left-[28.8cqw]">
                 <dl className="grid grid-cols-[14.2cqw_auto_minmax(0,1fr)] content-start gap-x-[0.7cqw] gap-y-[0.45cqw] text-[2.55cqw] leading-[1.2] font-bold tracking-[-0.015em]">
                     {rows.map(([label, value]) => (
                         <div key={label} className="contents">
@@ -235,7 +235,7 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                 </dl>
 
                 {/* Dipaku ke tepi bawah kartu; ruang tanda tangan dan stempel 3,2cqw. Biodata paling tinggi
-                    (alamat dua baris, baris lain satu baris) berakhir sekitar 0,9cqw di atasnya. */}
+                    (alamat dua baris, baris lain satu baris) berakhir sekitar 0,5cqw di atasnya; NIP 0,9cqw dari tepi bawah. */}
                 <div className="absolute right-0 bottom-0 left-[28.6cqw] text-[2.6cqw] leading-[1.1] font-bold tracking-[-0.01em]">
                     <p className="whitespace-nowrap">
                         {school.place}, {school.date ?? '.................'}
