@@ -146,9 +146,11 @@ export default function UserLayout({
                     <div
                         className={cn(
                             'mx-auto flex w-full items-center justify-between gap-3 px-4 min-[600px]:px-6 min-[840px]:px-8',
-                            // Sapaan Beranda (avatar + dua baris setinggi 40 px) di bilah 68 px: 14 px dari tepi atas
-                            // di semua perangkat; halaman lain tetap 56/64 px.
-                            header ? 'h-[4.25rem]' : 'h-14 min-[600px]:h-16',
+                            // Sapaan Beranda (avatar + dua baris setinggi 40 px): jarak ke tepi atas 14 px di HP,
+                            // 18 px di tablet, 20 px di laptop; jarak bawah tetap 12 px. Halaman lain tetap 56/64 px.
+                            header
+                                ? 'h-[66px] pt-[2px] min-[600px]:h-[70px] min-[600px]:pt-[6px] min-[840px]:h-[72px] min-[840px]:pt-[8px]'
+                                : 'h-14 min-[600px]:h-16',
                             width === 'wide'
                                 ? 'max-w-5xl 2xl:max-w-6xl'
                                 : 'max-w-2xl',
