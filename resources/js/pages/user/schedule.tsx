@@ -36,28 +36,32 @@ export default function Schedule({
 
     return (
         <UserLayout title={forTeacher ? 'Jadwal mengajar' : 'Jadwal'}>
-            <div
-                role="tablist"
-                aria-label="Hari"
-                // Tengah bila muat (tablet/laptop); di HP tetap bisa digeser, tanpa batang gulir.
-                className="-mx-4 flex [scrollbar-width:none] justify-center-safe gap-1 overflow-x-auto px-4 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
-            >
-                {DAYS.map((name, i) => (
-                    <button
-                        key={name}
-                        role="tab"
-                        aria-selected={day === i + 1}
-                        onClick={() => setDay(i + 1)}
-                        className={cn(
-                            'min-h-12 shrink-0 cursor-pointer rounded-md px-4 text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                            day === i + 1
-                                ? 'bg-primary text-primary-foreground'
-                                : 'bg-card text-muted-foreground hover:text-foreground',
-                        )}
-                    >
-                        {name}
-                    </button>
-                ))}
+            {/* HP: geser ke samping; batang gulir disembunyikan, dan sisa yang mungkin
+                tampil (WebKit lama) terdorong ke bawah lalu terpotong pembungkus.
+                Tablet/laptop: tombol hari mengisi lebar penuh, sejajar kartu di bawahnya. */}
+            <div className="-mx-4 overflow-hidden min-[600px]:mx-0">
+                <div
+                    role="tablist"
+                    aria-label="Hari"
+                    className="-mb-5 flex [scrollbar-width:none] gap-1 overflow-x-auto px-4 pb-5 min-[600px]:px-0 [&::-webkit-scrollbar]:hidden"
+                >
+                    {DAYS.map((name, i) => (
+                        <button
+                            key={name}
+                            role="tab"
+                            aria-selected={day === i + 1}
+                            onClick={() => setDay(i + 1)}
+                            className={cn(
+                                'min-h-12 shrink-0 cursor-pointer rounded-md px-4 text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset min-[600px]:flex-1',
+                                day === i + 1
+                                    ? 'bg-primary text-primary-foreground'
+                                    : 'bg-card text-muted-foreground hover:text-foreground',
+                            )}
+                        >
+                            {name}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             <div
