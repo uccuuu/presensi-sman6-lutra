@@ -76,12 +76,13 @@ export default function Home({
                         src={avatar}
                         className="size-10 text-headline-sm"
                     />
-                    <div className="min-w-0">
-                        <h1 className="truncate text-headline-sm">
+                    {/* Dua baris setinggi avatar (40 px): tepi atas dan bawah teks sejajar dengan bulatan profil. */}
+                    <div className="flex h-10 min-w-0 flex-col justify-between">
+                        <h1 className="truncate text-headline-sm leading-[1.2]">
                             {isStudent ? 'Halo' : greeting(today.now)},{' '}
                             {card.name.split(' ')[0]}
                         </h1>
-                        <p className="truncate text-sm font-medium text-muted-foreground">
+                        <p className="truncate text-sm leading-[1.2] font-medium text-muted-foreground">
                             {card.class ??
                                 (card.kind === 'guru'
                                     ? 'Guru'
