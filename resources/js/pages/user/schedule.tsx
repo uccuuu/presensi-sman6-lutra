@@ -39,7 +39,8 @@ export default function Schedule({
             <div
                 role="tablist"
                 aria-label="Hari"
-                className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:px-0"
+                // Tengah bila muat (tablet/laptop); di HP tetap bisa digeser, tanpa batang gulir.
+                className="-mx-4 flex [scrollbar-width:none] justify-center-safe gap-1 overflow-x-auto px-4 md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden"
             >
                 {DAYS.map((name, i) => (
                     <button
