@@ -25,7 +25,7 @@
         <div id="splash" aria-hidden="true">
             <div class="splash-mark">
                 <span class="splash-ring"></span>
-                <div class="splash-disc"><img src="/images/logo-sekolah.png" width="109" height="114" alt=""></div>
+                <img class="splash-logo" src="/images/logo-sekolah.png" width="109" height="114" alt="">
             </div>
         </div>
         <x-inertia::app />

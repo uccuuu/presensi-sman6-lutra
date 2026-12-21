@@ -5,10 +5,10 @@
 --}}
 <style>
     #splash { display: none; }
-    html.splash, html.splash body { background-color: #1558d4; }
+    html.splash, html.splash body { background-color: #2a73f5; }
     html.splash #splash {
         position: fixed; inset: 0; z-index: 1; display: grid; place-items: center;
-        background-color: #1558d4;
+        background-color: #2a73f5;
     }
     /* Halaman di atas splash, terpotong lingkaran yang berpusat di tengah layar (bukan tengah halaman yang panjang). */
     html.splash #app {
@@ -20,15 +20,14 @@
         transition: clip-path 820ms cubic-bezier(0.7, 0, 0.18, 1);
     }
 
-    .splash-mark { position: relative; display: grid; place-items: center; width: 7.5rem; height: 7.5rem; }
-    .splash-disc {
-        display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
-        background: #fff; box-shadow: 0 12px 32px rgb(6 30 80 / 0.28);
+    .splash-mark { position: relative; display: grid; place-items: center; width: 10rem; height: 10rem; }
+    /* Logo tanpa latar; bayangan tipis memisahkannya dari biru. */
+    .splash-logo {
+        width: 100%; height: auto; filter: drop-shadow(0 8px 18px rgb(6 30 80 / 0.3));
         animation: splash-in 760ms cubic-bezier(0.34, 1.5, 0.5, 1) both;
     }
-    .splash-disc img { width: 64%; height: auto; }
     .splash-ring {
-        position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.55);
+        position: absolute; inset: -12%; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.55);
         animation: splash-ring 1300ms cubic-bezier(0.2, 0.7, 0.2, 1) 260ms both;
     }
     /* Logo ikut membesar dan memudar saat lingkaran halaman terbuka. */
@@ -51,7 +50,7 @@
         var start = performance.now();
         html.classList.add('splash');
         html.style.setProperty('--splash-cy', innerHeight / 2 + 'px');
-        if (meta) meta.content = '#1558D4';
+        if (meta) meta.content = '#2A73F5';
 
         var MIN = 1150; // logo selesai masuk dan cincinnya sempat terlihat
         var done = false;
