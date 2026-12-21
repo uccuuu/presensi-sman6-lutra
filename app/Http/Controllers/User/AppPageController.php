@@ -234,6 +234,19 @@ class AppPageController extends Controller
     }
 
     /**
+     * Alamat di kop kartu: alamat sekolah sampai nama kecamatan (seperti kartu cetak),
+     * tanpa kabupaten dan provinsi. Kop laporan tetap memakai alamat lengkap.
+     */
+    private function cardAddress(): string
+    {
+        $address = (string) config('school.address');
+        $district = (string) config('school.district');
+        $at = $district === '' ? false : mb_stripos($address, $district);
+
+        return $at === false ? $address : mb_substr($address, 0, $at + mb_strlen($district));
+    }
+
+    /**
      * Isi kartu pelajar fisik: depan (data siswa, kepala sekolah) dan belakang (visi misi).
      *
      * @return array<string, mixed>
@@ -254,7 +267,7 @@ class AppPageController extends Controller
             'school' => [
                 'agency' => config('school.agency'),
                 'title' => config('school.card_title'),
-                'address' => config('school.address'),
+                'address' => $this->cardAddress(),
                 'place' => config('school.district'),
                 'date' => config('school.card_date') ?: null,
                 'principal' => config('school.principal') ?: null,

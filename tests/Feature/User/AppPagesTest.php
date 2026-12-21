@@ -98,7 +98,7 @@ class AppPagesTest extends TestCase
     public function test_student_home_shows_the_printed_card_and_teachers_do_not()
     {
         $this->user->student?->update(['nis' => '5170', 'birth_place' => 'Amassangan 1', 'birth_date' => '2008-05-23', 'religion' => 'Islam']);
-        config(['school.principal' => '', 'school.missions' => ['Misi satu']]);
+        config(['school.principal' => '', 'school.missions' => ['Misi satu'], 'school.district' => 'Malangke Barat', 'school.address' => 'Jl. Poros Beton Km 2 Amassangan, Kecamatan Malangke Barat, Kabupaten Luwu Utara']);
 
         $this->actingAs($this->user)->get(route('beranda'))->assertInertia(fn (Assert $page) => $page
             ->where('studentCard.nis', '5170')
@@ -106,7 +106,7 @@ class AppPagesTest extends TestCase
             ->where('studentCard.address', null)
             ->where('studentCard.school.principal', null)
             ->where('studentCard.school.missions', ['Misi satu'])
-            ->where('studentCard.school.address', config('school.address')));
+            ->where('studentCard.school.address', 'Jl. Poros Beton Km 2 Amassangan, Kecamatan Malangke Barat'));
 
         $teacher = User::factory()->create()->assignRole(Role::Guru->value);
         $teacher->teacher()->create(['nip' => '2']);

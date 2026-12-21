@@ -85,6 +85,48 @@ function FitLine({
     );
 }
 
+// Isian biodata satu baris: huruf mengecil bila isinya panjang (nama, tempat lahir),
+// agar tinggi biodata tetap dan tidak menabrak blok tanda tangan di bawahnya.
+function FitCell({ children }: { children: string }) {
+    const box = useRef<HTMLSpanElement>(null);
+    const text = useRef<HTMLSpanElement>(null);
+    const [scale, setScale] = useState(1);
+
+    useLayoutEffect(() => {
+        let current = 1;
+        const fit = () => {
+            if (box.current && text.current) {
+                const natural = text.current.scrollWidth / current;
+                current = Math.min(
+                    1,
+                    (box.current.clientWidth * 0.98) / natural,
+                );
+                setScale(current);
+            }
+        };
+        fit();
+        const observer = new ResizeObserver(fit);
+
+        if (box.current) {
+            observer.observe(box.current);
+        }
+
+        return () => observer.disconnect();
+    }, [children]);
+
+    return (
+        <span ref={box} className="block overflow-hidden whitespace-nowrap">
+            <span
+                ref={text}
+                className="inline-block"
+                style={{ fontSize: `${scale}em` }}
+            >
+                {children}
+            </span>
+        </span>
+    );
+}
+
 function Front({ card, hidden }: { card: Card; hidden: boolean }) {
     const { school } = card;
     const rows: [string, string | null][] = [
@@ -119,30 +161,29 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
             />
 
             <SchoolLogo className="absolute top-[1.6cqw] left-[3cqw] h-[13.4cqw] w-auto" />
-            {/* Proporsi diukur dari kartu cetak: instansi selebar 71% kartu, judul selebar 63% dengan huruf
-                tinggi dan rapat, alamat satu baris hampir selebar kartu. Huruf ditebalkan dengan
-                garis tipis sewarna karena Arimo paling tebal 700. */}
+            {/* Proporsi mengikuti kartu cetak. Prioritas pemilik: tebal dulu, lalu jarak antarhuruf;
+                huruf tidak dirapatkan berlebihan. Ditebalkan dengan garis sewarna karena Arimo paling tebal 700. */}
             <div className="absolute top-[3cqw] right-[6cqw] left-[17cqw] text-center leading-[1.05] font-bold">
                 <p
-                    className="flex justify-center text-[4.1cqw] text-[#5DAE3B] [-webkit-text-stroke:0.11cqw_#5DAE3B]"
+                    className="flex justify-center text-[3.6cqw] tracking-[0.04em] text-[#5DAE3B] [-webkit-text-stroke:0.13cqw_#5DAE3B]"
                     style={{ textShadow: outline('#F7E65C') }}
                 >
-                    <span className="shrink-0 scale-x-[0.78] whitespace-nowrap">
+                    <span className="shrink-0 scale-x-[0.88] whitespace-nowrap">
                         {school.agency}
                     </span>
                 </p>
                 <p
-                    className="mt-[0.3cqw] flex justify-center text-[8.4cqw] leading-none text-[#F25473] [-webkit-text-stroke:0.24cqw_#F25473]"
+                    className="mt-[0.7cqw] flex justify-center text-[7.1cqw] leading-none tracking-[0.03em] text-[#F25473] [-webkit-text-stroke:0.26cqw_#F25473]"
                     style={{ textShadow: outline('#fff') }}
                 >
-                    <span className="shrink-0 scale-x-[0.58] whitespace-nowrap">
+                    <span className="shrink-0 scale-x-[0.72] whitespace-nowrap">
                         {school.title}
                     </span>
                 </p>
             </div>
             <FitLine
                 size={3.25}
-                className="absolute top-[15.9cqw] right-[1.6cqw] left-[3.4cqw] leading-none font-bold tracking-[-0.015em] [-webkit-text-stroke:0.07cqw_#151515]"
+                className="absolute top-[15.9cqw] right-[1.6cqw] left-[3.4cqw] leading-none font-bold tracking-[0.01em] [-webkit-text-stroke:0.08cqw_#151515]"
             >
                 {`Alamat ${school.address}`}
             </FitLine>
@@ -174,25 +215,33 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                 )}
             </div>
 
-            <div className="absolute top-[23.4cqw] right-[1.6cqw] bottom-[0.9cqw] left-[28.8cqw] flex flex-col">
-                <dl className="grid grid-cols-[14.2cqw_auto_1fr] content-start gap-x-[0.7cqw] gap-y-[0.6cqw] text-[2.55cqw] leading-[1.2] font-bold tracking-[-0.015em]">
+            <div className="absolute top-[23.4cqw] right-[1.6cqw] bottom-[0.5cqw] left-[28.8cqw]">
+                <dl className="grid grid-cols-[14.2cqw_auto_minmax(0,1fr)] content-start gap-x-[0.7cqw] gap-y-[0.45cqw] text-[2.55cqw] leading-[1.2] font-bold tracking-[-0.015em]">
                     {rows.map(([label, value]) => (
                         <div key={label} className="contents">
                             <dt>{label}</dt>
                             <dd aria-hidden="true">:</dd>
-                            <dd className="line-clamp-2 break-words">
-                                {value ?? '-'}
+                            <dd className="min-w-0">
+                                {label === 'Alamat' ? (
+                                    <span className="line-clamp-2 break-words">
+                                        {value ?? '-'}
+                                    </span>
+                                ) : (
+                                    <FitCell>{value ?? '-'}</FitCell>
+                                )}
                             </dd>
                         </div>
                     ))}
                 </dl>
 
-                <div className="mt-auto ml-[30.2cqw] pt-[1.2cqw] text-[2.45cqw] leading-[1.12] font-bold tracking-[-0.01em]">
+                {/* Dipaku ke tepi bawah kartu; ruang tanda tangan dan stempel 3,2cqw. Biodata paling tinggi
+                    (alamat dua baris, baris lain satu baris) berakhir sekitar 0,9cqw di atasnya. */}
+                <div className="absolute right-0 bottom-0 left-[28.6cqw] text-[2.6cqw] leading-[1.1] font-bold tracking-[-0.01em]">
                     <p className="whitespace-nowrap">
                         {school.place}, {school.date ?? '.................'}
                     </p>
                     <p>Kepala Sekolah</p>
-                    <p className="mt-[2.2cqw] truncate underline underline-offset-[0.35cqw]">
+                    <p className="mt-[3.2cqw] truncate underline underline-offset-[0.35cqw]">
                         {school.principal ??
                             '......................................'}
                     </p>
