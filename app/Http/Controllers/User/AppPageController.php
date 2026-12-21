@@ -254,7 +254,7 @@ class AppPageController extends Controller
             'school' => [
                 'agency' => config('school.agency'),
                 'title' => config('school.card_title'),
-                'address' => config('school.card_address'),
+                'address' => config('school.address'),
                 'place' => config('school.district'),
                 'date' => config('school.card_date') ?: null,
                 'principal' => config('school.principal') ?: null,

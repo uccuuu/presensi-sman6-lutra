@@ -34,27 +34,28 @@ function Sheen() {
     );
 }
 
-// Satu baris teks yang dirapatkan (scaleX) bila terlalu panjang, seperti cetakan kartu, bukan dipotong "...".
+// Satu baris teks yang ukurannya mengecil merata bila tidak muat di lebar perangkat, bukan dipotong "...".
 function FitLine({
     children,
     className,
+    size,
 }: {
     children: string;
     className: string;
+    size: number;
 }) {
     const box = useRef<HTMLParagraphElement>(null);
     const text = useRef<HTMLSpanElement>(null);
     const [scale, setScale] = useState(1);
 
     useLayoutEffect(() => {
+        let current = 1;
         const fit = () => {
             if (box.current && text.current) {
-                setScale(
-                    Math.min(
-                        1,
-                        box.current.clientWidth / text.current.scrollWidth,
-                    ),
-                );
+                // Lebar alami = lebar sekarang dibagi skala sekarang.
+                const natural = text.current.scrollWidth / current;
+                current = Math.min(1, box.current.clientWidth / natural);
+                setScale(current);
             }
         };
         fit();
@@ -70,13 +71,10 @@ function FitLine({
     return (
         <p
             ref={box}
-            className={`overflow-hidden whitespace-nowrap ${className}`}
+            className={`flex items-end overflow-hidden whitespace-nowrap ${className}`}
+            style={{ height: `${size}cqw` }}
         >
-            <span
-                ref={text}
-                className="inline-block origin-left"
-                style={{ transform: `scaleX(${scale})` }}
-            >
+            <span ref={text} style={{ fontSize: `${size * scale}cqw` }}>
                 {children}
             </span>
         </p>
@@ -117,24 +115,33 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
             />
 
             <SchoolLogo className="absolute top-[1.6cqw] left-[3cqw] h-[13.4cqw] w-auto" />
-            <div className="absolute top-[2.6cqw] right-[6cqw] left-[17cqw] text-center leading-[1.05] font-bold">
+            {/* Proporsi diukur dari kartu cetak: instansi selebar 71% kartu, judul selebar 63% dengan huruf
+                tinggi dan rapat, alamat satu baris hampir selebar kartu. Huruf ditebalkan dengan
+                garis tipis sewarna karena Arimo paling tebal 700. */}
+            <div className="absolute top-[3cqw] right-[6cqw] left-[17cqw] text-center leading-[1.05] font-bold">
                 <p
-                    className="text-[3cqw] tracking-[0.01em] text-[#5DAE3B]"
+                    className="flex justify-center text-[4.1cqw] text-[#5DAE3B] [-webkit-text-stroke:0.11cqw_#5DAE3B]"
                     style={{ textShadow: outline('#F7E65C') }}
                 >
-                    {school.agency}
+                    <span className="shrink-0 scale-x-[0.78] whitespace-nowrap">
+                        {school.agency}
+                    </span>
                 </p>
-                {/* Huruf kop kartu cetak tebal dan rapat; Arial dirapatkan agar lebarnya sama. */}
                 <p
-                    className="mt-[0.6cqw] flex justify-center text-[6.3cqw] font-black tracking-[0.005em] text-[#F25473]"
+                    className="mt-[0.3cqw] flex justify-center text-[8.4cqw] leading-none text-[#F25473] [-webkit-text-stroke:0.24cqw_#F25473]"
                     style={{ textShadow: outline('#fff') }}
                 >
-                    <span className="shrink-0 scale-x-[0.84] whitespace-nowrap">
+                    <span className="shrink-0 scale-x-[0.58] whitespace-nowrap">
                         {school.title}
                     </span>
                 </p>
             </div>
-            <FitLine className="absolute top-[16cqw] right-[1.6cqw] left-[3.4cqw] text-[2.9cqw] leading-none font-bold tracking-[-0.015em]">{`Alamat ${school.address}`}</FitLine>
+            <FitLine
+                size={3.25}
+                className="absolute top-[15.9cqw] right-[1.6cqw] left-[3.4cqw] leading-none font-bold tracking-[-0.015em] [-webkit-text-stroke:0.07cqw_#151515]"
+            >
+                {`Alamat ${school.address}`}
+            </FitLine>
             <div
                 aria-hidden="true"
                 className="absolute inset-x-0 top-[20.2cqw] h-[1.05cqw] border-y-[0.32cqw] border-[#2E2E2E]"
@@ -164,7 +171,7 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
             </div>
 
             <div className="absolute top-[23.4cqw] right-[1.6cqw] bottom-[0.9cqw] left-[28.8cqw] flex flex-col">
-                <dl className="grid grid-cols-[14.2cqw_auto_1fr] content-start gap-x-[0.7cqw] gap-y-[0.75cqw] text-[2.55cqw] leading-[1.2] font-bold tracking-[-0.015em]">
+                <dl className="grid grid-cols-[14.2cqw_auto_1fr] content-start gap-x-[0.7cqw] gap-y-[0.6cqw] text-[2.55cqw] leading-[1.2] font-bold tracking-[-0.015em]">
                     {rows.map(([label, value]) => (
                         <div key={label} className="contents">
                             <dt>{label}</dt>
@@ -176,12 +183,12 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                     ))}
                 </dl>
 
-                <div className="mt-auto ml-[36.2cqw] pt-[0.6cqw] text-[2.2cqw] leading-[1.15] font-bold tracking-[-0.01em]">
+                <div className="mt-auto ml-[30.2cqw] pt-[0.6cqw] text-[2.45cqw] leading-[1.12] font-bold tracking-[-0.01em]">
                     <p className="whitespace-nowrap">
                         {school.place}, {school.date ?? '.................'}
                     </p>
                     <p>Kepala Sekolah</p>
-                    <p className="mt-[3.4cqw] truncate underline underline-offset-[0.35cqw]">
+                    <p className="mt-[2.8cqw] truncate underline underline-offset-[0.35cqw]">
                         {school.principal ??
                             '......................................'}
                     </p>

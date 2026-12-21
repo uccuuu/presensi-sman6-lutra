@@ -106,7 +106,7 @@ class AppPagesTest extends TestCase
             ->where('studentCard.address', null)
             ->where('studentCard.school.principal', null)
             ->where('studentCard.school.missions', ['Misi satu'])
-            ->where('studentCard.school.address', config('school.card_address')));
+            ->where('studentCard.school.address', config('school.address')));
 
         $teacher = User::factory()->create()->assignRole(Role::Guru->value);
         $teacher->teacher()->create(['nip' => '2']);

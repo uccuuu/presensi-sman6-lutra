@@ -138,11 +138,6 @@ export default function Home({
                                 label="Pengajuan"
                             />
                             <MenuLink
-                                href={announcements.url()}
-                                icon="campaign"
-                                label="Pengumuman"
-                            />
-                            <MenuLink
                                 href={guide.url()}
                                 icon="help"
                                 label="Panduan"
