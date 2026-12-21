@@ -97,17 +97,20 @@ export function ProfilePhoto({
                         )}
                     </span>
                 </button>
-                <div className="min-w-0 flex-1">
-                    <h2 className="truncate text-headline-sm">{name}</h2>
-                    <p className="truncate text-sm font-medium text-muted-foreground">
+                {/* Tiga baris setinggi foto (72 px): nama sejajar tepi atas foto, tautan sejajar tepi bawahnya. */}
+                <div className="flex h-18 min-w-0 flex-1 flex-col justify-between">
+                    <h2 className="truncate text-headline-sm leading-[1.2]">
+                        {name}
+                    </h2>
+                    <p className="truncate text-sm leading-[1.2] font-medium text-muted-foreground">
                         {detail}
                     </p>
-                    <div className="-ml-2 flex flex-wrap">
+                    <div className="flex gap-4">
                         <button
                             type="button"
                             onClick={() => input.current?.click()}
                             disabled={busy}
-                            className="min-h-11 cursor-pointer rounded-md px-2 text-label-md text-primary hover:bg-accent disabled:cursor-wait disabled:opacity-60"
+                            className="relative cursor-pointer rounded-sm text-label-md leading-[1.2] text-primary after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-wait disabled:opacity-60"
                         >
                             {avatar ? 'Ganti foto' : 'Pasang foto'}
                         </button>
@@ -120,7 +123,7 @@ export function ProfilePhoto({
                                     })
                                 }
                                 disabled={busy}
-                                className="min-h-11 cursor-pointer rounded-md px-2 text-label-md text-on-status-pelanggaran hover:bg-status-pelanggaran/40 disabled:cursor-wait disabled:opacity-60"
+                                className="relative cursor-pointer rounded-sm text-label-md leading-[1.2] text-on-status-pelanggaran after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-[''] hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-wait disabled:opacity-60"
                             >
                                 Hapus foto
                             </button>
