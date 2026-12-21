@@ -146,10 +146,10 @@ export default function UserLayout({
                     <div
                         className={cn(
                             'mx-auto flex w-full items-center justify-between gap-3 px-4 min-[600px]:px-6 min-[840px]:px-8',
-                            // Sapaan Beranda (avatar + dua baris) diberi bilah 72 px, lebih lega di atas,
-                            // agar tidak mepet ke tepi atas layar; halaman lain tetap 56/64 px.
+                            // Sapaan Beranda (avatar + dua baris) diberi bilah 68 px: avatar 16 px dari tepi atas
+                            // agar tidak mepet ke tepi layar; halaman lain tetap 56/64 px.
                             header
-                                ? 'h-[4.5rem] pt-2'
+                                ? 'h-[4.25rem] pt-1'
                                 : 'h-14 min-[600px]:h-16',
                             width === 'wide'
                                 ? 'max-w-5xl 2xl:max-w-6xl'
