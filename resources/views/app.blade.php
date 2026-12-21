@@ -9,6 +9,8 @@
         <meta name="theme-color" content="#EBF0F8">
         <style>html { background-color: #EBF0F8; }</style>
 
+        @include('partials.splash-head')
+
         <link rel="icon" href="/favicon.ico" sizes="any">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
@@ -20,6 +22,12 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
+        <div id="splash" aria-hidden="true">
+            <div class="splash-mark">
+                <span class="splash-ring"></span>
+                <div class="splash-disc"><img src="/images/logo-sekolah.png" width="109" height="114" alt=""></div>
+            </div>
+        </div>
         <x-inertia::app />
     </body>
 </html>
