@@ -242,15 +242,16 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                     ))}
                 </dl>
 
-                {/* Dipaku ke tepi bawah kartu; ruang tanda tangan dan stempel 4,2cqw. Biodata paling tinggi
-                    (alamat dua baris, baris lain satu baris) berakhir sekitar 0,2cqw di atasnya; NIP 0,9cqw dari tepi bawah. */}
-                <div className="absolute right-0 bottom-0 left-[28.6cqw] text-[2.6cqw] leading-[1.1] font-bold tracking-[-0.01em]">
-                    {/* Tempat-tanggal dan jabatan 2,3cqw; nama dan NIP tetap 2,6cqw. Ruang tanda tangan/stempel 4,2cqw. */}
+                {/* Dipaku ke tepi bawah dan kanan kartu, selebar baris terpanjang: di kanan seperti kartu cetak,
+                    dan hanya bergeser ke kiri bila tanggalnya panjang (mis. September). Biodata paling tinggi
+                    (alamat dua baris) berakhir tepat di atasnya; NIP 0,9cqw dari tepi bawah. */}
+                <div className="absolute right-0 bottom-0 w-max max-w-full text-[2.6cqw] leading-[1.1] font-bold tracking-[-0.01em]">
+                    {/* Tempat-tanggal dan jabatan 2,3cqw; nama dan NIP tetap 2,6cqw. Ruang tanda tangan/stempel 4,4cqw. */}
                     <p className="text-[2.3cqw] whitespace-nowrap">
                         {school.place}, {school.date ?? '.................'}
                     </p>
                     <p className="text-[2.3cqw]">Kepala Sekolah</p>
-                    <p className="mt-[4.2cqw] truncate underline underline-offset-[0.35cqw]">
+                    <p className="mt-[4.4cqw] truncate underline underline-offset-[0.35cqw]">
                         {school.principal ??
                             '......................................'}
                     </p>
