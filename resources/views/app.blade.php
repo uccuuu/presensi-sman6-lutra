@@ -25,6 +25,13 @@
         <div id="splash" aria-hidden="true">
             <div class="splash-mark">
                 <img class="splash-logo" src="/images/logo-sekolah.png?v=2" width="512" height="536" alt="">
+                <script>
+                    (function (img) {
+                        if (!window.__splashGo) return;
+                        var ready = img.decode ? img.decode() : Promise.resolve();
+                        ready.catch(function () {}).then(function () { requestAnimationFrame(window.__splashGo); });
+                    })(document.currentScript.previousElementSibling);
+                </script>
             </div>
         </div>
         <x-inertia::app />

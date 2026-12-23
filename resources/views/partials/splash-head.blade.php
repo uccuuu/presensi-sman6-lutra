@@ -24,23 +24,77 @@
     .splash-mark { position: relative; display: grid; place-items: center; width: 10rem; height: 10rem; }
     /* Logo tanpa latar; bayangan tipis memisahkannya dari biru. */
     .splash-logo {
-        width: 100%; height: auto; filter: drop-shadow(0 8px 18px rgb(6 30 80 / 0.3));
+        /* Tanpa filter bayangan: filter dilukis ulang tiap frame dan membuat HP tersendat. */
+        width: 100%; height: auto; will-change: transform, opacity; backface-visibility: hidden;
         /* Satu gerakan: dari sangat kecil membesar melewati ukuran asli, memantul,
            lalu berhenti tepat di ukuran asli sebelum lingkaran terbuka. */
-        animation: splash-in 1200ms linear both;
+        animation: splash-in 1300ms linear both, splash-fade 220ms ease-out both;
+        animation-play-state: paused;
     }
+    /* Mulai bergerak hanya setelah gambar logo siap, agar tidak meloncat di tengah animasi. */
+    html.splash-go .splash-logo { animation-play-state: running; }
+    .splash-mark { will-change: transform, opacity; }
     /* Logo ikut membesar dan memudar saat lingkaran halaman terbuka. */
-    html.splash-reveal .splash-mark { animation: splash-out 520ms cubic-bezier(0.4, 0, 0.6, 1) both; }
+    html.splash-reveal .splash-mark { animation: splash-out 520ms cubic-bezier(0.33, 0, 0.67, 1) both; }
 
+    /* Pegas teredam (dihitung, bukan potongan kurva): kecepatan menyambung mulus
+       dari tumbuh, memantul, sampai berhenti di ukuran asli. z=0.48, w=6.9 rad/s. */
     @keyframes splash-in {
-        0% { transform: scale(0.05); opacity: 0; animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); }
-        15% { opacity: 1; }
-        42% { transform: scale(1.18); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
-        60% { transform: scale(0.9); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
-        75% { transform: scale(1.06); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
-        88% { transform: scale(0.98); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
-        100% { transform: scale(1); opacity: 1; }
+        0.0% { transform: scale(0.0500); }
+        1.92% { transform: scale(0.0634); }
+        3.85% { transform: scale(0.1003); }
+        5.77% { transform: scale(0.1562); }
+        7.69% { transform: scale(0.2267); }
+        9.62% { transform: scale(0.3075); }
+        11.54% { transform: scale(0.3950); }
+        13.46% { transform: scale(0.4857); }
+        15.38% { transform: scale(0.5766); }
+        17.31% { transform: scale(0.6652); }
+        19.23% { transform: scale(0.7494); }
+        21.15% { transform: scale(0.8277); }
+        23.08% { transform: scale(0.8987); }
+        25.0% { transform: scale(0.9616); }
+        26.92% { transform: scale(1.0160); }
+        28.85% { transform: scale(1.0617); }
+        30.77% { transform: scale(1.0987); }
+        32.69% { transform: scale(1.1273); }
+        34.62% { transform: scale(1.1481); }
+        36.54% { transform: scale(1.1617); }
+        38.46% { transform: scale(1.1688); }
+        40.38% { transform: scale(1.1702); }
+        42.31% { transform: scale(1.1667); }
+        44.23% { transform: scale(1.1592); }
+        46.15% { transform: scale(1.1484); }
+        48.08% { transform: scale(1.1353); }
+        50.0% { transform: scale(1.1205); }
+        51.92% { transform: scale(1.1046); }
+        53.85% { transform: scale(1.0883); }
+        55.77% { transform: scale(1.0720); }
+        57.69% { transform: scale(1.0563); }
+        59.62% { transform: scale(1.0414); }
+        61.54% { transform: scale(1.0277); }
+        63.46% { transform: scale(1.0153); }
+        65.38% { transform: scale(1.0044); }
+        67.31% { transform: scale(0.9950); }
+        69.23% { transform: scale(0.9872); }
+        71.15% { transform: scale(0.9810); }
+        73.08% { transform: scale(0.9769); }
+        75.0% { transform: scale(0.9748); }
+        76.92% { transform: scale(0.9746); }
+        78.85% { transform: scale(0.9760); }
+        80.77% { transform: scale(0.9785); }
+        82.69% { transform: scale(0.9818); }
+        84.62% { transform: scale(0.9854); }
+        86.54% { transform: scale(0.9890); }
+        88.46% { transform: scale(0.9922); }
+        90.38% { transform: scale(0.9949); }
+        92.31% { transform: scale(0.9970); }
+        94.23% { transform: scale(0.9985); }
+        96.15% { transform: scale(0.9994); }
+        98.08% { transform: scale(0.9999); }
+        100.0% { transform: scale(1.0000); }
     }
+    @keyframes splash-fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes splash-out { to { transform: scale(1.18); opacity: 0; } }
 </style>
 <script>
@@ -54,6 +108,14 @@
         var html = document.documentElement;
         var meta = document.querySelector('meta[name="theme-color"]');
         var start = performance.now();
+        var go;
+        var started = new Promise(function (resolve) { go = resolve; });
+        // Dipanggil dari body begitu gambar logo selesai didekode: animasi dan hitungan waktu mulai bersamaan.
+        window.__splashGo = function () {
+            start = performance.now();
+            html.classList.add('splash-go');
+            go();
+        };
         html.classList.add('splash');
         html.style.setProperty('--splash-cy', innerHeight / 2 + 'px');
         if (meta) meta.content = '#2A73F5';
@@ -71,7 +133,7 @@
                 html.classList.add('splash-reveal');
                 if (meta) meta.content = '#EBF0F8';
                 setTimeout(function () {
-                    html.classList.remove('splash', 'splash-reveal');
+                    html.classList.remove('splash', 'splash-reveal', 'splash-go');
                     html.style.removeProperty('--splash-r');
                     html.style.removeProperty('--splash-cy');
                     var el = document.getElementById('splash');
@@ -80,9 +142,13 @@
             });
         }
         function whenReady() {
-            var wait = Math.max(0, MIN - (performance.now() - start));
             var fonts = document.fonts ? document.fonts.ready : Promise.resolve();
-            fonts.then(function () { setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(reveal); }); }, wait); });
+            Promise.all([fonts, started]).then(function () {
+                var wait = Math.max(0, MIN - (performance.now() - start));
+                setTimeout(function () {
+                    requestAnimationFrame(function () { requestAnimationFrame(reveal); });
+                }, wait);
+            });
         }
         // Tunggu React selesai menggambar halaman pertama ke #app.
         document.addEventListener('DOMContentLoaded', function () {
