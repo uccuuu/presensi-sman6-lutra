@@ -26,15 +26,10 @@
         width: 100%; height: auto; filter: drop-shadow(0 8px 18px rgb(6 30 80 / 0.3));
         animation: splash-in 760ms cubic-bezier(0.34, 1.5, 0.5, 1) both;
     }
-    .splash-ring {
-        position: absolute; inset: -12%; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.55);
-        animation: splash-ring 1300ms cubic-bezier(0.2, 0.7, 0.2, 1) 260ms both;
-    }
     /* Logo ikut membesar dan memudar saat lingkaran halaman terbuka. */
     html.splash-reveal .splash-mark { animation: splash-out 520ms cubic-bezier(0.4, 0, 0.6, 1) both; }
 
     @keyframes splash-in { from { transform: scale(0.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    @keyframes splash-ring { from { transform: scale(1); opacity: 1; } to { transform: scale(2.1); opacity: 0; } }
     @keyframes splash-out { to { transform: scale(1.18); opacity: 0; } }
 </style>
 <script>
@@ -52,7 +47,7 @@
         html.style.setProperty('--splash-cy', innerHeight / 2 + 'px');
         if (meta) meta.content = '#2A73F5';
 
-        var MIN = 1150; // logo selesai masuk dan cincinnya sempat terlihat
+        var MIN = 1000; // logo selesai masuk dan sempat terlihat sebentar
         var done = false;
         function reveal() {
             if (done) return;

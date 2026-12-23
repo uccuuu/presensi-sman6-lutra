@@ -24,7 +24,6 @@
     <body class="font-sans antialiased">
         <div id="splash" aria-hidden="true">
             <div class="splash-mark">
-                <span class="splash-ring"></span>
                 <img class="splash-logo" src="/images/logo-sekolah.png" width="109" height="114" alt="">
             </div>
         </div>
