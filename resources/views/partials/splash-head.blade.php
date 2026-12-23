@@ -60,7 +60,9 @@
         html.style.setProperty('--splash-cy', innerHeight / 2 + 'px');
         if (meta) meta.content = '#2A73F5';
 
-        var MIN = 1300; // logo selesai tumbuh (620 ms) dan memantul (620 ms)
+        // Total sekitar 3 detik (lazimnya 2-3 detik): tumbuh dan memantul 1,24 s, logo diam,
+        // lalu reveal 0,82 s mulai di 2,2 s.
+        var MIN = 2200;
         var done = false;
         function reveal() {
             if (done) return;
@@ -93,6 +95,6 @@
             });
             mo.observe(app, { childList: true });
         });
-        setTimeout(reveal, 6000); // cadangan bila JS aplikasi gagal termuat
+        setTimeout(reveal, 3200); // batas: splash tidak pernah lebih dari sekitar 4 detik
     })();
 </script>
