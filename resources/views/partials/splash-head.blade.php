@@ -18,7 +18,7 @@
     }
     html.splash-reveal #app {
         clip-path: circle(var(--splash-r) at 50% var(--splash-cy, 50vh));
-        transition: clip-path 780ms cubic-bezier(0.7, 0, 0.18, 1);
+        transition: clip-path 700ms cubic-bezier(0.7, 0, 0.18, 1);
     }
 
     .splash-mark { position: relative; display: grid; place-items: center; width: 10rem; height: 10rem; }
@@ -28,7 +28,7 @@
         width: 100%; height: auto; will-change: transform, opacity; backface-visibility: hidden;
         /* Satu gerakan: dari sangat kecil membesar melewati ukuran asli, memantul,
            lalu berhenti tepat di ukuran asli sebelum lingkaran terbuka. */
-        animation: splash-in 1300ms linear both, splash-fade 220ms ease-out both;
+        animation: splash-in 1150ms linear both, splash-fade 220ms ease-out both;
         animation-play-state: paused;
     }
     /* Mulai bergerak hanya setelah gambar logo siap, agar tidak meloncat di tengah animasi. */
@@ -120,9 +120,9 @@
         html.style.setProperty('--splash-cy', innerHeight / 2 + 'px');
         if (meta) meta.content = '#2A73F5';
 
-        // Total sekitar 2,5 detik: tumbuh sambil memantul 1,3 s, logo diam sebentar,
-        // lalu reveal 0,78 s mulai di 1,72 s.
-        var MIN = 1720;
+        // Total sekitar 2 detik: tumbuh sambil memantul 1,15 s, logo diam sejenak,
+        // lalu reveal 0,7 s mulai di 1,25 s.
+        var MIN = 1250;
         var done = false;
         function reveal() {
             if (done) return;
@@ -138,7 +138,7 @@
                     html.style.removeProperty('--splash-cy');
                     var el = document.getElementById('splash');
                     if (el) el.remove();
-                }, 820);
+                }, 740);
             });
         }
         function whenReady() {
@@ -159,6 +159,6 @@
             });
             mo.observe(app, { childList: true });
         });
-        setTimeout(reveal, 2700); // batas: splash tidak pernah lebih dari sekitar 3,5 detik
+        setTimeout(reveal, 2300); // batas: splash tidak pernah lebih dari sekitar 3 detik
     })();
 </script>
