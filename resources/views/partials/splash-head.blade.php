@@ -120,9 +120,9 @@
         html.style.setProperty('--splash-cy', innerHeight / 2 + 'px');
         if (meta) meta.content = '#2A73F5';
 
-        // Total sekitar 2 detik: tumbuh sambil memantul 1,15 s, logo diam sejenak,
-        // lalu reveal 0,7 s mulai di 1,25 s.
-        var MIN = 1250;
+        // Total sekitar 2,25 detik: tumbuh sambil memantul 1,15 s, logo diam 0,4 s,
+        // lalu reveal 0,7 s mulai di 1,55 s.
+        var MIN = 1550;
         var done = false;
         function reveal() {
             if (done) return;
