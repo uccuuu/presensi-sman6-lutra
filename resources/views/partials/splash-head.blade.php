@@ -25,23 +25,21 @@
     /* Logo tanpa latar; bayangan tipis memisahkannya dari biru. */
     .splash-logo {
         width: 100%; height: auto; filter: drop-shadow(0 8px 18px rgb(6 30 80 / 0.3));
-        /* Tumbuh dari kecil ke ukuran penuh, lalu memantul sebelum lingkaran terbuka.
-           Pantulan tanpa fill backwards agar tidak menimpa animasi tumbuh. */
-        animation:
-            splash-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both,
-            splash-bounce 620ms cubic-bezier(0.45, 0, 0.55, 1) 620ms forwards;
+        /* Satu gerakan: dari sangat kecil membesar melewati ukuran asli, memantul,
+           lalu berhenti tepat di ukuran asli sebelum lingkaran terbuka. */
+        animation: splash-in 1200ms linear both;
     }
     /* Logo ikut membesar dan memudar saat lingkaran halaman terbuka. */
     html.splash-reveal .splash-mark { animation: splash-out 520ms cubic-bezier(0.4, 0, 0.6, 1) both; }
 
-    @keyframes splash-in { from { transform: scale(0.12); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
-    @keyframes splash-bounce {
-        0% { transform: scale(1); }
-        28% { transform: scale(1.14); }
-        52% { transform: scale(0.93); }
-        72% { transform: scale(1.04); }
-        88% { transform: scale(0.99); }
-        100% { transform: scale(1); }
+    @keyframes splash-in {
+        0% { transform: scale(0.05); opacity: 0; animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); }
+        15% { opacity: 1; }
+        42% { transform: scale(1.18); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+        60% { transform: scale(0.9); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+        75% { transform: scale(1.06); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+        88% { transform: scale(0.98); animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1); }
+        100% { transform: scale(1); opacity: 1; }
     }
     @keyframes splash-out { to { transform: scale(1.18); opacity: 0; } }
 </style>
@@ -60,7 +58,7 @@
         html.style.setProperty('--splash-cy', innerHeight / 2 + 'px');
         if (meta) meta.content = '#2A73F5';
 
-        // Total sekitar 3 detik (lazimnya 2-3 detik): tumbuh dan memantul 1,24 s, logo diam,
+        // Total sekitar 3 detik (lazimnya 2-3 detik): tumbuh sambil memantul 1,2 s, logo diam,
         // lalu reveal 0,82 s mulai di 2,2 s.
         var MIN = 2200;
         var done = false;
