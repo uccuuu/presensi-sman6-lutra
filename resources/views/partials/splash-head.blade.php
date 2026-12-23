@@ -3,6 +3,7 @@
     lalu halaman muncul lewat lingkaran yang membesar dari tengah (circular reveal).
     Ditulis langsung di HTML agar tampil sebelum JS dan CSS aplikasi termuat.
 --}}
+<link rel="preload" as="image" href="/images/logo-sekolah-hd.webp">
 <style>
     #splash { display: none; }
     html.splash, html.splash body { background-color: #2a73f5; }
@@ -24,12 +25,24 @@
     /* Logo tanpa latar; bayangan tipis memisahkannya dari biru. */
     .splash-logo {
         width: 100%; height: auto; filter: drop-shadow(0 8px 18px rgb(6 30 80 / 0.3));
-        animation: splash-in 760ms cubic-bezier(0.34, 1.5, 0.5, 1) both;
+        /* Tumbuh dari kecil ke ukuran penuh, lalu memantul sebelum lingkaran terbuka.
+           Pantulan tanpa fill backwards agar tidak menimpa animasi tumbuh. */
+        animation:
+            splash-in 620ms cubic-bezier(0.22, 1, 0.36, 1) both,
+            splash-bounce 620ms cubic-bezier(0.45, 0, 0.55, 1) 620ms forwards;
     }
     /* Logo ikut membesar dan memudar saat lingkaran halaman terbuka. */
     html.splash-reveal .splash-mark { animation: splash-out 520ms cubic-bezier(0.4, 0, 0.6, 1) both; }
 
-    @keyframes splash-in { from { transform: scale(0.55); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes splash-in { from { transform: scale(0.12); opacity: 0; } 40% { opacity: 1; } to { transform: scale(1); opacity: 1; } }
+    @keyframes splash-bounce {
+        0% { transform: scale(1); }
+        28% { transform: scale(1.14); }
+        52% { transform: scale(0.93); }
+        72% { transform: scale(1.04); }
+        88% { transform: scale(0.99); }
+        100% { transform: scale(1); }
+    }
     @keyframes splash-out { to { transform: scale(1.18); opacity: 0; } }
 </style>
 <script>
@@ -47,7 +60,7 @@
         html.style.setProperty('--splash-cy', innerHeight / 2 + 'px');
         if (meta) meta.content = '#2A73F5';
 
-        var MIN = 1000; // logo selesai masuk dan sempat terlihat sebentar
+        var MIN = 1300; // logo selesai tumbuh (620 ms) dan memantul (620 ms)
         var done = false;
         function reveal() {
             if (done) return;
