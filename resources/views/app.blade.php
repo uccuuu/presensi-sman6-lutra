@@ -24,7 +24,7 @@
     <body class="font-sans antialiased">
         <div id="splash" aria-hidden="true">
             <div class="splash-mark">
-                <img class="splash-logo" src="/images/logo-sekolah-hd.webp" width="497" height="522" alt="">
+                <img class="splash-logo" src="/images/logo-sekolah.png?v=2" width="512" height="536" alt="">
             </div>
         </div>
         <x-inertia::app />

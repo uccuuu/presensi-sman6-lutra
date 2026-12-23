@@ -294,10 +294,10 @@ function Back({ card, hidden }: { card: Card; hidden: boolean }) {
             />
             {/* Logo sekolah samar di belakang teks visi dan misi. */}
             <img
-                src="/images/logo-sekolah.png"
+                src="/images/logo-sekolah.png?v=2"
                 alt=""
-                width={109}
-                height={114}
+                width={512}
+                height={536}
                 className="absolute top-[56%] left-1/2 h-[44cqw] w-auto -translate-1/2 opacity-[0.16]"
             />
             <div

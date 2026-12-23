@@ -3,7 +3,7 @@
     lalu halaman muncul lewat lingkaran yang membesar dari tengah (circular reveal).
     Ditulis langsung di HTML agar tampil sebelum JS dan CSS aplikasi termuat.
 --}}
-<link rel="preload" as="image" href="/images/logo-sekolah-hd.webp">
+<link rel="preload" as="image" href="/images/logo-sekolah.png?v=2">
 <style>
     #splash { display: none; }
     html.splash, html.splash body { background-color: #2a73f5; }

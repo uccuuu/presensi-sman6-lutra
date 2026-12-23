@@ -1,11 +1,11 @@
-/** Logo SMA Negeri 6 Luwu Utara (latar transparan, 109 x 114 px). */
+/** Logo SMA Negeri 6 Luwu Utara (latar transparan, 512 x 536 px). */
 export function SchoolLogo({ className }: { className?: string }) {
     return (
         <img
-            src="/images/logo-sekolah.png"
+            src="/images/logo-sekolah.png?v=2"
             alt="Logo SMA Negeri 6 Luwu Utara"
-            width={109}
-            height={114}
+            width={512}
+            height={536}
             className={`object-contain ${className ?? ''}`}
         />
     );
