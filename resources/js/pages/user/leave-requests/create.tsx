@@ -1,5 +1,5 @@
 import { Form, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,213 @@ import { index, store } from '@/routes/leave-requests';
 
 type Props = { isStudent: boolean; minDate: string; maxDate: string };
 type Type = 'izin' | 'sakit' | 'dinas_luar' | 'cepat_pulang';
+type AttachmentResult =
+    | { ok: true; file: File; originalSize: number | null }
+    | { ok: false; error: string };
+
+const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
+const COMPRESS_THRESHOLD_BYTES = 1024 * 1024;
+const STANDARD_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const STANDARD_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const HEIC_TYPES = new Set(['image/heic', 'image/heif']);
+const HEIC_EXTENSIONS = new Set(['.heic', '.heif']);
+const COMPRESSION_STEPS = [
+    { maxEdge: 1800, quality: 0.85 },
+    { maxEdge: 1600, quality: 0.78 },
+    { maxEdge: 1280, quality: 0.72 },
+    { maxEdge: 1024, quality: 0.65 },
+] as const;
+
+const ERROR_FORMAT = 'Format file harus JPG, PNG, WebP, atau PDF.';
+const ERROR_DECODE =
+    'Format foto tidak dapat dibaca browser ini. Gunakan JPG, PNG, WebP, atau PDF.';
+const ERROR_PDF_SIZE =
+    'Ukuran file PDF melebihi 2 MB. Pilih file PDF yang lebih kecil.';
+const ERROR_COMPRESS_SIZE =
+    'Ukuran foto masih melebihi 2 MB setelah dikompres. Coba foto ulang atau pilih file lain.';
+const ERROR_PROCESS =
+    'Foto tidak dapat diproses di browser ini. Coba pilih file lain.';
+
+function getExtension(name: string): string {
+    const dot = name.lastIndexOf('.');
+
+    return dot >= 0 ? name.slice(dot).toLowerCase() : '';
+}
+
+function replaceExtension(name: string, ext: '.webp' | '.jpg'): string {
+    const dot = name.lastIndexOf('.');
+    const base = dot > 0 ? name.slice(0, dot) : name;
+
+    return `${base}${ext}`;
+}
+
+function formatFileSize(bytes: number): string {
+    if (bytes < 1024 * 1024) {
+        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    }
+
+    return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+}
+
+function isStandardImageFile(file: File): boolean {
+    return (
+        STANDARD_IMAGE_TYPES.has(file.type) ||
+        (file.type === '' &&
+            STANDARD_IMAGE_EXTENSIONS.has(getExtension(file.name)))
+    );
+}
+
+function isPdfFile(file: File): boolean {
+    return (
+        file.type === 'application/pdf' ||
+        (file.type === '' && getExtension(file.name) === '.pdf')
+    );
+}
+
+function canvasToBlob(
+    canvas: HTMLCanvasElement,
+    type: string,
+    quality: number,
+): Promise<Blob | null> {
+    return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+}
+
+async function loadImage(file: File): Promise<HTMLImageElement> {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+
+    try {
+        await new Promise<void>((resolve, reject) => {
+            img.onload = () => resolve();
+            img.onerror = () => reject(new Error('decode'));
+            img.src = objectUrl;
+        });
+
+        return img;
+    } finally {
+        img.onload = null;
+        img.onerror = null;
+        URL.revokeObjectURL(objectUrl);
+    }
+}
+
+/** Kompres gambar surat izin tanpa crop, mirror, atau stempel agar teks tetap terbaca. */
+async function compressImage(
+    file: File,
+    isStandardImage: boolean,
+): Promise<AttachmentResult> {
+    let img: HTMLImageElement;
+    try {
+        img = await loadImage(file);
+    } catch {
+        return { ok: false, error: ERROR_DECODE };
+    }
+
+    const maxDim = Math.max(img.naturalWidth, img.naturalHeight);
+    if (!maxDim) {
+        return { ok: false, error: ERROR_DECODE };
+    }
+
+    const canvas = document.createElement('canvas');
+    let supportsWebp = true;
+
+    try {
+        for (const step of COMPRESSION_STEPS) {
+            const scale = Math.min(1, step.maxEdge / maxDim);
+            const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
+            const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
+            canvas.width = targetW;
+            canvas.height = targetH;
+
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                return { ok: false, error: ERROR_PROCESS };
+            }
+
+            // Latar putih mencegah area transparan PNG berubah hitam saat fallback JPEG.
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, targetW, targetH);
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+
+            let blob: Blob | null = null;
+            if (supportsWebp) {
+                const webp = await canvasToBlob(
+                    canvas,
+                    'image/webp',
+                    step.quality,
+                );
+                if (webp && webp.type === 'image/webp') {
+                    blob = webp;
+                } else {
+                    supportsWebp = false;
+                }
+            }
+            if (!blob) {
+                blob = await canvasToBlob(canvas, 'image/jpeg', step.quality);
+            }
+            if (!blob) {
+                return { ok: false, error: ERROR_PROCESS };
+            }
+
+            if (blob.size <= MAX_ATTACHMENT_BYTES) {
+                if (
+                    isStandardImage &&
+                    file.size <= MAX_ATTACHMENT_BYTES &&
+                    blob.size >= file.size
+                ) {
+                    return { ok: true, file, originalSize: null };
+                }
+
+                const ext = blob.type === 'image/webp' ? '.webp' : '.jpg';
+                const compressed = new File(
+                    [blob],
+                    replaceExtension(file.name, ext),
+                    { type: blob.type },
+                );
+
+                return { ok: true, file: compressed, originalSize: file.size };
+            }
+        }
+    } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+    }
+
+    return { ok: false, error: ERROR_COMPRESS_SIZE };
+}
+
+async function prepareAttachment(file: File): Promise<AttachmentResult> {
+    if (isPdfFile(file)) {
+        if (file.size > MAX_ATTACHMENT_BYTES) {
+            return { ok: false, error: ERROR_PDF_SIZE };
+        }
+
+        return { ok: true, file, originalSize: null };
+    }
+
+    if (file.type === 'image/svg+xml' || file.type === 'image/gif') {
+        return { ok: false, error: ERROR_FORMAT };
+    }
+
+    const isStandardImage = isStandardImageFile(file);
+    const isHeic =
+        HEIC_TYPES.has(file.type) ||
+        (file.type === '' && HEIC_EXTENSIONS.has(getExtension(file.name)));
+
+    if (!isStandardImage && !isHeic) {
+        return { ok: false, error: ERROR_FORMAT };
+    }
+
+    if (
+        isStandardImage &&
+        file.size <= COMPRESS_THRESHOLD_BYTES &&
+        file.size <= MAX_ATTACHMENT_BYTES
+    ) {
+        return { ok: true, file, originalSize: null };
+    }
+
+    return compressImage(file, isStandardImage);
+}
 
 /** Buat pengajuan izin, sakit, dinas luar, atau cepat pulang (PU-09). */
 export default function CreateLeaveRequest({
@@ -36,6 +243,11 @@ export default function CreateLeaveRequest({
     const [start, setStart] = useState(new Date().toLocaleDateString('sv-SE'));
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
+    const [originalSize, setOriginalSize] = useState<number | null>(null);
+    const [compressing, setCompressing] = useState(false);
+    const [clientError, setClientError] = useState<string | null>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const pickSeqRef = useRef(0);
     const needsLetter = isStudent && type !== 'cepat_pulang';
     const [started, setStarted] = useState(false);
 
@@ -45,6 +257,57 @@ export default function CreateLeaveRequest({
         },
         [preview],
     );
+
+    useEffect(
+        () => () => {
+            pickSeqRef.current += 1;
+        },
+        [],
+    );
+
+    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
+        const seq = ++pickSeqRef.current;
+        const chosen = e.target.files?.[0] ?? null;
+
+        setClientError(null);
+        setOriginalSize(null);
+
+        if (!chosen) {
+            setFile(null);
+            setPreview(null);
+            setCompressing(false);
+
+            return;
+        }
+
+        setFile(null);
+        setPreview(null);
+        setCompressing(true);
+
+        const result = await prepareAttachment(chosen);
+        if (seq !== pickSeqRef.current) {
+            return;
+        }
+
+        if (!result.ok) {
+            if (inputRef.current) {
+                inputRef.current.value = '';
+            }
+            setClientError(result.error);
+            setCompressing(false);
+
+            return;
+        }
+
+        setFile(result.file);
+        setOriginalSize(result.originalSize);
+        setPreview(
+            isStandardImageFile(result.file)
+                ? URL.createObjectURL(result.file)
+                : null,
+        );
+        setCompressing(false);
+    };
 
     // Halaman pembuka sebelum formulir (FR-ATT-00D).
     if (!started) {
@@ -80,6 +343,16 @@ export default function CreateLeaveRequest({
             <Form
                 {...store.form()}
                 encType="multipart/form-data"
+                transform={(data) => {
+                    const next = { ...data };
+                    if (type !== 'cepat_pulang' && file) {
+                        next.attachment = file;
+                    } else {
+                        delete next.attachment;
+                    }
+
+                    return next;
+                }}
                 onSuccess={() => router.visit(index.url())}
                 className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-card"
             >
@@ -214,50 +487,66 @@ export default function CreateLeaveRequest({
                                             alt="Pratinjau lampiran"
                                             className="size-14 shrink-0 rounded-sm object-cover"
                                         />
+                                    ) : compressing ? (
+                                        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
+                                            <Spinner />
+                                        </span>
                                     ) : (
                                         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-accent text-primary">
                                             <Icon name="upload_file" />
                                         </span>
                                     )}
                                     <span className="min-w-0 flex-1">
-                                        <span className="block text-label-lg">
-                                            {file
-                                                ? file.name
-                                                : 'Pilih atau ambil foto surat'}
+                                        <span className="block truncate text-label-lg">
+                                            {compressing
+                                                ? 'Memproses foto...'
+                                                : file
+                                                  ? file.name
+                                                  : 'Pilih atau ambil foto surat'}
                                         </span>
                                         <span className="block text-sm font-medium text-muted-foreground">
-                                            JPG, PNG, atau PDF, maksimal 2 MB
+                                            {compressing
+                                                ? 'Mohon tunggu sebentar.'
+                                                : file
+                                                  ? originalSize !== null
+                                                      ? `Dikompres dari ${formatFileSize(originalSize)} ke ${formatFileSize(file.size)}`
+                                                      : formatFileSize(
+                                                            file.size,
+                                                        )
+                                                  : 'JPG, PNG, WebP, atau PDF, maksimal 2 MB. Foto besar dikompres otomatis.'}
                                         </span>
                                     </span>
                                     <input
+                                        ref={inputRef}
                                         type="file"
                                         name="attachment"
                                         accept="image/*,application/pdf"
                                         required={needsLetter}
+                                        aria-invalid={
+                                            Boolean(
+                                                clientError ||
+                                                errors.attachment,
+                                            ) || undefined
+                                        }
                                         className="sr-only"
                                         onChange={(e) => {
-                                            const chosen =
-                                                e.target.files?.[0] ?? null;
-                                            setFile(chosen);
-                                            setPreview(
-                                                chosen &&
-                                                    chosen.type.startsWith(
-                                                        'image/',
-                                                    )
-                                                    ? URL.createObjectURL(
-                                                          chosen,
-                                                      )
-                                                    : null,
-                                            );
+                                            void handleFileChange(e);
                                         }}
                                     />
                                 </label>
+                                <InputError
+                                    message={clientError ?? undefined}
+                                    role="alert"
+                                />
                                 <InputError message={errors.attachment} />
                             </div>
                         )}
 
-                        <Button className="w-full" disabled={processing}>
-                            {processing && <Spinner />}
+                        <Button
+                            className="w-full"
+                            disabled={processing || compressing}
+                        >
+                            {(processing || compressing) && <Spinner />}
                             Kirim pengajuan
                         </Button>
                     </>
