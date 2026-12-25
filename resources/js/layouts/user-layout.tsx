@@ -137,7 +137,7 @@ export default function UserLayout({
                     setelah digulir menjadi putih bergaris agar konten tidak tembus di belakangnya. */}
                 <header
                     className={cn(
-                        'sticky top-0 z-20 border-b transition-colors duration-150',
+                        'sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] transition-colors duration-150',
                         scrolled
                             ? 'border-border bg-card'
                             : 'border-transparent bg-background',
@@ -145,7 +145,7 @@ export default function UserLayout({
                 >
                     <div
                         className={cn(
-                            'mx-auto flex w-full items-center justify-between gap-3 px-4 min-[600px]:px-6 min-[840px]:px-8',
+                            'mx-auto flex w-full items-center justify-between gap-3 pr-[calc(1rem+env(safe-area-inset-right))] pl-[calc(1rem+env(safe-area-inset-left))] min-[600px]:pr-[calc(1.5rem+env(safe-area-inset-right))] min-[600px]:pl-6 min-[840px]:pr-[calc(2rem+env(safe-area-inset-right))] min-[840px]:pl-8',
                             // Sapaan Beranda (avatar + dua baris setinggi 40 px): jarak ke tepi atas 14 px di HP,
                             // 18 px di tablet, 20 px di laptop; jarak bawah tetap 12 px. Halaman lain tetap 56/64 px.
                             header
@@ -187,7 +187,7 @@ export default function UserLayout({
                     className={cn(
                         // DESIGN.md 6.2 dan 6.5: margin 16/24/32 px (kiri = kanan), ruang bawah 96 px + area aman di atas navigasi bawah.
                         // Atas 4/8 px: header menyatu dengan latar, jadi teks judul ke kartu pertama sekitar 22-28 px.
-                        'mx-auto flex w-full flex-col gap-4 px-4 pt-1 pb-[calc(6rem+env(safe-area-inset-bottom))] min-[600px]:px-6 min-[600px]:pt-2 min-[600px]:pb-10 min-[840px]:px-8',
+                        'mx-auto flex w-full flex-col gap-4 pt-1 pr-[calc(1rem+env(safe-area-inset-right))] pb-[calc(6rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] min-[600px]:pt-2 min-[600px]:pr-[calc(1.5rem+env(safe-area-inset-right))] min-[600px]:pb-[calc(2.5rem+env(safe-area-inset-bottom))] min-[600px]:pl-6 min-[840px]:pr-[calc(2rem+env(safe-area-inset-right))] min-[840px]:pl-8',
                         width === 'wide'
                             ? 'max-w-5xl 2xl:max-w-6xl'
                             : 'max-w-2xl',
@@ -229,7 +229,7 @@ function SideNav() {
     const { side, isLeader } = useNav();
 
     return (
-        <aside className="sticky top-0 hidden h-svh w-28 shrink-0 flex-col items-center gap-4 overflow-y-auto border-r border-border bg-card px-2 py-4 min-[600px]:flex min-[840px]:w-64 min-[840px]:items-stretch min-[840px]:px-4">
+        <aside className="sticky top-0 hidden h-svh w-[calc(7rem+env(safe-area-inset-left))] shrink-0 flex-col items-center gap-4 overflow-y-auto border-r border-border bg-card pt-[calc(1rem+env(safe-area-inset-top))] pr-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] min-[600px]:flex min-[840px]:w-[calc(16rem+env(safe-area-inset-left))] min-[840px]:items-stretch min-[840px]:pr-4 min-[840px]:pl-[calc(1rem+env(safe-area-inset-left))]">
             <div className="hidden min-[840px]:block [&>div]:justify-start">
                 <SchoolIdentity />
             </div>
@@ -314,7 +314,7 @@ function BottomNav() {
     return (
         <nav
             aria-label="Navigasi utama"
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] min-[600px]:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] min-[600px]:hidden"
         >
             <div className="mx-auto grid h-16 w-full max-w-[640px] grid-cols-5 items-center px-1 text-center">
                 {item(bottom[0])}
