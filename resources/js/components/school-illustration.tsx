@@ -1,6 +1,6 @@
 /**
  * Ilustrasi sekolah bergaya vektor datar: gedung SMAN 6, siswa dan siswi berseragam
- * putih abu-abu. Dekoratif (aria-hidden); dipakai di halaman masuk dan halaman lain,
+ * putih abu-abu, serta guru berseragam dinas khaki. Dekoratif (aria-hidden); dipakai di halaman masuk dan halaman lain,
  * kecuali beranda yang memakai kartu pelajar.
  */
 
@@ -273,6 +273,294 @@ function Girl() {
     );
 }
 
+/** Guru laki-laki berseragam dinas khaki, berkacamata dan berkumis, membawa map. Kotak 60 x 130, kaki di y = 128. */
+function TeacherMan() {
+    return (
+        <>
+            {/* celana */}
+            <path
+                d="M18 80 L43 80 L44 120 L34 120 L30.5 94 L27 120 L17 120 Z"
+                fill="#3B4250"
+            />
+            <path d="M30.5 94 L34 120 L44 120 L43 82 Z" fill="#323846" />
+            {/* sepatu pantofel */}
+            <path
+                d="M14 119 L28 119 Q30 123 28 126 L11 126 Q10 121 14 119 Z"
+                fill="#1F2126"
+            />
+            <path
+                d="M33 119 L46 119 Q50 121 50 126 L33 126 Q31 123 33 119 Z"
+                fill="#1F2126"
+            />
+            <rect
+                x="10"
+                y="125.5"
+                width="40"
+                height="1.5"
+                rx=".7"
+                fill="#3A3D44"
+            />
+            {/* kemeja dinas lengan panjang */}
+            <path
+                d="M18 40 Q30 36 42 40 Q46 41 47 46 L44 81 L17 81 L14 46 Q15 41 18 40 Z"
+                fill="#C8B48A"
+            />
+            <path d="M44 81 L45 58 Q42 68 40 81 Z" fill="#B7A276" />
+            <path d="M30 41 L30 81" stroke="#B7A276" strokeWidth="1" />
+            <circle cx="30" cy="52" r=".8" fill="#8E7B55" />
+            <circle cx="30" cy="62" r=".8" fill="#8E7B55" />
+            <circle cx="30" cy="72" r=".8" fill="#8E7B55" />
+            {/* saku dan papan nama */}
+            <rect
+                x="19.5"
+                y="49"
+                width="7.5"
+                height="8"
+                rx="1"
+                fill="#BCA77C"
+            />
+            <path d="M19.5 49 L27 49 L27 51.5 L19.5 51.5 Z" fill="#AD986C" />
+            <rect x="33" y="49" width="7.5" height="8" rx="1" fill="#BCA77C" />
+            <path d="M33 49 L40.5 49 L40.5 51.5 L33 51.5 Z" fill="#AD986C" />
+            <rect
+                x="33"
+                y="45.5"
+                width="7.5"
+                height="2.2"
+                rx=".6"
+                fill="#2F2F33"
+            />
+            <circle cx="23.2" cy="46.5" r="1.4" fill="#D9B24A" />
+            {/* lengan kiri lurus */}
+            <path d="M15 43 Q9 47 9.5 70 L16 71 L19 47 Z" fill="#C8B48A" />
+            <ellipse cx="12.8" cy="72.5" rx="3.2" ry="3" fill="#E9AA84" />
+            {/* lengan kanan memegang map di dada */}
+            <path
+                d="M45 43 Q51 47 50 60 L40 64 L38 58 L44 55 L41 47 Z"
+                fill="#C8B48A"
+            />
+            <rect
+                x="31"
+                y="52"
+                width="15"
+                height="19"
+                rx="1.5"
+                fill="#2E6FD8"
+                transform="rotate(8 38 61)"
+            />
+            <rect
+                x="32"
+                y="53"
+                width="13"
+                height="3"
+                rx=".8"
+                fill="#5A8EE6"
+                transform="rotate(8 38 54)"
+            />
+            <ellipse cx="38.5" cy="61" rx="3.2" ry="2.7" fill="#E9AA84" />
+            {/* ikat pinggang */}
+            <rect x="16.5" y="79" width="28" height="3" fill="#2A2B30" />
+            <rect x="28.5" y="79" width="4" height="3" fill="#A9B1BE" />
+            {/* kerah */}
+            <path
+                d="M23.5 38 L30 42.5 L26.5 46 Z M36.5 38 L30 42.5 L33.5 46 Z"
+                fill="#D6C59E"
+            />
+            {/* leher dan kepala */}
+            <rect x="27" y="31" width="7" height="8" rx="2" fill="#DB9B76" />
+            <ellipse cx="30.5" cy="20.5" rx="10.5" ry="11.5" fill="#EDB48F" />
+            <ellipse cx="20.3" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
+            <ellipse cx="40.7" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
+            {/* rambut pendek belah samping, uban di pelipis */}
+            <path
+                d="M19.5 20 Q18 9 25 6 Q31 3.5 37 6 Q43 9 41.5 20 Q40.5 13.5 36 12 Q30 13.5 25.5 11.5 Q21.5 13.5 19.5 20 Z"
+                fill="#3A3532"
+            />
+            <path
+                d="M20 19.5 Q19.5 16 20.8 14.5 L21.6 19 Z M41 19.5 Q41.5 16 40.2 14.5 L39.4 19 Z"
+                fill="#9A9690"
+            />
+            <path
+                d="M25.5 11.5 Q29 8 34 8.5"
+                stroke="#55504C"
+                strokeWidth="1.2"
+                fill="none"
+                strokeLinecap="round"
+            />
+            {/* kacamata */}
+            <rect
+                x="23.3"
+                y="18.6"
+                width="6.6"
+                height="5.2"
+                rx="2"
+                fill="#FFFFFF"
+                fillOpacity=".25"
+                stroke="#2B2B33"
+                strokeWidth="1"
+            />
+            <rect
+                x="31.6"
+                y="18.6"
+                width="6.6"
+                height="5.2"
+                rx="2"
+                fill="#FFFFFF"
+                fillOpacity=".25"
+                stroke="#2B2B33"
+                strokeWidth="1"
+            />
+            <path d="M29.9 20.6 L31.6 20.6" stroke="#2B2B33" strokeWidth="1" />
+            <ellipse cx="26.6" cy="21.3" rx="1.1" ry="1.4" fill="#2B2B33" />
+            <ellipse cx="34.9" cy="21.3" rx="1.1" ry="1.4" fill="#2B2B33" />
+            <path
+                d="M24 17 L28.5 16.5 M32.5 16.5 L37 17"
+                stroke="#3A3532"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+            />
+            {/* kumis dan senyum */}
+            <path
+                d="M26.8 26.6 Q30.7 24.9 34.6 26.6 Q30.7 27.7 26.8 26.6 Z"
+                fill="#3A3532"
+            />
+            <path
+                d="M28.3 28.8 Q30.7 30 33.1 28.8"
+                stroke="#B9654F"
+                strokeWidth="1"
+                fill="none"
+                strokeLinecap="round"
+            />
+        </>
+    );
+}
+
+/** Guru perempuan berjilbab biru, seragam dinas khaki dan rok panjang, memeluk buku. Kotak 60 x 132, kaki di y = 130. */
+function TeacherWoman() {
+    return (
+        <>
+            {/* rok panjang */}
+            <path d="M18 76 L44 76 L48 125 L14 125 Z" fill="#3B4250" />
+            <path d="M31 80 L31 124" stroke="#323846" strokeWidth="1" />
+            {/* sepatu */}
+            <path
+                d="M16 124 L28 124 Q30 127 28 129.5 L13 129.5 Q12 126 16 124 Z"
+                fill="#1F2126"
+            />
+            <path
+                d="M34 124 L45 124 Q49 126 49 129.5 L34 129.5 Q32 127 34 124 Z"
+                fill="#1F2126"
+            />
+            {/* tunik dinas lengan panjang */}
+            <path d="M16 44 Q31 39 46 44 L48 84 L14 84 Z" fill="#C8B48A" />
+            <path d="M48 84 L46.5 60 Q44 72 42 84 Z" fill="#B7A276" />
+            <path d="M16 44 Q10 52 11 70 L17 70 L19 52 Z" fill="#C8B48A" />
+            <path d="M46 44 Q52 52 51 70 L45 70 L43 52 Z" fill="#C8B48A" />
+            {/* buku dipeluk */}
+            <rect
+                x="21"
+                y="55"
+                width="20"
+                height="16"
+                rx="1.5"
+                fill="#E07A3F"
+                transform="rotate(-6 31 63)"
+            />
+            <rect
+                x="22"
+                y="57"
+                width="18"
+                height="3"
+                rx=".8"
+                fill="#F2B07F"
+                transform="rotate(-6 31 58)"
+            />
+            <path
+                d="M11 68 Q20 71 29 67 L30 71 Q20 76 12 72 Z"
+                fill="#C8B48A"
+            />
+            <ellipse cx="29.5" cy="68.5" rx="3.1" ry="2.6" fill="#EDB48F" />
+            <path
+                d="M51 68 Q43 72 35 68 L34 64 Q42 67 50 64 Z"
+                fill="#C8B48A"
+            />
+            <ellipse cx="34.5" cy="66" rx="3" ry="2.5" fill="#EDB48F" />
+            {/* papan nama */}
+            <rect
+                x="36"
+                y="49"
+                width="7.5"
+                height="2.2"
+                rx=".6"
+                fill="#2F2F33"
+            />
+            {/* jilbab panjang menutup dada */}
+            <path
+                d="M17 24 Q15 4 31 4 Q47 4 45 24 L48 44 Q40 54 31 54 Q22 54 14 44 Z"
+                fill="#5B7DB1"
+            />
+            <path
+                d="M15 40 Q23 50 31 50 Q39 50 47 40 L48 44 Q40 55 31 55 Q22 55 14 44 Z"
+                fill="#4C6B9C"
+            />
+            <path
+                d="M20 30 Q25 40 31 40"
+                stroke="#4C6B9C"
+                strokeWidth="1.2"
+                fill="none"
+                strokeLinecap="round"
+            />
+            {/* wajah */}
+            <ellipse cx="31" cy="22" rx="9.3" ry="10.8" fill="#EDB48F" />
+            <path
+                d="M21.7 18.5 Q22 8 31 8 Q40 8 40.3 18.5 Q36 12.5 31 12.5 Q26 12.5 21.7 18.5 Z"
+                fill="#5B7DB1"
+            />
+            {/* mata tersenyum */}
+            <path
+                d="M25.6 22.6 Q27.5 20.8 29.4 22.6"
+                stroke="#2B2B33"
+                strokeWidth="1.3"
+                fill="none"
+                strokeLinecap="round"
+            />
+            <path
+                d="M32.6 22.6 Q34.5 20.8 36.4 22.6"
+                stroke="#2B2B33"
+                strokeWidth="1.3"
+                fill="none"
+                strokeLinecap="round"
+            />
+            <path
+                d="M25 18.6 L29 18.1 M33 18.1 L37 18.6"
+                stroke="#4A3328"
+                strokeWidth="1"
+                strokeLinecap="round"
+            />
+            <ellipse
+                cx="25"
+                cy="26"
+                rx="2"
+                ry="1.2"
+                fill="#E8907A"
+                opacity=".55"
+            />
+            <ellipse
+                cx="37"
+                cy="26"
+                rx="2"
+                ry="1.2"
+                fill="#E8907A"
+                opacity=".55"
+            />
+            <path
+                d="M28.3 27.6 Q31 30 33.7 27.6 Q31 28.6 28.3 27.6 Z"
+                fill="#B9654F"
+            />
+        </>
+    );
+}
+
 function Building() {
     return (
         <>
@@ -458,6 +746,39 @@ export function StudentFigure({
             <ellipse cx="32" cy="134" rx="26" ry="4" fill="#E3EAF7" />
             <g transform={gender === 'L' ? 'translate(2 4)' : 'translate(1 2)'}>
                 {gender === 'L' ? <Boy /> : <Girl />}
+            </g>
+        </svg>
+    );
+}
+
+/** Dua guru (laki-laki dan perempuan) untuk pengguna dewasa tanpa jenis kelamin tercatat. */
+export function TeachersIllustration({ className }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 130 140" className={className} aria-hidden="true">
+            <ellipse cx="65" cy="134" rx="56" ry="4" fill="#E3EAF7" />
+            <g transform="translate(4 4)">
+                <TeacherMan />
+            </g>
+            <g transform="translate(66 2)">
+                <TeacherWoman />
+            </g>
+        </svg>
+    );
+}
+
+/** Satu tokoh guru: laki-laki untuk 'L', perempuan untuk 'P'. Gaya sama dengan tokoh siswa, wajah berbeda. */
+export function TeacherFigure({
+    gender,
+    className,
+}: {
+    gender: 'L' | 'P';
+    className?: string;
+}) {
+    return (
+        <svg viewBox="0 0 64 140" className={className} aria-hidden="true">
+            <ellipse cx="32" cy="134" rx="26" ry="4" fill="#E3EAF7" />
+            <g transform={gender === 'L' ? 'translate(2 4)' : 'translate(1 2)'}>
+                {gender === 'L' ? <TeacherMan /> : <TeacherWoman />}
             </g>
         </svg>
     );
