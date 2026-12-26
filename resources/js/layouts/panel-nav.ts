@@ -8,6 +8,7 @@ import { index as accounts } from '@/routes/panel/accounts';
 import { index as settings } from '@/routes/panel/settings';
 import { index as reports } from '@/routes/panel/reports';
 import { index as approvals } from '@/routes/panel/approvals';
+import { index as journals } from '@/routes/panel/journals';
 
 export type NavItem = {
     label: string;
@@ -79,6 +80,15 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             label: 'Laporan',
             href: reports.url(),
             icon: 'bar_chart',
+        }),
+        roles: ['admin', 'kepala_sekolah'],
+    },
+    {
+        item: () => ({
+            label: 'Jurnal mengajar',
+            short: 'Jurnal',
+            href: journals.url(),
+            icon: 'menu_book',
         }),
         roles: ['admin', 'kepala_sekolah'],
     },
