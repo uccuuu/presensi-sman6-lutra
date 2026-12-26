@@ -41,6 +41,7 @@ export const iconCodepoints = {
     mosque: 60082,
     my_location: 57779,
     notifications: 59380,
+    passkey: 63615,
     person: 59389,
     photo_camera: 58288,
     power_settings_new: 59564,

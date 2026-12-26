@@ -3,7 +3,6 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 import '@/lib/back'; // daftarkan pelacak tombol kembali sebelum halaman pertama dirender
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
@@ -15,12 +14,11 @@ void createInertiaApp({
             // Halaman pengguna dan panel memakai UserLayout sendiri (navigasi bawah).
             case name.startsWith('user/') ||
                 name.startsWith('teacher/') ||
-                name.startsWith('panel/'):
+                name.startsWith('panel/') ||
+                name.startsWith('settings/'):
                 return null;
             case name.startsWith('auth/'):
                 return AuthLayout;
-            case name.startsWith('settings/'):
-                return [AppLayout, SettingsLayout];
             default:
                 return AppLayout;
         }
