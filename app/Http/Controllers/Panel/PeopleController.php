@@ -14,7 +14,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -191,7 +190,7 @@ class PeopleController extends Controller
         abort_if($user->hasRole(Role::SuperAdmin->value), 403);
         $this->authorizeTarget($request, $user);
 
-        $password = Str::password(10, symbols: false);
+        $password = CreatePerson::initialPassword();
         $user->forceFill(['password' => $password, 'must_change_password' => true])->save();
 
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi {$user->name} direset");
