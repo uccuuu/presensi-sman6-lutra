@@ -98,6 +98,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('panel/kegiatan/{activity}/sesi', [ActivityController::class, 'storeSession'])->name('panel.activities.sessions.store');
 
     Route::post('panel/orang/{kind}', [PeopleController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.people.store');
+    Route::get('panel/impor', [PeopleImportController::class, 'index'])->name('panel.import.index');
     Route::get('panel/impor/{kind}/templat', [PeopleImportController::class, 'template'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.import.template');
     Route::post('panel/impor/{kind}', [PeopleImportController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->middleware('throttle:10,1')->name('panel.import.store');
     Route::put('panel/orang/{user}', [PeopleController::class, 'update'])->name('panel.people.update');

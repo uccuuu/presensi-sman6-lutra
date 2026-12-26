@@ -79,5 +79,8 @@ class PeopleImportTest extends TestCase
 
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.import.template', 'siswa'))->assertForbidden();
+        $this->actingAs($guru)->get(route('panel.import.index'))->assertForbidden();
+        $this->actingAs($this->admin)->get(route('panel.import.index', ['jenis' => 'pegawai']))
+            ->assertInertia(fn ($page) => $page->component('panel/import')->where('kind', 'pegawai')->where('columns', ['nama', 'nip', 'jabatan']));
     }
 }
