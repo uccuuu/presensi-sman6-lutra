@@ -78,16 +78,16 @@ class DashboardController extends Controller
      * Persentase hadir (hadir, terlambat, cepat pulang) dari status yang tercatat,
      * untuk 7 hari terakhir yang punya data; hari libur tanpa catatan dilewati.
      *
-     * @return list<array{date: string, percent: int}>
+     * @return array<int, array{date: string, percent: int}>
      */
     private function week(): array
     {
         return DailyStatus::whereDate('date', '>', today()->subDays(7)->toDateString())
             ->whereDate('date', '<=', today()->toDateString())
             ->selectRaw("date, count(*) as total, sum(case when status in ('hadir','terlambat','cepat_pulang') then 1 else 0 end) as present")
-            ->groupBy('date')->orderBy('date')->get()
-            ->map(fn ($row) => [
-                'date' => substr((string) $row->getRawOriginal('date'), 0, 10),
+            ->groupBy('date')->orderBy('date')->toBase()->get()
+            ->map(fn (object $row): array => [
+                'date' => substr((string) $row->date, 0, 10),
                 'percent' => (int) round(100 * (int) $row->present / max(1, (int) $row->total)),
             ])->values()->all();
     }

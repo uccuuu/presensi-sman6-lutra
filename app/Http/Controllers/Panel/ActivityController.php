@@ -5,15 +5,15 @@ namespace App\Http\Controllers\Panel;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
+use App\Models\ActivitySession;
 use App\Models\CalendarEvent;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use App\Models\ActivitySession;
-use App\Models\Student;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -49,7 +49,7 @@ class ActivityController extends Controller
     /**
      * Sesi terbaru dulu dengan status Terjadwal/Dibuka/Selesai dan jumlah hadir.
      *
-     * @return list<array<string, mixed>>
+     * @return array<int, array<string, mixed>>
      */
     public static function sessions(Activity $activity): array
     {
@@ -57,7 +57,7 @@ class ActivityController extends Controller
 
         return $activity->sessions()->withCount(['attendances as present_count' => fn ($query) => $query->where('status', 'hadir')])
             ->orderByDesc('date')->limit(30)->get()
-            ->map(function (ActivitySession $session) use ($now) {
+            ->map(function (ActivitySession $session) use ($now): array {
                 $date = $session->date->toDateString();
                 $start = substr((string) $session->starts_at, 0, 5);
                 $end = substr((string) $session->ends_at, 0, 5);
@@ -67,7 +67,7 @@ class ActivityController extends Controller
                     default => 'selesai',
                 };
 
-                return ['id' => $session->id, 'date' => $date, 'starts_at' => $start, 'ends_at' => $end, 'state' => $state, 'present' => $session->present_count];
+                return ['id' => $session->id, 'date' => $date, 'starts_at' => $start, 'ends_at' => $end, 'state' => $state, 'present' => (int) $session->getAttribute('present_count')];
             })->values()->all();
     }
 
