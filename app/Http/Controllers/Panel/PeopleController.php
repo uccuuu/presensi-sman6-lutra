@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
+use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
@@ -71,6 +72,41 @@ class PeopleController extends Controller
                 ->sortBy('name')->values(),
             'canManageClasses' => $request->user()->can('manage-school'),
         ]);
+    }
+
+    /** Data guru dan pegawai (PA-07): per halaman dengan cari NIP atau nama. */
+    public function staff(Request $request): Response
+    {
+        Gate::authorize('manage-accounts');
+        $filters = $request->validate([
+            'jenis' => ['nullable', Rule::in(['guru', 'pegawai'])],
+            'q' => ['nullable', 'string', 'max:100'],
+        ]);
+        $kind = $filters['jenis'] ?? 'guru';
+        $search = $filters['q'] ?? null;
+        $model = $kind === 'guru' ? Teacher::class : Staff::class;
+        $table = $kind === 'guru' ? 'teachers' : 'staff';
+
+        $people = $model::query()
+            ->with('user:id,name,is_active')
+            ->when($kind === 'guru', fn ($query) => $query->with(['homeroomClasses' => fn ($query) => $query
+                ->whereHas('academicYear', fn ($year) => $year->where('is_active', true))]))
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->where('nip', 'like', "%{$search}%")
+                ->orWhereHas('user', fn ($query) => $query->where('name', 'like', "%{$search}%"))))
+            ->orderBy(User::select('name')->whereColumn('users.id', "{$table}.user_id"))
+            ->paginate(10)->withQueryString()
+            ->through(fn (Teacher|Staff $person) => [
+                'user_id' => $person->user_id,
+                'nip' => $person->nip,
+                'name' => $person->user->name ?? '',
+                'gender' => $person instanceof Teacher ? $person->gender : null,
+                'homeroom' => $person instanceof Teacher ? $person->homeroomClasses->pluck('name')->join(', ') : null,
+                'position' => $person instanceof Staff ? $person->position : null,
+                'is_active' => (bool) $person->user?->is_active,
+            ]);
+
+        return Inertia::render('panel/staff', ['people' => $people, 'filters' => ['jenis' => $kind, 'q' => $search]]);
     }
 
     /** Akun dan perangkat (PA-10): cari akun, lihat perangkat terdaftar, atur batas, reset perangkat dan sandi. */

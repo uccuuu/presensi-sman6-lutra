@@ -121,4 +121,26 @@ class PeopleTest extends TestCase
                 ->where('users.total', 1)
                 ->where('users.data.0.devices.0.label', 'Android · Chrome'));
     }
+
+    public function test_staff_page_lists_teachers_with_homeroom_and_staff_with_position()
+    {
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $guru = User::factory()->create(['name' => 'Rina Sari'])->assignRole(Role::Guru->value);
+        $teacher = $guru->teacher()->create(['nip' => '198403122010011014', 'gender' => 'P']);
+        SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $teacher->id]);
+        $pegawai = User::factory()->create(['name' => 'Rosmiati'])->assignRole(Role::Pegawai->value);
+        $pegawai->staff()->create(['nip' => '198506142012011002', 'position' => 'Tata usaha']);
+
+        $this->actingAs($this->admin)->get(route('panel.staff.index'))
+            ->assertInertia(fn ($page) => $page->component('panel/staff')
+                ->where('filters.jenis', 'guru')
+                ->where('people.total', 1)
+                ->where('people.data.0.homeroom', 'X-1'));
+
+        $this->actingAs($this->admin)->get(route('panel.staff.index', ['jenis' => 'pegawai', 'q' => 'Ros']))
+            ->assertInertia(fn ($page) => $page->where('people.total', 1)
+                ->where('people.data.0.position', 'Tata usaha'));
+
+        $this->actingAs($guru)->get(route('panel.staff.index'))->assertForbidden();
+    }
 }
