@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -26,6 +28,20 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 class PeopleImportController extends Controller
 {
     private const MAX_ROWS = 1500;
+
+    /** Halaman impor (PA-09). Berkas dikirim dengan formulir biasa agar hasilnya bisa langsung terunduh. */
+    public function index(Request $request): Response
+    {
+        Gate::authorize('manage-accounts');
+        $kind = in_array($request->query('jenis'), ['guru', 'pegawai', 'siswa'], true) ? $request->query('jenis') : 'siswa';
+
+        return Inertia::render('panel/import', [
+            'kind' => $kind,
+            'columns' => $this->columns($kind),
+            'maxRows' => self::MAX_ROWS,
+            'csrf' => csrf_token(),
+        ]);
+    }
 
     public function template(string $kind): BinaryFileResponse
     {
