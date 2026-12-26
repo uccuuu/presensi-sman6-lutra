@@ -144,9 +144,16 @@ class PeopleImportTest extends TestCase
         $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
 
         $this->actingAs($this->admin)->post(route('panel.import.store', 'guru'), ['file' => $this->xlsx([
-            ['Nama' => 'Bu Rina', 'NIP' => '198001012005012003', 'Jenis Kelamin' => 'P', 'Wali Kelas' => 'X-1'],
-            ['Nama' => 'Pak Andi', 'NIP' => '198101012006011004', 'Jenis Kelamin' => 'L', 'Wali Kelas' => ''],
+            ['Nama' => 'Bu Rina', 'NIP' => '198001012005012003', 'Jenis Kelamin' => 'P', 'Jabatan' => 'Wakasek kurikulum', 'Wali Kelas' => 'X-1'],
+            ['Nama' => 'Pak Andi', 'NIP' => '198101012006011004', 'Jenis Kelamin' => 'L', 'Jabatan' => '', 'Wali Kelas' => ''],
         ])])->assertOk();
+        $this->assertDatabaseHas('teachers', ['nip' => '198001012005012003', 'position' => 'Wakasek kurikulum']);
+        $this->assertDatabaseHas('teachers', ['nip' => '198101012006011004', 'position' => null]);
+
+        // Jenis kelamin guru wajib.
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'guru'), ['file' => $this->xlsx([
+            ['Nama' => 'Pak Budi', 'NIP' => '198301012008011006', 'Jenis Kelamin' => ''],
+        ])])->assertSessionHasErrors('file');
 
         $rina = User::where('username', '198001012005012003')->firstOrFail();
         $this->assertTrue($rina->hasRole(Role::WaliKelas->value));

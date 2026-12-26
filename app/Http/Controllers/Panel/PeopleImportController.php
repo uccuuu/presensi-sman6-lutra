@@ -90,7 +90,7 @@ class PeopleImportController extends Controller
             "rows.*.{$identifierColumn}" => ['required', 'alpha_num', 'max:30', 'distinct',
                 Rule::unique('users', 'username'),
                 Rule::unique(['siswa' => 'students', 'guru' => 'teachers', 'pegawai' => 'staff'][$kind], $identifierColumn)],
-            'rows.*.jenis_kelamin' => $kind === 'siswa' ? ['required', 'in:L,P'] : ['nullable', 'in:L,P'],
+            'rows.*.jenis_kelamin' => in_array($kind, ['siswa', 'guru'], true) ? ['required', 'in:L,P'] : ['nullable', 'in:L,P'],
             'rows.*.jabatan' => ['nullable', 'string', 'max:100'],
             'rows.*.nis' => ['nullable', 'alpha_num', 'max:30', 'distinct'],
             'rows.*.tempat_lahir' => ['nullable', 'string', 'max:100'],
@@ -228,7 +228,8 @@ class PeopleImportController extends Controller
             default => [
                 ['nama', 'Nama', true, 'Nama lengkap beserta gelar'],
                 ['nip', 'NIP', true, 'NIP atau NUPTK, format sel Teks. Menjadi username'],
-                ['jenis_kelamin', 'Jenis Kelamin', false, 'L atau P'],
+                ['jenis_kelamin', 'Jenis Kelamin', true, 'L atau P'],
+                ['jabatan', 'Jabatan', false, 'Mis. Wakasek kurikulum. Kosongkan bila tidak ada'],
                 ['wali_kelas', 'Wali Kelas', false, 'Nama kelas yang diwalikan, persis seperti di sistem. Kosongkan bila bukan wali kelas'],
             ],
         };

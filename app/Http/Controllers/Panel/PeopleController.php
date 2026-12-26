@@ -104,7 +104,7 @@ class PeopleController extends Controller
                 'name' => $person->user->name ?? '',
                 'gender' => $person instanceof Teacher ? $person->gender : null,
                 'homeroom' => $person instanceof Teacher ? $person->homeroomClasses->pluck('name')->join(', ') : null,
-                'position' => $person instanceof Staff ? $person->position : null,
+                'position' => $person->position,
                 'is_active' => (bool) $person->user?->is_active,
                 // Kepala sekolah juga guru, tetapi datanya hanya diubah Super Admin.
                 'editable' => ! $person->user?->hasAnyRole($protected),
@@ -143,7 +143,7 @@ class PeopleController extends Controller
             Role::Siswa => $user->student?->update(['gender' => $data['gender'], 'school_class_id' => $data['school_class_id'] ?? null]),
             Role::Pegawai => $user->staff?->update(['position' => $data['position'] ?? null]),
             Role::Pembina => null,
-            default => $user->teacher?->update(['gender' => $data['gender'] ?? null]),
+            default => $user->teacher?->update(['gender' => $data['gender'], 'position' => $data['position'] ?? null]),
         };
 
         activity('akun')->causedBy($request->user())->performedOn($user)->withProperties($data)->log("Data {$user->name} diubah");
@@ -312,9 +312,9 @@ class PeopleController extends Controller
             'name' => ['required', 'string', 'max:150'],
             // NIP/NISN menjadi username dan tidak diubah setelah dibuat.
             'identifier' => $user ? null : [...$identifier, Rule::unique('users', 'username')],
-            'gender' => $role === Role::Siswa ? ['required', 'in:L,P'] : ($role === Role::Guru ? ['nullable', 'in:L,P'] : null),
+            'gender' => in_array($role, [Role::Siswa, Role::Guru], true) ? ['required', 'in:L,P'] : null,
             'school_class_id' => $role === Role::Siswa ? ['nullable', 'integer', 'exists:school_classes,id'] : null,
-            'position' => $role === Role::Pegawai ? ['nullable', 'string', 'max:100'] : null,
+            'position' => in_array($role, [Role::Pegawai, Role::Guru], true) ? ['nullable', 'string', 'max:100'] : null,
         ]);
     }
 }
