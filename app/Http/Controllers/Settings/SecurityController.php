@@ -69,6 +69,7 @@ class SecurityController extends Controller
             'initial_password' => null,
             'must_change_password' => false,
         ])->save();
+        $user->endSessions(keep: $request->session()->getId());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Kata sandi berhasil diganti.']);
 

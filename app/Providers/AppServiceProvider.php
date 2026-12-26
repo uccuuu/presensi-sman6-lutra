@@ -5,9 +5,11 @@ namespace App\Providers;
 use App\Enums\Role;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -30,6 +32,25 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureGates();
         $this->configureProxies();
+        $this->logAdminLogins();
+    }
+
+    /**
+     * Setiap login akun pengelola (Super Admin, Admin, Kepala Sekolah) tercatat beserta IP dan perangkatnya
+     * di Riwayat aktivitas, supaya login asing (mis. sandi bocor lewat phishing) cepat ketahuan.
+     */
+    protected function logAdminLogins(): void
+    {
+        Event::listen(Login::class, function (Login $event) {
+            $user = $event->user;
+            if (! $user instanceof User || ! $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value, Role::KepalaSekolah->value])) {
+                return;
+            }
+
+            activity('keamanan')->causedBy($user)->performedOn($user)
+                ->withProperties(['ip' => request()->ip(), 'perangkat' => substr((string) request()->userAgent(), 0, 250)])
+                ->log("{$user->name} masuk");
+        });
     }
 
     /**
