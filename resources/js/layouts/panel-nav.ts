@@ -1,6 +1,5 @@
 import type { IconName } from '@/components/icon';
 import { dashboard } from '@/routes';
-import { index as importPage } from '@/routes/panel/import';
 import { index as students } from '@/routes/panel/students';
 
 /** short: label ringkas untuk rel ikon tablet dan navigasi bawah ponsel. */
@@ -56,15 +55,6 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             short: 'Siswa',
             href: students.url(),
             icon: 'school',
-        }),
-        roles: ['admin', 'super_admin'],
-    },
-    {
-        item: () => ({
-            label: 'Impor Excel',
-            short: 'Impor',
-            href: importPage.url(),
-            icon: 'upload_file',
         }),
         roles: ['admin', 'super_admin'],
     },
