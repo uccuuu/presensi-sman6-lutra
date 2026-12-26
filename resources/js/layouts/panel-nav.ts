@@ -11,7 +11,7 @@ import { index as approvals } from '@/routes/panel/approvals';
 import { index as journals } from '@/routes/panel/journals';
 import { index as activities } from '@/routes/panel/activities';
 import { index as myActivities } from '@/routes/panel/my-activities';
-import { index as area } from '@/routes/panel/area';
+import { draw as areaDraw, index as area } from '@/routes/panel/area';
 import { index as calendar } from '@/routes/panel/calendar';
 import { index as activityLog } from '@/routes/panel/activity-log';
 import { index as announcementsPanel } from '@/routes/panel/announcements';
@@ -151,7 +151,16 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             href: area.url(),
             icon: 'map',
         }),
-        roles: ['kepala_sekolah', 'super_admin'],
+        roles: ['kepala_sekolah'],
+    },
+    {
+        item: () => ({
+            label: 'Area absensi',
+            short: 'Area',
+            href: areaDraw.url(),
+            icon: 'map',
+        }),
+        roles: ['super_admin'],
     },
     {
         item: () => ({
