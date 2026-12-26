@@ -12,6 +12,7 @@ import { index as journals } from '@/routes/panel/journals';
 import { index as activities } from '@/routes/panel/activities';
 import { index as myActivities } from '@/routes/panel/my-activities';
 import { index as area } from '@/routes/panel/area';
+import { index as calendar } from '@/routes/panel/calendar';
 
 export type NavItem = {
     label: string;
@@ -67,6 +68,14 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             label: 'Pengaturan',
             href: settings.url(),
             icon: 'settings',
+        }),
+        roles: ['admin'],
+    },
+    {
+        item: () => ({
+            label: 'Kalender',
+            href: calendar.url(),
+            icon: 'event',
         }),
         roles: ['admin'],
     },
