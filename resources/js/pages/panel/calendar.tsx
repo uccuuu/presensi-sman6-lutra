@@ -189,7 +189,7 @@ export default function Calendar({
                                                 <span
                                                     key={item.id}
                                                     className={cn(
-                                                        'truncate rounded-xs px-1 text-[0.6875rem] leading-4 font-semibold',
+                                                        'truncate rounded-xs px-1 text-xs leading-4 font-semibold',
                                                         TYPES[item.type][2],
                                                     )}
                                                 >
