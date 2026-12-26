@@ -49,6 +49,21 @@ class PeopleTest extends TestCase
         $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), $data)->assertSessionHasErrors('identifier');
     }
 
+    public function test_teacher_needs_gender_and_may_have_a_position()
+    {
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Rina', 'identifier' => '19800102'])
+            ->assertSessionHasErrors('gender');
+
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Rina', 'identifier' => '19800102', 'gender' => 'P', 'position' => 'Wakasek kurikulum'])
+            ->assertSessionHasNoErrors();
+        $user = User::where('username', '19800102')->firstOrFail();
+        $this->assertSame('Wakasek kurikulum', $user->teacher?->position);
+
+        $this->actingAs($this->admin)->put(route('panel.people.update', $user), ['name' => 'Rina', 'gender' => 'P', 'position' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertNull($user->teacher?->fresh()?->position);
+    }
+
     public function test_admin_edits_a_student_and_archives_on_graduation()
     {
         $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => 'Cici', 'identifier' => '0070000001', 'gender' => 'P']);

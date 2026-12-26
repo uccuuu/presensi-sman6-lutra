@@ -94,10 +94,13 @@ export default function Staff({
         );
     const detail = (person: Person) =>
         kind === 'guru'
-            ? person.homeroom
-                ? `Wali kelas ${person.homeroom}`
-                : genderLabel(person.gender)
-            : (person.position ?? 'Jabatan belum diisi');
+            ? [
+                  person.position,
+                  person.homeroom && `Wali kelas ${person.homeroom}`,
+              ]
+                  .filter(Boolean)
+                  .join(' · ') || genderLabel(person.gender)
+            : (person.position ?? '-');
 
     return (
         <UserLayout title="Data guru dan tenaga kependidikan" panel>
@@ -220,9 +223,10 @@ export default function Staff({
                                 >
                                     Jenis kelamin
                                 </th>
-                                <th className={TH}>
-                                    {kind === 'guru' ? 'Wali kelas' : 'Jabatan'}
-                                </th>
+                                <th className={TH}>Jabatan</th>
+                                {kind === 'guru' && (
+                                    <th className={TH}>Wali kelas</th>
+                                )}
                                 <th className={TH}>Status</th>
                                 <th className={cn(TH, 'text-right')}>
                                     <span className="sr-only">Aksi</span>
@@ -247,11 +251,12 @@ export default function Staff({
                                 >
                                     {genderLabel(person.gender)}
                                 </td>
-                                <td className={TD}>
-                                    {(kind === 'guru'
-                                        ? person.homeroom
-                                        : person.position) || '-'}
-                                </td>
+                                <td className={TD}>{person.position || '-'}</td>
+                                {kind === 'guru' && (
+                                    <td className={TD}>
+                                        {person.homeroom || '-'}
+                                    </td>
+                                )}
                                 <td className={TD}>
                                     <StatusChip active={person.is_active} />
                                 </td>
@@ -383,7 +388,7 @@ function PersonFields({
     errors: Record<string, string | undefined>;
     person?: Person;
 }) {
-    const [gender, setGender] = useState<'L' | 'P' | ''>(person?.gender ?? '');
+    const [gender, setGender] = useState<'L' | 'P'>(person?.gender ?? 'L');
 
     return (
         <>
@@ -396,10 +401,10 @@ function PersonFields({
                     required
                 />
             </Field>
-            {kind === 'guru' ? (
+            {kind === 'guru' && (
                 <div className="grid gap-2">
                     <span className="text-sm leading-none font-medium">
-                        Jenis kelamin (opsional)
+                        Jenis kelamin
                     </span>
                     <Segmented
                         name="gender"
@@ -413,21 +418,27 @@ function PersonFields({
                     />
                     <InputError message={errors.gender} />
                 </div>
-            ) : (
-                <Field
-                    id="position"
-                    label="Jabatan (opsional)"
-                    error={errors.position}
-                >
-                    <Input
-                        id="position"
-                        name="position"
-                        defaultValue={person?.position ?? ''}
-                        maxLength={100}
-                        placeholder="Contoh: Tata usaha"
-                    />
-                </Field>
             )}
+            <Field
+                id="position"
+                label="Jabatan (opsional)"
+                error={errors.position}
+            >
+                <Input
+                    id="position"
+                    name="position"
+                    defaultValue={person?.position ?? ''}
+                    maxLength={100}
+                    placeholder={
+                        kind === 'guru'
+                            ? 'Contoh: Wakasek kurikulum'
+                            : 'Contoh: Tata usaha'
+                    }
+                />
+                <p className="text-sm font-medium text-muted-foreground">
+                    Kosongkan bila tidak ada; tampil sebagai "-".
+                </p>
+            </Field>
         </>
     );
 }
