@@ -26,8 +26,9 @@ class DashboardController extends Controller
             return redirect()->route('beranda');
         }
 
-        return Inertia::render('dashboard', [
+        return Inertia::render('panel/dashboard', [
             'summary' => $isLeader ? $this->summary() : null,
+            'now' => now()->format('H:i'),
         ]);
     }
 
@@ -56,10 +57,33 @@ class DashboardController extends Controller
             'date' => $today,
             'groups' => $groups,
             'pending_leave_requests' => LeaveRequest::where('status', 'menunggu')->count(),
+            'late_today' => DailyStatus::whereDate('date', $today)->where('status', 'terlambat')
+                ->with('user:id,name')->orderByDesc('late_minutes')->limit(5)->get()
+                ->map(fn (DailyStatus $status) => ['user_id' => $status->user_id, 'name' => $status->user->name ?? '', 'minutes' => (int) $status->late_minutes])
+                ->values(),
+            'week' => $this->week(),
             'absent_today' => DailyStatus::whereDate('date', $today)->where('status', 'alpa')
                 ->with('user:id,name')->limit(20)->get()
                 ->map(fn (DailyStatus $status) => ['user_id' => $status->user_id, 'name' => $status->user->name ?? ''])
                 ->values(),
         ];
+    }
+
+    /**
+     * Persentase hadir (hadir, terlambat, cepat pulang) dari status yang tercatat,
+     * untuk 7 hari terakhir yang punya data; hari libur tanpa catatan dilewati.
+     *
+     * @return list<array{date: string, percent: int}>
+     */
+    private function week(): array
+    {
+        return DailyStatus::whereDate('date', '>', today()->subDays(7)->toDateString())
+            ->whereDate('date', '<=', today()->toDateString())
+            ->selectRaw("date, count(*) as total, sum(case when status in ('hadir','terlambat','cepat_pulang') then 1 else 0 end) as present")
+            ->groupBy('date')->orderBy('date')->get()
+            ->map(fn ($row) => [
+                'date' => substr((string) $row->getRawOriginal('date'), 0, 10),
+                'percent' => (int) round(100 * (int) $row->present / max(1, (int) $row->total)),
+            ])->values()->all();
     }
 }

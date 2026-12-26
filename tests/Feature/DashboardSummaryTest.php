@@ -26,6 +26,11 @@ class DashboardSummaryTest extends TestCase
         DailyStatus::create(['user_id' => $absent->id, 'date' => today()->subDay()->toDateString(), 'status' => 'hadir']);
 
         $this->actingAs($kepsek)->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page
+            ->component('panel/dashboard')
+            ->where('summary.late_today.0.minutes', 5)
+            // Kemarin 1 dari 1 hadir, hari ini 1 dari 2 (terlambat dihitung hadir).
+            ->where('summary.week.0.percent', 100)
+            ->where('summary.week.1.percent', 50)
             ->where('summary.groups.guru.statuses.terlambat', 1)
             ->where('summary.groups.siswa.total', 2)
             ->where('summary.groups.siswa.not_yet', 1)
