@@ -9,6 +9,7 @@ import {
     destroyDevice,
     resetDevices,
     resetPassword,
+    showPassword,
     update,
 } from '@/routes/panel/accounts';
 
@@ -56,11 +57,13 @@ export function AccountSection({
     userId,
     name,
     deviceLimit,
+    hasInitialPassword,
     devices: initialDevices,
 }: {
     userId: number;
     name: string;
     deviceLimit: number;
+    hasInitialPassword: boolean;
     devices: AccountDevice[];
 }) {
     const [limit, setLimit] = useState(deviceLimit);
@@ -69,6 +72,7 @@ export function AccountSection({
         null,
     );
     const [removing, setRemoving] = useState<AccountDevice | null>(null);
+    const [hasInitial, setHasInitial] = useState(hasInitialPassword);
     const keep = { preserveScroll: true, preserveState: true };
 
     const saveLimit = (value: number) => {
@@ -172,6 +176,30 @@ export function AccountSection({
                 </div>
             </div>
 
+            <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                    <p className="text-label-md">Kata sandi</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                        {hasInitial
+                            ? 'Masih memakai sandi awal.'
+                            : 'Sudah diganti pengguna. Reset bila lupa.'}
+                    </p>
+                </div>
+                {hasInitial && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-12 shrink-0"
+                        onClick={() =>
+                            router.post(showPassword.url(userId), {}, keep)
+                        }
+                    >
+                        <Icon name="visibility" />
+                        Lihat sandi
+                    </Button>
+                )}
+            </div>
+
             <div className="grid gap-2 min-[480px]:grid-cols-2">
                 <Button
                     type="button"
@@ -231,14 +259,18 @@ export function AccountSection({
             <ConfirmDialog
                 open={confirming === 'password'}
                 title={`Reset kata sandi ${name}?`}
-                description="Sandi lama tidak berlaku lagi. Sandi awal baru ditampilkan sekali dan wajib diganti saat masuk."
+                description="Sandi lama tidak berlaku lagi. Pengguna mendapat sandi awal baru."
                 confirm="Reset sandi"
                 onCancel={() => setConfirming(null)}
                 onConfirm={() =>
                     router.put(
                         resetPassword.url(userId),
                         {},
-                        { ...keep, onFinish: () => setConfirming(null) },
+                        {
+                            ...keep,
+                            onSuccess: () => setHasInitial(true),
+                            onFinish: () => setConfirming(null),
+                        },
                     )
                 }
             />

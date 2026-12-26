@@ -52,6 +52,7 @@ type Student = {
     class: string | null;
     status: 'aktif' | 'lulus' | 'pindah' | 'keluar';
     device_limit: number;
+    has_initial_password: boolean;
     devices: AccountDevice[];
 };
 
@@ -414,6 +415,9 @@ function StudentsTab({
                                 userId={editing.user_id}
                                 name={editing.name}
                                 deviceLimit={editing.device_limit}
+                                hasInitialPassword={
+                                    editing.has_initial_password
+                                }
                                 devices={editing.devices}
                             />
                         </>
