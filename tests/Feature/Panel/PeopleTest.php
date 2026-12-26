@@ -88,6 +88,32 @@ class PeopleTest extends TestCase
         $this->assertTrue($guru->fresh()?->hasAllRoles(['guru', 'wali_kelas', 'admin']));
     }
 
+    public function test_admin_cannot_take_over_or_demote_leader_accounts()
+    {
+        $kepsek = User::factory()->create(['name' => 'Kepsek'])->assignRole(Role::KepalaSekolah->value, Role::Guru->value);
+        $kepsek->teacher()->create(['nip' => '197001011995011001']);
+        $otherAdmin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $guru = User::factory()->create()->assignRole(Role::Guru->value);
+
+        foreach ([$kepsek, $otherAdmin] as $leader) {
+            $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $leader))->assertForbidden();
+            $this->actingAs($this->admin)->delete(route('panel.accounts.reset-devices', $leader))->assertForbidden();
+            $this->actingAs($this->admin)->put(route('panel.accounts.update', $leader), ['is_active' => false])->assertForbidden();
+            $this->actingAs($this->admin)->put(route('panel.accounts.update', $leader), ['roles' => ['guru']])->assertForbidden();
+        }
+        $this->actingAs($this->admin)->put(route('panel.people.update', $kepsek), ['name' => 'Diganti'])->assertForbidden();
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $guru), ['roles' => ['kepala_sekolah']])->assertSessionHasErrors('roles.0');
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $this->admin), ['roles' => ['kepala_sekolah']])->assertForbidden();
+        $this->assertTrue($kepsek->fresh()?->hasRole(Role::KepalaSekolah->value));
+        $this->assertTrue($otherAdmin->fresh()?->is_active);
+
+        $this->actingAs($this->admin)->get(route('panel.accounts.index', ['q' => 'Kepsek']))
+            ->assertInertia(fn ($page) => $page->where('users.total', 0));
+
+        $super = User::factory()->withTwoFactor()->create()->assignRole(Role::SuperAdmin->value);
+        $this->actingAs($super)->put(route('panel.accounts.reset-password', $kepsek))->assertSessionHasNoErrors();
+    }
+
     public function test_only_admins_manage_accounts()
     {
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
