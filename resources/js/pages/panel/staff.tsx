@@ -44,6 +44,7 @@ type Person = {
     homeroom: string | null;
     position: string | null;
     is_active: boolean;
+    editable: boolean;
 };
 
 const NOUN: Record<Kind, string> = { guru: 'guru', pegawai: 'pegawai' };
@@ -180,10 +181,12 @@ export default function Staff({
                                         <StatusChip active={person.is_active} />
                                     </div>
                                 </div>
-                                <EditButton
-                                    label={`Ubah ${person.name}`}
-                                    onClick={() => setEditing(person)}
-                                />
+                                {person.editable && (
+                                    <EditButton
+                                        label={`Ubah ${person.name}`}
+                                        onClick={() => setEditing(person)}
+                                    />
+                                )}
                             </li>
                         ))}
                         <li className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
@@ -240,10 +243,16 @@ export default function Staff({
                                     <StatusChip active={person.is_active} />
                                 </td>
                                 <td className={cn(TD, 'py-1 text-right')}>
-                                    <EditButton
-                                        label={`Ubah ${person.name}`}
-                                        onClick={() => setEditing(person)}
-                                    />
+                                    {person.editable ? (
+                                        <EditButton
+                                            label={`Ubah ${person.name}`}
+                                            onClick={() => setEditing(person)}
+                                        />
+                                    ) : (
+                                        <span className="text-sm font-medium text-muted-foreground">
+                                            Diatur Super Admin
+                                        </span>
+                                    )}
                                 </td>
                             </tr>
                         ))}

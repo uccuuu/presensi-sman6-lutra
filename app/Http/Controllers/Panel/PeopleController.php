@@ -87,8 +87,9 @@ class PeopleController extends Controller
         $model = $kind === 'guru' ? Teacher::class : Staff::class;
         $table = $kind === 'guru' ? 'teachers' : 'staff';
 
+        $protected = $this->protectedRoles($request->user());
         $people = $model::query()
-            ->with('user:id,name,is_active')
+            ->with('user:id,name,is_active', 'user.roles:id,name')
             ->when($kind === 'guru', fn ($query) => $query->with(['homeroomClasses' => fn ($query) => $query
                 ->whereHas('academicYear', fn ($year) => $year->where('is_active', true))]))
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
@@ -104,6 +105,8 @@ class PeopleController extends Controller
                 'homeroom' => $person instanceof Teacher ? $person->homeroomClasses->pluck('name')->join(', ') : null,
                 'position' => $person instanceof Staff ? $person->position : null,
                 'is_active' => (bool) $person->user?->is_active,
+                // Kepala sekolah juga guru, tetapi datanya hanya diubah Super Admin.
+                'editable' => ! $person->user?->hasAnyRole($protected),
             ]);
 
         return Inertia::render('panel/staff', ['people' => $people, 'filters' => ['jenis' => $kind, 'q' => $search]]);
