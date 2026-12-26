@@ -14,6 +14,7 @@ import { index as myActivities } from '@/routes/panel/my-activities';
 import { index as area } from '@/routes/panel/area';
 import { index as calendar } from '@/routes/panel/calendar';
 import { index as activityLog } from '@/routes/panel/activity-log';
+import { index as announcementsPanel } from '@/routes/panel/announcements';
 
 export type NavItem = {
     label: string;
@@ -131,6 +132,14 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             icon: 'map',
         }),
         roles: ['kepala_sekolah', 'super_admin'],
+    },
+    {
+        item: () => ({
+            label: 'Pengumuman',
+            href: announcementsPanel.url(),
+            icon: 'campaign',
+        }),
+        roles: ['admin', 'kepala_sekolah', 'pembina'],
     },
     {
         item: () => ({
