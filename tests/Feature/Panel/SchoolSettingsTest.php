@@ -88,4 +88,16 @@ class SchoolSettingsTest extends TestCase
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
         $this->actingAs($kepsek)->get(route('panel.settings.index'))->assertForbidden();
     }
+
+    public function test_calendar_page_lists_events_of_the_month()
+    {
+        CalendarEvent::create(['date' => '2027-01-15', 'type' => 'kokurikuler', 'description' => 'Kokurikuler']);
+        CalendarEvent::create(['date' => '2027-02-01', 'type' => 'libur', 'description' => 'Libur']);
+
+        $this->actingAs($this->admin)->get(route('panel.calendar.index', ['bulan' => '2027-01']))
+            ->assertInertia(fn ($page) => $page->component('panel/calendar')
+                ->where('month', '2027-01')
+                ->has('events', 1)
+                ->where('events.0.date', '2027-01-15'));
+    }
 }
