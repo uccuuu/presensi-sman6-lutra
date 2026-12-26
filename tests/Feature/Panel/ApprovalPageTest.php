@@ -27,7 +27,7 @@ class ApprovalPageTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('panel/approvals')
                 ->has('requests', 1)
                 ->where('requests.0.name', 'Rosmiati')
-                ->where('requests.0.role', 'Pegawai'));
+                ->where('requests.0.role', 'Tenaga kependidikan'));
 
         $this->actingAs($staff)->get(route('panel.approvals.index'))->assertForbidden();
     }

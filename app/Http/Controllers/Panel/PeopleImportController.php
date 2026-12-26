@@ -65,7 +65,7 @@ class PeopleImportController extends Controller
         }
         $writer->close();
 
-        return response()->download($path, "templat-{$kind}.xlsx", ['Cache-Control' => 'no-store'])->setPrivate()->deleteFileAfterSend();
+        return response()->download($path, "templat-{$this->slug($kind)}.xlsx", ['Cache-Control' => 'no-store'])->setPrivate()->deleteFileAfterSend();
     }
 
     public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse|BinaryFileResponse
@@ -161,9 +161,9 @@ class PeopleImportController extends Controller
         }, $rows));
 
         $className = $targetClass ? $classes->search($targetClass) : false;
-        activity('akun')->causedBy($request->user())->log('Impor '.count($credentials)." akun {$kind}".($className ? " ke kelas {$className}" : ''));
+        activity('akun')->causedBy($request->user())->log('Impor '.count($credentials).' akun '.self::LABELS[$kind].($className ? " ke kelas {$className}" : ''));
 
-        return $this->download("akun-{$kind}-".now()->format('Ymd-His').'.xlsx', $credentials);
+        return $this->download("akun-{$this->slug($kind)}-".now()->format('Ymd-His').'.xlsx', $credentials);
     }
 
     /**
@@ -204,6 +204,14 @@ class PeopleImportController extends Controller
         };
     }
 
+    /** Nama tampilan; kunci 'pegawai' tetap dipakai di route dan peran. */
+    private const LABELS = ['siswa' => 'siswa', 'guru' => 'guru', 'pegawai' => 'tenaga kependidikan'];
+
+    private function slug(string $kind): string
+    {
+        return str_replace(' ', '-', self::LABELS[$kind]);
+    }
+
     public const RELIGIONS = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Khonghucu'];
 
     /**
@@ -227,7 +235,7 @@ class PeopleImportController extends Controller
             ],
             'pegawai' => [
                 ['nama', 'Nama', true, 'Nama lengkap beserta gelar'],
-                ['nip', 'NIP', true, 'NIP atau nomor pegawai, format sel Teks. Menjadi username'],
+                ['nip', 'NIP', true, 'NIP atau nomor induk, format sel Teks. Menjadi username'],
                 ['jabatan', 'Jabatan', false, 'Mis. Tata usaha, Operator sekolah'],
             ],
             default => [
