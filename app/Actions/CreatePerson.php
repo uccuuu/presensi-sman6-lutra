@@ -33,7 +33,7 @@ class CreatePerson
                     'school_class_id' => $data['school_class_id'] ?? null,
                 ]),
                 Role::Pegawai => $user->staff()->create(['nip' => $data['identifier'], 'position' => $data['position'] ?? null]),
-                Role::Pembina => null,
+                Role::Pembina, Role::Admin, Role::KepalaSekolah => null,
                 default => $user->teacher()->create(['nip' => $data['identifier'], 'gender' => $data['gender'] ?? null]),
             };
 

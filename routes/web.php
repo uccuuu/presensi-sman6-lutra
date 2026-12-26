@@ -4,6 +4,7 @@ use App\Http\Controllers\CorrectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Panel\ActivityController;
 use App\Http\Controllers\Panel\ActivityLogController;
+use App\Http\Controllers\Panel\AdminAccountController;
 use App\Http\Controllers\Panel\AnnouncementController as PanelAnnouncementController;
 use App\Http\Controllers\Panel\ApprovalController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
@@ -115,6 +116,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('panel/impor/{kind}/templat', [PeopleImportController::class, 'template'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.import.template');
     Route::post('panel/impor/{kind}', [PeopleImportController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->middleware('throttle:10,1')->name('panel.import.store');
     Route::put('panel/orang/{user}', [PeopleController::class, 'update'])->name('panel.people.update');
+    Route::get('panel/akun-admin', [AdminAccountController::class, 'index'])->name('panel.admins.index');
+    Route::post('panel/akun-admin', [AdminAccountController::class, 'store'])->name('panel.admins.store');
+    Route::put('panel/akun-admin/{user}/peran', [AdminAccountController::class, 'updateRole'])->name('panel.admins.role');
     Route::get('panel/akun', [PeopleController::class, 'accounts'])->name('panel.accounts.index');
     Route::put('panel/akun/{user}', [PeopleController::class, 'updateAccount'])->name('panel.accounts.update');
     Route::put('panel/akun/{user}/reset-sandi', [PeopleController::class, 'resetPassword'])->name('panel.accounts.reset-password');
