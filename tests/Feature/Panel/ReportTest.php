@@ -103,4 +103,23 @@ class ReportTest extends TestCase
         $other = User::factory()->create()->assignRole(Role::Pembina->value);
         $this->actingAs($other)->get(route('panel.reports.attendance', $query))->assertForbidden();
     }
+
+    public function test_report_page_previews_rows_for_leaders_only()
+    {
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        User::factory()->create(['name' => 'Rina'])->assignRole(Role::Guru->value);
+
+        $this->actingAs($kepsek)->get(route('panel.reports.index'))
+            ->assertInertia(fn ($page) => $page->component('panel/reports')
+                ->where('filters.group', 'guru')
+                ->where('total', 1)
+                ->where('rows.0.1', 'Rina')
+                ->where('headings.2', 'NIP'));
+
+        $this->actingAs($kepsek)->get(route('panel.reports.index', ['group' => 'kelas']))
+            ->assertInertia(fn ($page) => $page->where('title', null));
+
+        $guru = User::factory()->create()->assignRole(Role::Guru->value);
+        $this->actingAs($guru)->get(route('panel.reports.index'))->assertForbidden();
+    }
 }
