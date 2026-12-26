@@ -13,9 +13,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Spatie\SimpleExcel\SimpleExcelWriter;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use OpenSpout\Common\Entity\Row;
+use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Unduh rekap presensi harian sebagai PDF berkop atau Excel (FR-REP-01 s.d. FR-REP-04). */
@@ -56,7 +57,12 @@ class ReportController extends Controller
 
         if ($data['format'] === 'xlsx') {
             $path = tempnam(sys_get_temp_dir(), 'rekap').'.xlsx';
-            SimpleExcelWriter::create($path)->noHeaderRow()->addRow($headings)->addRows($rows)->close();
+            $writer = SimpleExcelWriter::create($path)->noHeaderRow();
+            // Nama bisa diubah pemiliknya sendiri: teks berawalan "=" tidak boleh menjadi rumus di Excel kepala sekolah.
+            foreach ([$headings, ...$rows] as $row) {
+                $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
+            }
+            $writer->close();
 
             return response()->download($path, "{$filename}.xlsx")->deleteFileAfterSend();
         }

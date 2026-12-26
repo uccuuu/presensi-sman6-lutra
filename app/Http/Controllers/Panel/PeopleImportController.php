@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use OpenSpout\Common\Entity\Row;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -127,10 +128,15 @@ class PeopleImportController extends Controller
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
         $writer = SimpleExcelWriter::create($path);
+        $header = $header ?: array_keys($rows[0] ?? []);
         if ($header !== []) {
             $writer->addHeader($header);
         }
-        $writer->addRows($rows)->close();
+        // Nama dari berkas impor ditulis sebagai teks, bukan rumus.
+        foreach ($rows as $row) {
+            $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
+        }
+        $writer->close();
 
         return response()->download($path, $filename, ['Cache-Control' => 'no-store'])->setPrivate()->deleteFileAfterSend();
     }
