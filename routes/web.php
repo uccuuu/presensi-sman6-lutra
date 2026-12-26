@@ -123,6 +123,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('panel/akun/{user}', [PeopleController::class, 'updateAccount'])->name('panel.accounts.update');
     Route::put('panel/akun/{user}/reset-sandi', [PeopleController::class, 'resetPassword'])->name('panel.accounts.reset-password');
     Route::delete('panel/akun/{user}/perangkat', [PeopleController::class, 'resetDevices'])->name('panel.accounts.reset-devices');
+    Route::delete('panel/akun/{user}/perangkat/{device}', [PeopleController::class, 'destroyDevice'])->whereNumber('device')->name('panel.accounts.destroy-device');
 
     Route::get('panel/rekap', [ReportController::class, 'index'])->name('panel.reports.index');
     Route::get('panel/rekap/presensi', [ReportController::class, 'attendance'])->middleware('throttle:20,1')->name('panel.reports.attendance');
