@@ -71,6 +71,7 @@ class PeopleController extends Controller
                 ->map(fn (Teacher $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
                 ->sortBy('name')->values(),
             'canManageClasses' => $request->user()->can('manage-school'),
+            'importColumns' => PeopleImportController::columns('siswa'),
         ]);
     }
 
@@ -109,7 +110,11 @@ class PeopleController extends Controller
                 'editable' => ! $person->user?->hasAnyRole($protected),
             ]);
 
-        return Inertia::render('panel/staff', ['people' => $people, 'filters' => ['jenis' => $kind, 'q' => $search]]);
+        return Inertia::render('panel/staff', [
+            'people' => $people,
+            'filters' => ['jenis' => $kind, 'q' => $search],
+            'importColumns' => PeopleImportController::columns($kind),
+        ]);
     }
 
     /** Akun dan perangkat (PA-10): cari akun, lihat perangkat terdaftar, atur batas, reset perangkat dan sandi. */
