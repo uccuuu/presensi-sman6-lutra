@@ -218,6 +218,44 @@
     body {
         @apply bg-background text-foreground;
     }
+
+    /* Panah pilihan dan ikon tanggal/jam: berjarak 16 px dari tepi kanan, sama dengan jarak teks dari tepi kiri. */
+    select:not([multiple]) {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960' fill='%234a5f82'%3E%3Cpath d='M480-361q-8 0-15-2.5t-13-8.5L268-556q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-372q-6 6-13 8.5t-15 2.5Z'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        background-size: 1.25rem;
+    }
+
+    input:is(
+            [type='date'],
+            [type='month'],
+            [type='time'],
+            [type='datetime-local']
+        )::-webkit-calendar-picker-indicator {
+        margin: 0 0 0 auto;
+        padding: 0;
+        width: 1.25rem;
+        height: 1.25rem;
+        cursor: pointer;
+        opacity: 1;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960' fill='%234a5f82'%3E%3Cpath d='M200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-40q0-17 11.5-28.5T280-880q17 0 28.5 11.5T320-840v40h320v-40q0-17 11.5-28.5T680-880q17 0 28.5 11.5T720-840v40h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Z'/%3E%3C/svg%3E")
+            center / contain no-repeat;
+    }
+
+    input[type='time']::-webkit-calendar-picker-indicator {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960' fill='%234a5f82'%3E%3Cpath d='M520-496v-144q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640v159q0 8 3 15.5t9 13.5l132 132q11 11 28 11t28-11q11-11 11-28t-11-28L520-496ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-400Zm0 320q133 0 226.5-93.5T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160Z'/%3E%3C/svg%3E");
+    }
+
+    input:is(
+            [type='date'],
+            [type='month'],
+            [type='time'],
+            [type='datetime-local']
+        )::-webkit-datetime-edit {
+        padding: 0;
+    }
 }
 
 @layer components {
@@ -286,4 +324,15 @@
     height: 44px;
     line-height: 44px;
     font-size: 22px;
+}
+
+/* Di luar layer agar menang atas utilitas `flex` milik Input: isian tanggal/jam harus block
+   supaya ikonnya menempel ke tepi kanan (berjarak 16 px), bukan tepat setelah teks. */
+input:is(
+    [type='date'],
+    [type='month'],
+    [type='time'],
+    [type='datetime-local']
+) {
+    display: block;
 }
