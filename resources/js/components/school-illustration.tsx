@@ -378,70 +378,82 @@ function TeacherMan() {
                 strokeWidth=".7"
                 strokeLinejoin="round"
             />
-            {/* leher (lebar seperti orang dewasa) dan kepala */}
+            {/* leher lebar dan pendek, kepala diturunkan agar proporsional */}
             <path
-                d="M25.3 29 L35.7 29 L36.3 39.5 Q30.5 42.5 24.7 39.5 Z"
+                d="M25.3 32 L35.7 32 L36.3 39.5 Q30.5 42.5 24.7 39.5 Z"
                 fill="#DB9B76"
             />
-            <ellipse cx="30.5" cy="20.5" rx="10.5" ry="11.5" fill="#EDB48F" />
-            <ellipse cx="20.3" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
-            <ellipse cx="40.7" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
-            {/* rambut pendek rapi */}
-            <path
-                d="M19.5 20 Q18 9 25 6 Q31 3.5 37 6 Q43 9 41.5 20 Q40.5 13.5 36 12 Q30 13.5 25.5 11.5 Q21.5 13.5 19.5 20 Z"
-                fill="#2A2522"
-            />
-            <path
-                d="M25.5 11.5 Q29 8 34 8.5"
-                stroke="#4A4440"
-                strokeWidth="1.2"
-                fill="none"
-                strokeLinecap="round"
-            />
-            {/* kacamata */}
-            <rect
-                x="23.3"
-                y="18.6"
-                width="6.6"
-                height="5.2"
-                rx="2"
-                fill="#FFFFFF"
-                fillOpacity=".25"
-                stroke="#2B2B33"
-                strokeWidth="1"
-            />
-            <rect
-                x="31.6"
-                y="18.6"
-                width="6.6"
-                height="5.2"
-                rx="2"
-                fill="#FFFFFF"
-                fillOpacity=".25"
-                stroke="#2B2B33"
-                strokeWidth="1"
-            />
-            <path d="M29.9 20.6 L31.6 20.6" stroke="#2B2B33" strokeWidth="1" />
-            <ellipse cx="26.6" cy="21.3" rx="1.1" ry="1.4" fill="#2B2B33" />
-            <ellipse cx="34.9" cy="21.3" rx="1.1" ry="1.4" fill="#2B2B33" />
-            <path
-                d="M24 17 L28.5 16.5 M32.5 16.5 L37 17"
-                stroke="#2A2522"
-                strokeWidth="1.1"
-                strokeLinecap="round"
-            />
-            {/* kumis tipis dan senyum */}
-            <path
-                d="M27.3 26.6 Q30.7 25.2 34.1 26.6 Q30.7 27.5 27.3 26.6 Z"
-                fill="#2A2522"
-            />
-            <path
-                d="M28.3 28.8 Q30.7 30 33.1 28.8"
-                stroke="#B9654F"
-                strokeWidth="1"
-                fill="none"
-                strokeLinecap="round"
-            />
+            <g transform="translate(0 3)">
+                <ellipse
+                    cx="30.5"
+                    cy="20.5"
+                    rx="10.5"
+                    ry="11.5"
+                    fill="#EDB48F"
+                />
+                <ellipse cx="20.3" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
+                <ellipse cx="40.7" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
+                {/* rambut pendek rapi */}
+                <path
+                    d="M19.5 20 Q18 9 25 6 Q31 3.5 37 6 Q43 9 41.5 20 Q40.5 13.5 36 12 Q30 13.5 25.5 11.5 Q21.5 13.5 19.5 20 Z"
+                    fill="#2A2522"
+                />
+                <path
+                    d="M25.5 11.5 Q29 8 34 8.5"
+                    stroke="#4A4440"
+                    strokeWidth="1.2"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+                {/* kacamata */}
+                <rect
+                    x="23.3"
+                    y="18.6"
+                    width="6.6"
+                    height="5.2"
+                    rx="2"
+                    fill="#FFFFFF"
+                    fillOpacity=".25"
+                    stroke="#2B2B33"
+                    strokeWidth="1"
+                />
+                <rect
+                    x="31.6"
+                    y="18.6"
+                    width="6.6"
+                    height="5.2"
+                    rx="2"
+                    fill="#FFFFFF"
+                    fillOpacity=".25"
+                    stroke="#2B2B33"
+                    strokeWidth="1"
+                />
+                <path
+                    d="M29.9 20.6 L31.6 20.6"
+                    stroke="#2B2B33"
+                    strokeWidth="1"
+                />
+                <ellipse cx="26.6" cy="21.3" rx="1.1" ry="1.4" fill="#2B2B33" />
+                <ellipse cx="34.9" cy="21.3" rx="1.1" ry="1.4" fill="#2B2B33" />
+                <path
+                    d="M24 17 L28.5 16.5 M32.5 16.5 L37 17"
+                    stroke="#2A2522"
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                />
+                {/* kumis tipis dan senyum */}
+                <path
+                    d="M27.3 26.6 Q30.7 25.2 34.1 26.6 Q30.7 27.5 27.3 26.6 Z"
+                    fill="#2A2522"
+                />
+                <path
+                    d="M28.3 28.8 Q30.7 30 33.1 28.8"
+                    stroke="#B9654F"
+                    strokeWidth="1"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+            </g>
         </>
     );
 }
@@ -484,65 +496,67 @@ function TeacherWoman() {
             {/* tangan */}
             <ellipse cx="13.5" cy="76" rx="3" ry="2.8" fill="#EDB48F" />
             <ellipse cx="48.5" cy="76" rx="3" ry="2.8" fill="#EDB48F" />
-            {/* jilbab hitam menutup leher, berakhir di dada */}
-            <path
-                d="M18 26 Q16 5 31 5 Q46 5 44 26 L45 40 Q38 49 31 49 Q24 49 17 40 Z"
-                fill="#23262D"
-            />
-            <path
-                d="M20 31 Q25 41 31 41 Q37 41 42 31"
-                stroke="#353943"
-                strokeWidth="1.2"
-                fill="none"
-                strokeLinecap="round"
-            />
-            {/* wajah */}
-            <ellipse cx="31" cy="22" rx="9" ry="10.5" fill="#EDB48F" />
-            <path
-                d="M22 18 Q22 9 31 9 Q40 9 40 18 Q36 12.5 31 12.5 Q26 12.5 22 18 Z"
-                fill="#23262D"
-            />
-            {/* mata tersenyum, alis, pipi, bibir merah */}
-            <path
-                d="M25.8 22.6 Q27.6 20.8 29.4 22.6"
-                stroke="#2B2B33"
-                strokeWidth="1.3"
-                fill="none"
-                strokeLinecap="round"
-            />
-            <path
-                d="M32.6 22.6 Q34.4 20.8 36.2 22.6"
-                stroke="#2B2B33"
-                strokeWidth="1.3"
-                fill="none"
-                strokeLinecap="round"
-            />
-            <path
-                d="M25.3 18.6 L29 18.1 M33 18.1 L36.7 18.6"
-                stroke="#4A3328"
-                strokeWidth="1"
-                strokeLinecap="round"
-            />
-            <ellipse
-                cx="25.2"
-                cy="26"
-                rx="2"
-                ry="1.2"
-                fill="#E8907A"
-                opacity=".55"
-            />
-            <ellipse
-                cx="36.8"
-                cy="26"
-                rx="2"
-                ry="1.2"
-                fill="#E8907A"
-                opacity=".55"
-            />
-            <path
-                d="M28.5 27.6 Q31 30 33.5 27.6 Q31 28.6 28.5 27.6 Z"
-                fill="#D9534F"
-            />
+            {/* jilbab hitam menutup leher, berakhir di dada; kepala diturunkan agar leher tidak panjang */}
+            <g transform="translate(0 4)">
+                <path
+                    d="M18 26 Q16 5 31 5 Q46 5 44 26 L45 35 Q38 43.5 31 43.5 Q24 43.5 17 35 Z"
+                    fill="#23262D"
+                />
+                <path
+                    d="M20.5 30 Q25 37 31 37 Q37 37 41.5 30"
+                    stroke="#353943"
+                    strokeWidth="1.2"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+                {/* wajah */}
+                <ellipse cx="31" cy="22" rx="9" ry="10.5" fill="#EDB48F" />
+                <path
+                    d="M22 18 Q22 9 31 9 Q40 9 40 18 Q36 12.5 31 12.5 Q26 12.5 22 18 Z"
+                    fill="#23262D"
+                />
+                {/* mata tersenyum, alis, pipi, bibir merah */}
+                <path
+                    d="M25.8 22.6 Q27.6 20.8 29.4 22.6"
+                    stroke="#2B2B33"
+                    strokeWidth="1.3"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M32.6 22.6 Q34.4 20.8 36.2 22.6"
+                    stroke="#2B2B33"
+                    strokeWidth="1.3"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M25.3 18.6 L29 18.1 M33 18.1 L36.7 18.6"
+                    stroke="#4A3328"
+                    strokeWidth="1"
+                    strokeLinecap="round"
+                />
+                <ellipse
+                    cx="25.2"
+                    cy="26"
+                    rx="2"
+                    ry="1.2"
+                    fill="#E8907A"
+                    opacity=".55"
+                />
+                <ellipse
+                    cx="36.8"
+                    cy="26"
+                    rx="2"
+                    ry="1.2"
+                    fill="#E8907A"
+                    opacity=".55"
+                />
+                <path
+                    d="M28.5 27.6 Q31 30 33.5 27.6 Q31 28.6 28.5 27.6 Z"
+                    fill="#D9534F"
+                />
+            </g>
         </>
     );
 }
