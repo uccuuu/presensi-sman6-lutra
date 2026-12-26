@@ -17,6 +17,7 @@ import { index as activityLog } from '@/routes/panel/activity-log';
 import { index as announcementsPanel } from '@/routes/panel/announcements';
 import { index as staffIndex } from '@/routes/panel/staff';
 import { index as schedulesIndex } from '@/routes/panel/schedules';
+import { index as adminsIndex } from '@/routes/panel/admins';
 
 export type NavItem = {
     label: string;
@@ -143,6 +144,14 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             icon: 'menu_book',
         }),
         roles: ['admin', 'kepala_sekolah'],
+    },
+    {
+        item: () => ({
+            label: 'Akun admin',
+            href: adminsIndex.url(),
+            icon: 'manage_accounts',
+        }),
+        roles: ['super_admin'],
     },
     {
         item: () => ({
