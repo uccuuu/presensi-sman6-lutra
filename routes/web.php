@@ -132,6 +132,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('panel/kalender', [SchoolSettingsController::class, 'storeCalendarEvent'])->name('panel.calendar.store');
     Route::delete('panel/kalender/{event}', [SchoolSettingsController::class, 'destroyCalendarEvent'])->name('panel.calendar.destroy');
 
+    Route::get('panel/area', [AttendanceAreaController::class, 'index'])->name('panel.area.index');
     Route::put('panel/area/base', [AttendanceAreaController::class, 'updateBase'])
         ->middleware('throttle:10,1')->name('panel.area.base');
     Route::put('panel/area/expansion', [AttendanceAreaController::class, 'updateExpansion'])

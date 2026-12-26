@@ -11,6 +11,7 @@ import { index as approvals } from '@/routes/panel/approvals';
 import { index as journals } from '@/routes/panel/journals';
 import { index as activities } from '@/routes/panel/activities';
 import { index as myActivities } from '@/routes/panel/my-activities';
+import { index as area } from '@/routes/panel/area';
 
 export type NavItem = {
     label: string;
@@ -111,6 +112,15 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             icon: 'menu_book',
         }),
         roles: ['admin', 'kepala_sekolah'],
+    },
+    {
+        item: () => ({
+            label: 'Area absensi',
+            short: 'Area',
+            href: area.url(),
+            icon: 'map',
+        }),
+        roles: ['kepala_sekolah', 'super_admin'],
     },
 ];
 
