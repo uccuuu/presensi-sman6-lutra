@@ -17,10 +17,43 @@ use Illuminate\Support\Facades\Validator as ValidatorFactory;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /** Tahun ajaran, kelas dan wali kelas, mata pelajaran, serta jadwal mengajar (FR-DATA-02). */
 class ClassController extends Controller
 {
+    private const DAYS = [1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu', 4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu'];
+
+    /** Jadwal pelajaran (PA-11): jadwal satu kelas tahun ajaran aktif, dikelompokkan per hari di halaman. */
+    public function schedules(Request $request): Response
+    {
+        Gate::authorize('manage-school');
+        $year = AcademicYear::where('is_active', true)->first();
+        $classes = $year ? SchoolClass::where('academic_year_id', $year->id)->orderBy('grade')->orderBy('name')->get(['id', 'name']) : collect();
+        $class = $classes->firstWhere('id', $request->integer('kelas')) ?? $classes->first();
+
+        return Inertia::render('panel/schedules', [
+            'year' => $year?->only('id', 'name'),
+            'classes' => $classes,
+            'classId' => $class?->id,
+            'schedules' => $class ? Schedule::where('school_class_id', $class->id)
+                ->with(['subject:id,name', 'teacher.user:id,name'])->orderBy('day')->orderBy('period')->get()
+                ->map(fn (Schedule $schedule) => [
+                    'id' => $schedule->id,
+                    'day' => $schedule->day,
+                    'period' => $schedule->period,
+                    'starts_at' => substr((string) $schedule->starts_at, 0, 5),
+                    'ends_at' => substr((string) $schedule->ends_at, 0, 5),
+                    'subject' => $schedule->subject->name ?? '',
+                    'teacher' => $schedule->teacher?->user?->name ?? '',
+                ]) : [],
+            'subjects' => Subject::orderBy('name')->get(['id', 'name']),
+            'teachers' => Teacher::with('user:id,name')->get()
+                ->map(fn (Teacher $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
+                ->sortBy('name')->values(),
+        ]);
+    }
+
     public function storeYear(Request $request): RedirectResponse
     {
         Gate::authorize('manage-school');
@@ -94,6 +127,8 @@ class ClassController extends Controller
                 Rule::unique('schedules')->where('school_class_id', $class->id)->where('day', $request->integer('day'))],
             'starts_at' => ['required', 'date_format:H:i'],
             'ends_at' => ['required', 'date_format:H:i', 'after:starts_at'],
+        ], [
+            'period.unique' => 'Jam ke-:input hari '.(self::DAYS[$request->integer('day')] ?? '').' sudah terisi di kelas ini.',
         ]);
         Schedule::create([...$data, 'school_class_id' => $class->id]);
 
