@@ -255,3 +255,60 @@ export function EditButton({
         </button>
     );
 }
+
+/** Dialog konfirmasi untuk tindakan yang tidak bisa dibatalkan (reset perangkat, reset sandi). */
+export function ConfirmDialog({
+    open,
+    title,
+    description,
+    confirm,
+    destructive = false,
+    onConfirm,
+    onCancel,
+}: {
+    open: boolean;
+    title: string;
+    description: string;
+    confirm: string;
+    destructive?: boolean;
+    onConfirm: () => void;
+    onCancel: () => void;
+}) {
+    return (
+        <Dialog open={open} onOpenChange={(value) => !value && onCancel()}>
+            <DialogContent>
+                <DialogTitle>{title}</DialogTitle>
+                <DialogDescription>{description}</DialogDescription>
+                <div className="grid grid-cols-2 gap-3">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-12"
+                        onClick={onCancel}
+                    >
+                        Batal
+                    </Button>
+                    <Button
+                        type="button"
+                        variant={destructive ? 'destructive' : 'default'}
+                        className="min-h-12"
+                        onClick={onConfirm}
+                    >
+                        {confirm}
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export const ROLE_LABELS: Record<string, string> = {
+    super_admin: 'Super Admin',
+    admin: 'Admin',
+    kepala_sekolah: 'Kepala Sekolah',
+    guru: 'Guru',
+    wali_kelas: 'Wali kelas',
+    pembina: 'Pembina',
+    pegawai: 'Pegawai',
+    siswa: 'Siswa',
+};
