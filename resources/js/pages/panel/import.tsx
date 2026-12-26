@@ -18,14 +18,7 @@ const KINDS: [Kind, string][] = [
     ['pegawai', 'Data pegawai'],
 ];
 
-const COLUMN_HINTS: Record<string, string> = {
-    nama: 'Nama lengkap',
-    nisn: 'NISN 10 digit (format sel Teks)',
-    nip: 'NIP (format sel Teks)',
-    jenis_kelamin: 'L atau P',
-    kelas: 'Nama kelas di tahun ajaran aktif, mis. X-1',
-    jabatan: 'Mis. Tata usaha',
-};
+type Column = { key: string; label: string; required: boolean; hint: string };
 
 /**
  * Impor Excel (PA-09, FR-DATA-01). Semua baris diperiksa dulu; bila ada yang salah tidak ada yang disimpan.
@@ -38,7 +31,7 @@ export default function Import({
     csrf,
 }: {
     kind: Kind;
-    columns: string[];
+    columns: Column[];
     maxRows: number;
     csrf: string;
 }) {
@@ -137,13 +130,22 @@ export default function Import({
 
                     <div className="rounded-md bg-background p-3">
                         <p className="text-label-md">Kolom templat</p>
-                        <ul className="mt-1 grid gap-x-6 gap-y-1 text-sm font-medium text-muted-foreground min-[600px]:grid-cols-2">
+                        <p className="text-sm font-medium text-muted-foreground">
+                            Templat juga memuat lembar Petunjuk. Kolom tanpa
+                            tanda wajib boleh dikosongkan dan dilengkapi nanti.
+                        </p>
+                        <ul className="mt-2 grid gap-x-6 gap-y-2 text-sm font-medium text-muted-foreground min-[600px]:grid-cols-2">
                             {columns.map((column) => (
-                                <li key={column}>
+                                <li key={column.key}>
                                     <span className="font-semibold text-foreground">
-                                        {column}
+                                        {column.label}
                                     </span>
-                                    : {COLUMN_HINTS[column] ?? ''}
+                                    {column.required && (
+                                        <span className="ml-1 text-destructive">
+                                            (wajib)
+                                        </span>
+                                    )}
+                                    : {column.hint}
                                 </li>
                             ))}
                         </ul>
