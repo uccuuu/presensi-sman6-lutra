@@ -81,7 +81,7 @@ Super Admin, Admin, Kepala Sekolah, Guru, Wali Kelas, Pembina Kegiatan, Pegawai,
 | FR-AUTH-01 | Sistem menerima login dengan username dan kata sandi.                                                                                                         | W         | BE-04 |
 | FR-AUTH-02 | Sistem mengunci percobaan login sementara setelah 5 kali gagal dalam 1 menit untuk kombinasi username dan IP.                                                 | W         | BE-04 |
 | FR-AUTH-03 | Pengguna wajib mengganti kata sandi saat login pertama sebelum dapat membuka halaman lain.                                                                    | W         | BE-05 |
-| FR-AUTH-04 | Super Admin dan Admin wajib memakai 2FA berbasis aplikasi autentikator.                                                                                       | W         | BE-06 |
+| FR-AUTH-04 | Dicabut (27 Desember 2026, keputusan pemilik proyek): 2FA tidak dipakai. Sebelumnya Super Admin dan Admin wajib 2FA berbasis aplikasi autentikator.          | -         | BE-06 |
 | FR-AUTH-05 | Sistem mencatat token perangkat saat login. Login dari perangkat baru ditolak bila batas perangkat akun sudah tercapai, dengan pesan untuk menghubungi admin. | W         | BE-08 |
 | FR-AUTH-06 | Batas perangkat awal 1. Admin dapat mengubah batas per akun dan mereset perangkat; setiap perubahan tercatat.                                                 | W         | BE-08 |
 | FR-AUTH-07 | Pengguna dengan beberapa peran dapat berpindah tampilan peran tanpa login ulang.                                                                              | W         | BE-07 |

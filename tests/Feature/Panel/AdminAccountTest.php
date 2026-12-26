@@ -18,7 +18,7 @@ class AdminAccountTest extends TestCase
     {
         parent::setUp();
         $this->seed(RoleSeeder::class);
-        $this->super = User::factory()->withTwoFactor()->create(['name' => 'Operator'])->assignRole(Role::SuperAdmin->value);
+        $this->super = User::factory()->create(['name' => 'Operator'])->assignRole(Role::SuperAdmin->value);
     }
 
     public function test_super_admin_lists_and_creates_admin_accounts()
@@ -30,7 +30,6 @@ class AdminAccountTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('panel/admins')
                 ->has('users', 2)
                 ->where('users.0.role', 'super_admin')
-                ->where('users.0.two_factor', true)
                 ->where('users.1.role', 'kepala_sekolah'));
 
         $this->actingAs($this->super)->post(route('panel.admins.store'), [
@@ -57,10 +56,10 @@ class AdminAccountTest extends TestCase
         $this->assertTrue($kepsek->hasRole(Role::Guru->value));
         $this->assertFalse($kepsek->hasRole(Role::KepalaSekolah->value));
 
-        $other = User::factory()->withTwoFactor()->create()->assignRole(Role::SuperAdmin->value);
+        $other = User::factory()->create()->assignRole(Role::SuperAdmin->value);
         $this->actingAs($this->super)->put(route('panel.admins.role', $other), ['role' => 'admin'])->assertForbidden();
 
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $this->actingAs($admin)->get(route('panel.admins.index'))->assertForbidden();
         $this->actingAs($admin)->post(route('panel.admins.store'), ['name' => 'X', 'identifier' => 'x1', 'role' => 'admin'])->assertForbidden();
     }

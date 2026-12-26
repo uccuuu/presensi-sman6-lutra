@@ -20,7 +20,7 @@ class PeopleTest extends TestCase
     {
         parent::setUp();
         $this->seed(RoleSeeder::class);
-        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
     }
 
     public function test_admin_creates_a_student_with_a_one_time_password()
@@ -77,7 +77,7 @@ class PeopleTest extends TestCase
 
     public function test_admin_cannot_touch_super_admin_or_grant_admin()
     {
-        $super = User::factory()->withTwoFactor()->create()->assignRole(Role::SuperAdmin->value);
+        $super = User::factory()->create()->assignRole(Role::SuperAdmin->value);
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
 
         $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $super))->assertForbidden();
@@ -92,7 +92,7 @@ class PeopleTest extends TestCase
     {
         $kepsek = User::factory()->create(['name' => 'Kepsek'])->assignRole(Role::KepalaSekolah->value, Role::Guru->value);
         $kepsek->teacher()->create(['nip' => '197001011995011001']);
-        $otherAdmin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $otherAdmin = User::factory()->create()->assignRole(Role::Admin->value);
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
 
         foreach ([$kepsek, $otherAdmin] as $leader) {
@@ -110,7 +110,7 @@ class PeopleTest extends TestCase
         $this->actingAs($this->admin)->get(route('panel.accounts.index', ['q' => 'Kepsek']))
             ->assertInertia(fn ($page) => $page->where('users.total', 0));
 
-        $super = User::factory()->withTwoFactor()->create()->assignRole(Role::SuperAdmin->value);
+        $super = User::factory()->create()->assignRole(Role::SuperAdmin->value);
         $this->actingAs($super)->put(route('panel.accounts.reset-password', $kepsek))->assertSessionHasNoErrors();
     }
 
@@ -140,7 +140,7 @@ class PeopleTest extends TestCase
     {
         $student = User::factory()->create(['name' => 'Andi Saputra'])->assignRole(Role::Siswa->value);
         $student->devices()->create(['token_hash' => hash('sha256', 'a'), 'label' => 'Android · Chrome', 'last_used_at' => now()]);
-        User::factory()->withTwoFactor()->create(['name' => 'Andi Super'])->assignRole(Role::SuperAdmin->value);
+        User::factory()->create(['name' => 'Andi Super'])->assignRole(Role::SuperAdmin->value);
 
         $this->actingAs($this->admin)->get(route('panel.accounts.index', ['q' => 'andi']))
             ->assertInertia(fn ($page) => $page->component('panel/accounts')

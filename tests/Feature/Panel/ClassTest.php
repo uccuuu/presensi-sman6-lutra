@@ -21,7 +21,7 @@ class ClassTest extends TestCase
     {
         parent::setUp();
         $this->seed(RoleSeeder::class);
-        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
     }
 
     private function teacher(Role ...$roles): int

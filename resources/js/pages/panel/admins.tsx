@@ -44,7 +44,6 @@ type Account = {
     name: string;
     username: string;
     role: RoleName;
-    two_factor: boolean;
     is_active: boolean;
 };
 type Action = 'role' | 'password' | 'devices' | 'active';
@@ -54,9 +53,6 @@ const ROLES: Record<RoleName, [string, IconName]> = {
     admin: ['Admin', 'badge'],
     kepala_sekolah: ['Kepala Sekolah', 'person'],
 };
-// Verifikasi dua langkah hanya wajib untuk Admin dan Super Admin.
-const needsTwoFactor = (role: RoleName) => role !== 'kepala_sekolah';
-
 function RoleChip({ role }: { role: RoleName }) {
     return (
         <span
@@ -70,18 +66,6 @@ function RoleChip({ role }: { role: RoleName }) {
             <Icon name={ROLES[role][1]} className="text-base" />
             {ROLES[role][0]}
         </span>
-    );
-}
-
-function TwoFactorChip({ account }: { account: Account }) {
-    if (account.two_factor) {
-        return <Chip tone="hadir" icon="check_circle" label="Aktif" />;
-    }
-
-    return needsTwoFactor(account.role) ? (
-        <Chip tone="perhatian" icon="schedule" label="Belum aktif" />
-    ) : (
-        <Chip tone="netral" label="Tidak wajib" />
     );
 }
 
@@ -154,12 +138,6 @@ export default function Admins({ users }: { users: Account[] }) {
 
     return (
         <UserLayout title="Akun admin dan kepala sekolah" panel>
-            <p className="flex items-start gap-3 rounded-lg bg-accent p-4 text-sm font-medium text-primary">
-                <Icon name="error" className="text-xl" />
-                Admin dan Super Admin wajib mengaktifkan verifikasi dua langkah
-                sebelum memakai aplikasi.
-            </p>
-
             <Button
                 type="button"
                 className="min-h-12 min-[840px]:self-end"
@@ -186,10 +164,6 @@ export default function Admins({ users }: { users: Account[] }) {
                                 <RoleChip role={account.role} />
                                 <ActiveChip active={account.is_active} />
                             </div>
-                            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
-                                Verifikasi 2 langkah
-                                <TwoFactorChip account={account} />
-                            </p>
                             {account.role === 'super_admin' && (
                                 <p className="mt-2 text-sm font-medium text-muted-foreground">
                                     Tidak bisa diubah dari panel
@@ -208,7 +182,6 @@ export default function Admins({ users }: { users: Account[] }) {
                         <th className={TH}>Nama</th>
                         <th className={TH}>Username</th>
                         <th className={TH}>Peran</th>
-                        <th className={TH}>Verifikasi 2 langkah</th>
                         <th className={TH}>Status</th>
                         <th className={cn(TH, 'text-right')}>
                             <span className="sr-only">Aksi</span>
@@ -226,9 +199,6 @@ export default function Admins({ users }: { users: Account[] }) {
                         </td>
                         <td className={TD}>
                             <RoleChip role={account.role} />
-                        </td>
-                        <td className={TD}>
-                            <TwoFactorChip account={account} />
                         </td>
                         <td className={TD}>
                             <ActiveChip active={account.is_active} />

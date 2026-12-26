@@ -15,7 +15,7 @@ class ApprovalPageTest extends TestCase
     public function test_admin_sees_pending_requests_from_staff_and_teachers_only()
     {
         $this->seed(RoleSeeder::class);
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $staff = User::factory()->create(['name' => 'Rosmiati'])->assignRole(Role::Pegawai->value);
         $student = User::factory()->create()->assignRole(Role::Siswa->value);
         $student->student()->create(['nisn' => '0071234567', 'gender' => 'L']);

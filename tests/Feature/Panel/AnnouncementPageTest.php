@@ -18,7 +18,7 @@ class AnnouncementPageTest extends TestCase
     public function test_admin_sees_all_targets_with_recipient_counts_and_sent_list()
     {
         $this->seed(RoleSeeder::class);
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
         $class = $year->classes()->create(['name' => 'X-1', 'grade' => 10]);
         $student = User::factory()->create()->assignRole(Role::Siswa->value);
