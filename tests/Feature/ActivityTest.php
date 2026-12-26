@@ -58,6 +58,14 @@ class ActivityTest extends TestCase
 
         $this->assertSame([$member->student->id], $activity->members()->pluck('students.id')->all());
         $this->assertSame(1, $activity->sessions()->count());
+
+        $this->travelTo('2027-01-09 14:30');
+        $this->actingAs($this->admin)->get(route('panel.activities.index'))
+            ->assertInertia(fn ($page) => $page->component('panel/activities')
+                ->where('selected', $activity->id)
+                ->where('activities.0.members_count', 1)
+                ->where('sessions.0.state', 'dibuka'));
+        $this->actingAs($coach)->get(route('panel.activities.index'))->assertForbidden();
     }
 
     public function test_coach_must_have_the_pembina_role()
