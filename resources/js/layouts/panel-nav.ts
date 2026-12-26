@@ -16,6 +16,7 @@ import { index as calendar } from '@/routes/panel/calendar';
 import { index as activityLog } from '@/routes/panel/activity-log';
 import { index as announcementsPanel } from '@/routes/panel/announcements';
 import { index as staffIndex } from '@/routes/panel/staff';
+import { index as schedulesIndex } from '@/routes/panel/schedules';
 
 export type NavItem = {
     label: string;
@@ -74,6 +75,15 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             icon: 'manage_accounts',
         }),
         roles: ['admin', 'super_admin'],
+    },
+    {
+        item: () => ({
+            label: 'Jadwal pelajaran',
+            short: 'Jadwal',
+            href: schedulesIndex.url(),
+            icon: 'calendar_month',
+        }),
+        roles: ['admin'],
     },
     {
         item: () => ({

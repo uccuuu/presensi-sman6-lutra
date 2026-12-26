@@ -67,13 +67,21 @@ class ClassTest extends TestCase
         $slot = ['teacher_id' => $this->teacher(), 'subject_id' => Subject::firstOrFail()->id, 'day' => 1, 'period' => 1, 'starts_at' => '07:30', 'ends_at' => '08:15'];
 
         $this->actingAs($this->admin)->post(route('panel.schedules.store', $class), $slot)->assertSessionHasNoErrors();
-        $this->actingAs($this->admin)->post(route('panel.schedules.store', $class), $slot)->assertSessionHasErrors('period');
+        $this->actingAs($this->admin)->post(route('panel.schedules.store', $class), $slot)->assertSessionHasErrors(['period' => 'Jam ke-1 hari Senin sudah terisi di kelas ini.']);
         $this->actingAs($this->admin)->post(route('panel.schedules.store', $class), [...$slot, 'day' => 2])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->get(route('panel.schedules.index'))
+            ->assertInertia(fn ($page) => $page->component('panel/schedules')
+                ->where('classId', $class->id)
+                ->has('schedules', 2)
+                ->where('schedules.0.starts_at', '07:30')
+                ->where('schedules.0.subject', 'Matematika'));
     }
 
     public function test_only_admin_manages_classes()
     {
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->post(route('panel.subjects.store'), ['name' => 'Biologi'])->assertForbidden();
+        $this->actingAs($guru)->get(route('panel.schedules.index'))->assertForbidden();
     }
 }
