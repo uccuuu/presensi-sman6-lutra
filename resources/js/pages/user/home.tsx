@@ -4,7 +4,13 @@ import type { IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { StudentCard } from '@/components/user/student-card';
 import { UserAvatar } from '@/components/user/user-avatar';
-import { Chip, longDate, Panel, StatusChip } from '@/components/user/ui';
+import {
+    Chip,
+    greeting,
+    longDate,
+    Panel,
+    StatusChip,
+} from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { guide, history, homeroom } from '@/routes';
 import { index as activities } from '@/routes/activities';
@@ -41,18 +47,6 @@ type Props = {
     prayers: PrayerToday[];
     announcement: { id: number; title: string } | null;
 };
-
-function greeting(now: string): string {
-    const hour = Number(now.slice(0, 2));
-
-    return hour < 11
-        ? 'Selamat pagi'
-        : hour < 15
-          ? 'Selamat siang'
-          : hour < 18
-            ? 'Selamat sore'
-            : 'Selamat malam';
-}
 
 export default function Home({
     card,

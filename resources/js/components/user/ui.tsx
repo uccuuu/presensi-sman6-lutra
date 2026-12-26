@@ -143,3 +143,16 @@ export function Character({ className }: { className?: string }) {
         <StudentsIllustration className={className} />
     );
 }
+
+/** Salam sesuai jam server WITA ("07:15"). */
+export function greeting(now: string): string {
+    const hour = Number(now.slice(0, 2));
+
+    return hour < 11
+        ? 'Selamat pagi'
+        : hour < 15
+          ? 'Selamat siang'
+          : hour < 18
+            ? 'Selamat sore'
+            : 'Selamat malam';
+}
