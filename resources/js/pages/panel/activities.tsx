@@ -480,7 +480,10 @@ function MembersDialog({
                 }
             }}
         >
-            <DialogContent className="max-h-[90svh] grid-rows-[auto_auto_auto_minmax(0,1fr)_auto]">
+            <DialogContent
+                size="lg"
+                className="grid-rows-[auto_auto_auto_minmax(0,1fr)_auto] overflow-hidden"
+            >
                 <DialogTitle>Anggota {activity.name}</DialogTitle>
                 <DialogDescription>
                     {chosen.size} siswa dipilih

@@ -219,6 +219,15 @@
         @apply bg-background text-foreground;
     }
 
+    /* Bilah gulir disembunyikan di semua halaman dan dialog; gulir tetap jalan dengan sentuh, roda, dan keyboard. */
+    * {
+        scrollbar-width: none;
+    }
+
+    *::-webkit-scrollbar {
+        display: none;
+    }
+
     /* Panah pilihan dan ikon tanggal/jam: berjarak 16 px dari tepi kanan, sama dengan jarak teks dari tepi kiri. */
     select:not([multiple]) {
         appearance: none;

@@ -278,7 +278,7 @@ export function ConfirmDialog({
 }) {
     return (
         <Dialog open={open} onOpenChange={(value) => !value && onCancel()}>
-            <DialogContent>
+            <DialogContent size="sm">
                 <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>{description}</DialogDescription>
                 <div className="grid grid-cols-2 gap-3">

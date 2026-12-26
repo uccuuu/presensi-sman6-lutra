@@ -168,7 +168,7 @@ export function ImportDialog({
                 }
             }}
         >
-            <DialogContent className="max-h-[90svh] overflow-y-auto">
+            <DialogContent size="lg">
                 <DialogTitle>Impor data {NOUNS[kind]} dari Excel</DialogTitle>
                 <DialogDescription>
                     Isi templat, lalu unggah di sini. Bila ada baris yang salah,

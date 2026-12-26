@@ -67,7 +67,7 @@ export default function PasskeyItem({ passkey, onDelete }: Props) {
                         <Icon name="delete" />
                     </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent size="sm">
                     <DialogTitle>Hapus passkey?</DialogTitle>
                     <DialogDescription>
                         Passkey "{passkey.name}" tidak bisa dipakai masuk lagi
