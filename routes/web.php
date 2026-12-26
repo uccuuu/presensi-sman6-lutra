@@ -13,6 +13,7 @@ use App\Http\Controllers\Panel\JournalController as PanelJournalController;
 use App\Http\Controllers\Panel\MyActivityController;
 use App\Http\Controllers\Panel\PeopleController;
 use App\Http\Controllers\Panel\PeopleImportController;
+use App\Http\Controllers\Panel\PromotionController;
 use App\Http\Controllers\Panel\ReportController;
 use App\Http\Controllers\Panel\SchoolSettingsController;
 use App\Http\Controllers\User\ActivityAttendanceController;
@@ -57,6 +58,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('kelas/rekap', 'recap')->name('homeroom.recap');
         Route::get('kelas/koreksi', 'correction')->name('homeroom.correction');
         Route::get('kelas/pengumuman', 'classAnnouncement')->name('homeroom.announcement');
+        Route::get('kelas/kenaikan', 'promotion')->name('homeroom.promotion');
         Route::get('kelas/{class}/kehadiran', 'classAttendance')->name('classes.attendance');
     });
 
@@ -132,6 +134,13 @@ Route::middleware(['auth'])->group(function () {
     Route::post('panel/kelas', [ClassController::class, 'storeClass'])->name('panel.classes.store');
     Route::put('panel/kelas/{class}', [ClassController::class, 'updateClass'])->name('panel.classes.update');
     Route::post('panel/mapel', [ClassController::class, 'storeSubject'])->name('panel.subjects.store');
+    Route::get('panel/kenaikan-kelas', [PromotionController::class, 'index'])->name('panel.promotions.index');
+    Route::post('panel/kenaikan-kelas', [PromotionController::class, 'open'])->name('panel.promotions.open');
+    Route::delete('panel/kenaikan-kelas', [PromotionController::class, 'cancel'])->name('panel.promotions.cancel');
+    Route::post('panel/kenaikan-kelas/proses', [PromotionController::class, 'process'])->name('panel.promotions.process');
+    Route::get('panel/kenaikan-kelas/{promotionClass}', [PromotionController::class, 'edit'])->name('panel.promotions.edit');
+    Route::put('panel/kenaikan-kelas/{promotionClass}/buka', [PromotionController::class, 'reopen'])->name('panel.promotions.reopen');
+    Route::put('kenaikan-kelas/{promotionClass}', [PromotionController::class, 'decide'])->name('promotions.decide');
     Route::get('panel/jadwal', [ClassController::class, 'schedules'])->name('panel.schedules.index');
     Route::post('panel/kelas/{class}/jadwal', [ClassController::class, 'storeSchedule'])->name('panel.schedules.store');
     Route::delete('panel/jadwal/{schedule}', [ClassController::class, 'destroySchedule'])->name('panel.schedules.destroy');

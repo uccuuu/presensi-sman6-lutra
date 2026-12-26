@@ -185,7 +185,7 @@ class PeopleController extends Controller
         $data = $request->validate([
             'is_active' => ['sometimes', 'boolean'],
             'device_limit' => ['sometimes', 'integer', 'between:1,5'],
-            'student_status' => ['sometimes', Rule::in(['aktif', 'lulus', 'pindah'])],
+            'student_status' => ['sometimes', Rule::in(['aktif', 'lulus', 'pindah', 'keluar'])],
             'roles' => ['sometimes', 'array'],
             'roles.*' => [Rule::in($this->assignableRoles($request->user()))],
         ]);
