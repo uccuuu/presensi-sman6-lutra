@@ -5,7 +5,12 @@ import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import { ConfirmDialog } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
-import { resetDevices, resetPassword, update } from '@/routes/panel/accounts';
+import {
+    destroyDevice,
+    resetDevices,
+    resetPassword,
+    update,
+} from '@/routes/panel/accounts';
 
 export type AccountDevice = {
     id: number;
@@ -63,6 +68,7 @@ export function AccountSection({
     const [confirming, setConfirming] = useState<'devices' | 'password' | null>(
         null,
     );
+    const [removing, setRemoving] = useState<AccountDevice | null>(null);
     const keep = { preserveScroll: true, preserveState: true };
 
     const saveLimit = (value: number) => {
@@ -103,6 +109,17 @@ export function AccountSection({
                                     </p>
                                 )}
                             </div>
+                            {/* Ikon hapus berjarak 12 px dari tepi kanan kartu, sama dengan ikon perangkat di kiri. */}
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="-my-1 -mr-3 size-12 shrink-0 text-destructive hover:bg-status-pelanggaran hover:text-destructive"
+                                aria-label={`Hapus ${deviceName(device.label)}`}
+                                onClick={() => setRemoving(device)}
+                            >
+                                <Icon name="delete" />
+                            </Button>
                         </li>
                     ))}
                 </ul>
@@ -177,6 +194,25 @@ export function AccountSection({
                 </Button>
             </div>
 
+            <ConfirmDialog
+                open={removing !== null}
+                title={`Hapus ${deviceName(removing?.label ?? null)}?`}
+                description="Perangkat ini tidak bisa dipakai masuk lagi sampai didaftarkan ulang."
+                confirm="Hapus perangkat"
+                destructive
+                onCancel={() => setRemoving(null)}
+                onConfirm={() =>
+                    removing &&
+                    router.delete(destroyDevice.url([userId, removing.id]), {
+                        ...keep,
+                        onSuccess: () =>
+                            setDevices((list) =>
+                                list.filter((d) => d.id !== removing.id),
+                            ),
+                        onFinish: () => setRemoving(null),
+                    })
+                }
+            />
             <ConfirmDialog
                 open={confirming === 'devices'}
                 title={`Reset perangkat ${name}?`}

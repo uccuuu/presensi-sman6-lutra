@@ -211,6 +211,19 @@ class PeopleController extends Controller
         return back();
     }
 
+    /** Cabut akses satu perangkat; perangkat harus milik akun di alamat agar tidak bisa menghapus milik akun lain. */
+    public function destroyDevice(Request $request, User $user, int $device): RedirectResponse
+    {
+        Gate::authorize('manage-accounts');
+        $this->authorizeTarget($request, $user);
+
+        $user->devices()->whereKey($device)->firstOrFail()->delete();
+        activity('akun')->causedBy($request->user())->performedOn($user)->log("Satu perangkat {$user->name} dihapus");
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Akses perangkat dihapus.']);
+
+        return back();
+    }
+
     /**
      * Batas dan daftar perangkat untuk bagian Akun dan perangkat di dialog ubah (pengganti halaman PA-10).
      *

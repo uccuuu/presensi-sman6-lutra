@@ -76,6 +76,24 @@ class PeopleTest extends TestCase
         $this->assertSame(0, $user->devices()->count());
     }
 
+    public function test_admin_removes_one_device_of_that_account_only()
+    {
+        $user = User::factory()->create()->assignRole(Role::Guru->value);
+        $other = User::factory()->create()->assignRole(Role::Guru->value);
+        $keep = $user->devices()->create(['token_hash' => hash('sha256', 'a'), 'last_used_at' => now()]);
+        $drop = $user->devices()->create(['token_hash' => hash('sha256', 'b'), 'last_used_at' => now()]);
+        $foreign = $other->devices()->create(['token_hash' => hash('sha256', 'c'), 'last_used_at' => now()]);
+
+        $this->actingAs($this->admin)->delete(route('panel.accounts.destroy-device', [$user, $drop->id]))->assertRedirect();
+        $this->assertSame([$keep->id], $user->devices()->pluck('id')->all());
+
+        $this->actingAs($this->admin)->delete(route('panel.accounts.destroy-device', [$user, $foreign->id]))->assertNotFound();
+        $this->assertSame(1, $other->devices()->count());
+
+        $guru = User::factory()->create()->assignRole(Role::Guru->value);
+        $this->actingAs($guru)->delete(route('panel.accounts.destroy-device', [$user, $keep->id]))->assertForbidden();
+    }
+
     public function test_admin_cannot_touch_super_admin_or_grant_admin()
     {
         $super = User::factory()->create()->assignRole(Role::SuperAdmin->value);
