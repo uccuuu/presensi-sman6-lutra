@@ -45,7 +45,7 @@ class ClassController extends Controller
                     'starts_at' => substr((string) $schedule->starts_at, 0, 5),
                     'ends_at' => substr((string) $schedule->ends_at, 0, 5),
                     'subject' => $schedule->subject->name ?? '',
-                    'teacher' => $schedule->teacher?->user?->name ?? '',
+                    'teacher' => $schedule->teacher->user->name ?? '',
                 ]) : [],
             'subjects' => Subject::orderBy('name')->get(['id', 'name']),
             'teachers' => Teacher::with('user:id,name')->get()
