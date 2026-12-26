@@ -161,7 +161,8 @@ class PeopleTest extends TestCase
             ->assertInertia(fn ($page) => $page->component('panel/staff')
                 ->where('filters.jenis', 'guru')
                 ->where('people.total', 1)
-                ->where('people.data.0.homeroom', 'X-1'));
+                ->where('people.data.0.homeroom', 'X-1')
+                ->where('people.data.0.editable', true));
 
         $this->actingAs($this->admin)->get(route('panel.staff.index', ['jenis' => 'pegawai', 'q' => 'Ros']))
             ->assertInertia(fn ($page) => $page->where('people.total', 1)
