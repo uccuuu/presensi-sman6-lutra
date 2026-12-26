@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import { ConfirmDialog } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import {
+    destroy,
     destroyDevice,
     resetDevices,
     resetPassword,
@@ -59,18 +61,24 @@ export function AccountSection({
     deviceLimit,
     hasInitialPassword,
     devices: initialDevices,
+    formId,
+    onDeleted,
 }: {
     userId: number;
     name: string;
     deviceLimit: number;
     hasInitialPassword: boolean;
     devices: AccountDevice[];
+    /** Formulir data di atas: tombol simpannya diletakkan di paling bawah dialog. */
+    formId?: string;
+    /** Bila diisi, tampil tombol Hapus akun sejajar dengan tombol reset. */
+    onDeleted?: () => void;
 }) {
     const [limit, setLimit] = useState(deviceLimit);
     const [devices, setDevices] = useState(initialDevices);
-    const [confirming, setConfirming] = useState<'devices' | 'password' | null>(
-        null,
-    );
+    const [confirming, setConfirming] = useState<
+        'devices' | 'password' | 'delete' | null
+    >(null);
     const [removing, setRemoving] = useState<AccountDevice | null>(null);
     const [hasInitial, setHasInitial] = useState(hasInitialPassword);
     const keep = { preserveScroll: true, preserveState: true };
@@ -200,7 +208,14 @@ export function AccountSection({
                 )}
             </div>
 
-            <div className="grid gap-2 min-[480px]:grid-cols-2">
+            <div
+                className={cn(
+                    'grid gap-2',
+                    onDeleted
+                        ? 'grid-cols-3 [&>button]:h-auto [&>button]:min-h-16 [&>button]:flex-col [&>button]:gap-1 [&>button]:px-2 [&>button]:py-2 [&>button]:text-center [&>button]:text-label-md [&>button]:whitespace-normal'
+                        : 'min-[480px]:grid-cols-2',
+                )}
+            >
                 <Button
                     type="button"
                     variant="outline"
@@ -220,6 +235,17 @@ export function AccountSection({
                     <Icon name="lock" />
                     Reset kata sandi
                 </Button>
+                {onDeleted && (
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="border-destructive text-destructive hover:bg-status-pelanggaran hover:text-destructive"
+                        onClick={() => setConfirming('delete')}
+                    >
+                        <Icon name="person_remove" />
+                        Hapus akun
+                    </Button>
+                )}
             </div>
 
             <ConfirmDialog
@@ -274,6 +300,28 @@ export function AccountSection({
                     )
                 }
             />
+            <ConfirmDialog
+                open={confirming === 'delete'}
+                title={`Hapus akun ${name}?`}
+                description="Akun dan datanya dihapus permanen. Akun yang sudah punya riwayat presensi atau izin tidak bisa dihapus; ubah statusnya menjadi Pindah atau Keluar."
+                confirm="Hapus akun"
+                destructive
+                onCancel={() => setConfirming(null)}
+                onConfirm={() =>
+                    router.delete(destroy.url(userId), {
+                        preserveScroll: true,
+                        onSuccess: (page) =>
+                            (page.flash as { toast?: { type?: string } })?.toast
+                                ?.type !== 'error' && onDeleted?.(),
+                        onFinish: () => setConfirming(null),
+                    })
+                }
+            />
+            {formId && (
+                <Button form={formId} type="submit" className="min-h-12 w-full">
+                    Simpan perubahan
+                </Button>
+            )}
         </section>
     );
 }

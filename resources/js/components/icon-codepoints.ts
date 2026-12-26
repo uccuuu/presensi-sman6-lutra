@@ -43,6 +43,7 @@ export const iconCodepoints = {
     notifications: 59380,
     passkey: 63615,
     person: 59389,
+    person_remove: 61286,
     photo_camera: 58288,
     power_settings_new: 59564,
     refresh: 58837,

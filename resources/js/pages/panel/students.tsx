@@ -357,8 +357,7 @@ function StudentsTab({
                 <DialogContent>
                     <DialogTitle>Tambah siswa</DialogTitle>
                     <DialogDescription>
-                        NISN menjadi username dan tidak bisa diubah setelah
-                        disimpan.
+                        NISN menjadi username untuk masuk.
                     </DialogDescription>
                     <Form
                         {...storePerson.form('siswa')}
@@ -419,6 +418,8 @@ function StudentsTab({
                                     editing.has_initial_password
                                 }
                                 devices={editing.devices}
+                                formId="edit-student"
+                                onDeleted={() => setEditing(null)}
                             />
                         </>
                     )}
@@ -522,6 +523,7 @@ function EditStudent({
     return (
         <Form
             {...updatePerson.form(student.user_id)}
+            id="edit-student"
             options={{ preserveScroll: true }}
             onSuccess={() =>
                 status === student.status
@@ -534,8 +536,22 @@ function EditStudent({
             }
             className="flex flex-col gap-4"
         >
-            {({ processing, errors }) => (
+            {({ errors }) => (
                 <>
+                    <Field id="nisn" label="NISN" error={errors.identifier}>
+                        <Input
+                            id="nisn"
+                            name="identifier"
+                            defaultValue={student.nisn}
+                            inputMode="numeric"
+                            maxLength={20}
+                            required
+                        />
+                        <p className="text-sm font-medium text-muted-foreground">
+                            NISN juga username masuk; mengubahnya mengubah
+                            username siswa.
+                        </p>
+                    </Field>
                     <StudentFields
                         classes={classes}
                         errors={errors}
@@ -562,10 +578,6 @@ function EditStudent({
                             lagi, tetapi riwayatnya tetap tersimpan.
                         </p>
                     </div>
-                    <Button disabled={processing} className="min-h-12">
-                        {processing && <Spinner />}
-                        Simpan perubahan
-                    </Button>
                 </>
             )}
         </Form>
