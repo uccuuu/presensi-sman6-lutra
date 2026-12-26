@@ -7,6 +7,8 @@ import { usePage } from '@inertiajs/react';
 import {
     StudentFigure,
     StudentsIllustration,
+    TeacherFigure,
+    TeachersIllustration,
 } from '@/components/school-illustration';
 import { cn } from '@/lib/utils';
 
@@ -133,14 +135,26 @@ export function dateRange(start: string, end: string): string {
         : `${format(parseISO(start), 'd MMM', { locale: id })} – ${format(parseISO(end), 'd MMM yyyy', { locale: id })}`;
 }
 
-/** Ilustrasi tokoh sesuai jenis kelamin pengguna; dua tokoh bila jenis kelamin tidak tercatat (FR-UI-01). */
+/**
+ * Ilustrasi tokoh sesuai pengguna (FR-UI-01): siswa untuk akun siswa, guru untuk guru,
+ * tenaga kependidikan, dan pimpinan. Dua tokoh bila jenis kelamin tidak tercatat.
+ */
 export function Character({ className }: { className?: string }) {
-    const gender = usePage().props.auth.gender;
+    const { gender, roles } = usePage().props.auth;
+    const student = roles.includes('siswa');
 
-    return gender ? (
+    if (!gender) {
+        return student ? (
+            <StudentsIllustration className={className} />
+        ) : (
+            <TeachersIllustration className={className} />
+        );
+    }
+
+    return student ? (
         <StudentFigure gender={gender} className={className} />
     ) : (
-        <StudentsIllustration className={className} />
+        <TeacherFigure gender={gender} className={className} />
     );
 }
 
