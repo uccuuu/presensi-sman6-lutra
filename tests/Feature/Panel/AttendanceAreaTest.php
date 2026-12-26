@@ -92,4 +92,15 @@ class AttendanceAreaTest extends TestCase
                 ->assertForbidden();
         }
     }
+
+    public function test_area_page_for_principal_and_super_admin_only()
+    {
+        $this->drawBase($this->userWith(Role::SuperAdmin));
+
+        $this->actingAs($this->userWith(Role::KepalaSekolah))->get(route('panel.area.index'))
+            ->assertInertia(fn ($page) => $page->component('panel/area')
+                ->where('area.accuracy_limit_m', 50)
+                ->where('maxExpansion', 50)->where('step', 5));
+        $this->actingAs($this->userWith(Role::Admin))->get(route('panel.area.index'))->assertForbidden();
+    }
 }
