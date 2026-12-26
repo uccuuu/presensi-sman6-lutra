@@ -268,7 +268,7 @@ function SideNav() {
                         href={link.href}
                         aria-current={isActive(link.href) ? 'page' : undefined}
                         className={cn(
-                            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-label-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:text-label-lg',
+                            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-label-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:py-2 min-[840px]:text-label-md',
                             isActive(link.href)
                                 ? 'bg-accent text-primary'
                                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -403,7 +403,8 @@ function PanelLink({ link, active }: { link: NavItem; active: boolean }) {
             <span className="max-w-full truncate min-[840px]:hidden">
                 {link.short ?? link.label}
             </span>
-            <span className="hidden max-w-full truncate min-[840px]:inline">
+            {/* Label panjang (Data guru dan pegawai) turun ke baris kedua, tidak terpotong. */}
+            <span className="hidden min-w-0 leading-snug min-[840px]:line-clamp-2">
                 {link.label}
             </span>
             {active && (
