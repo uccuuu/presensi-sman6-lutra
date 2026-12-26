@@ -26,6 +26,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read string|null $avatar
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property string|null $initial_password sandi awal (terenkripsi) sampai pengguna menggantinya
  * @property bool $must_change_password
  * @property int $device_limit
  * @property bool $is_active
@@ -34,7 +35,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'username', 'email', 'password'])]
-#[Hidden(['password', 'avatar_path', 'remember_token'])]
+#[Hidden(['password', 'initial_password', 'avatar_path', 'remember_token'])]
 class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
@@ -65,6 +66,7 @@ class User extends Authenticatable implements PasskeyUser
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'initial_password' => 'encrypted',
             'must_change_password' => 'boolean',
             'is_active' => 'boolean',
         ];

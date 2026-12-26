@@ -8,6 +8,7 @@ use App\Models\SchoolClass;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -33,7 +34,9 @@ class PeopleTest extends TestCase
         $response->assertSessionHasNoErrors();
         $user = User::where('username', '0071234567')->firstOrFail();
         $this->assertTrue($user->hasRole(Role::Siswa->value));
-        $this->assertTrue($user->must_change_password);
+        $this->assertFalse($user->must_change_password);
+        $this->assertMatchesRegularExpression('/^andi\d{2}$/', (string) $user->initial_password);
+        $this->assertTrue(Hash::check((string) $user->initial_password, $user->password));
         $this->assertSame('0071234567', $user->student?->nisn);
 
         $this->assertDatabaseHas('activity_log', ['log_name' => 'akun']);
@@ -70,7 +73,8 @@ class PeopleTest extends TestCase
         $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $user))->assertSessionHasNoErrors();
         $user->refresh();
         $this->assertNotSame($oldHash, $user->password);
-        $this->assertTrue($user->must_change_password);
+        $this->assertFalse($user->must_change_password);
+        $this->assertNotNull($user->initial_password);
 
         $this->actingAs($this->admin)->delete(route('panel.accounts.reset-devices', $user));
         $this->assertSame(0, $user->devices()->count());
@@ -92,6 +96,31 @@ class PeopleTest extends TestCase
 
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->delete(route('panel.accounts.destroy-device', [$user, $keep->id]))->assertForbidden();
+    }
+
+    public function test_admin_sees_initial_password_until_user_changes_it()
+    {
+        $user = User::factory()->create()->assignRole(Role::Guru->value);
+        $user->forceFill(['initial_password' => 'rina47', 'password' => 'rina47'])->save();
+        $user->teacher()->create(['nip' => '198501102010012001']);
+
+        $this->actingAs($this->admin)->get(route('panel.staff.index'))
+            ->assertInertia(fn ($page) => $page->where('people.data.0.has_initial_password', true)->etc());
+
+        $this->actingAs($this->admin)->post(route('panel.accounts.show-password', $user))
+            ->assertSessionHas('inertia.flash_data.credentials.password', 'rina47');
+        $this->assertDatabaseHas('activity_log', ['description' => "Sandi awal {$user->name} dilihat"]);
+
+        $this->actingAs($user)->put(route('user-password.update'), [
+            'current_password' => 'rina47', 'password' => 'guruku2027', 'password_confirmation' => 'guruku2027',
+        ])->assertSessionHasNoErrors();
+        $this->assertNull($user->fresh()?->initial_password);
+
+        $this->actingAs($this->admin)->post(route('panel.accounts.show-password', $user))->assertSessionHas('inertia.flash_data.toast.type', 'error');
+
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $kepsek->forceFill(['initial_password' => 'kepa11'])->save();
+        $this->actingAs($this->admin)->post(route('panel.accounts.show-password', $kepsek))->assertForbidden();
     }
 
     public function test_admin_cannot_touch_super_admin_or_grant_admin()

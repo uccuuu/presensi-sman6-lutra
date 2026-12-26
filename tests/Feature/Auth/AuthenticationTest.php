@@ -91,4 +91,19 @@ class AuthenticationTest extends TestCase
 
         $response->assertTooManyRequests();
     }
+
+    public function test_account_is_locked_after_ten_wrong_passwords_from_any_device()
+    {
+        $user = User::factory()->create();
+
+        foreach (range(1, 10) as $i) {
+            $this->withServerVariables(['REMOTE_ADDR' => "10.0.0.{$i}"])
+                ->post(route('login.store'), ['username' => $user->username, 'password' => 'salah'.$i]);
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.1.1'])
+            ->post(route('login.store'), ['username' => $user->username, 'password' => 'password'])
+            ->assertSessionHasErrors('username');
+        $this->assertGuest();
+    }
 }

@@ -49,6 +49,7 @@ type Person = {
     is_active: boolean;
     editable: boolean;
     device_limit: number;
+    has_initial_password: boolean;
     devices: AccountDevice[];
 };
 
@@ -331,6 +332,9 @@ export default function Staff({
                                 userId={editing.user_id}
                                 name={editing.name}
                                 deviceLimit={editing.device_limit}
+                                hasInitialPassword={
+                                    editing.has_initial_password
+                                }
                                 devices={editing.devices}
                             />
                         </>

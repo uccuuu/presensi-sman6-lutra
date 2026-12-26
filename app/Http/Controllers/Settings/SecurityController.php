@@ -66,6 +66,7 @@ class SecurityController extends Controller
 
         $user->forceFill([
             'password' => $request->password,
+            'initial_password' => null,
             'must_change_password' => false,
         ])->save();
 
