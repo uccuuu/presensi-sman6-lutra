@@ -1,9 +1,21 @@
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
-import type { IconName } from '@/components/icon';
 import { SchoolIdentity } from '@/components/school-identity';
+import { SchoolLogo } from '@/components/school-logo';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetTitle,
+} from '@/components/ui/sheet';
+import {
+    ATTENDING_ROLES,
+    panelMenu,
+    panelRoleLabel,
+} from '@/layouts/panel-nav';
+import type { NavItem } from '@/layouts/panel-nav';
 import { backHref, canGoBack } from '@/lib/back';
 import { cn } from '@/lib/utils';
 import {
@@ -12,6 +24,7 @@ import {
     guide,
     history,
     homeroom,
+    logout,
     profil,
     schedule,
 } from '@/routes';
@@ -22,6 +35,7 @@ import { index as journals } from '@/routes/journals';
 import { index as leaveRequests } from '@/routes/leave-requests';
 import { index as notifications } from '@/routes/notifications';
 import { index as prayers } from '@/routes/prayers';
+import { edit as accountSettings } from '@/routes/profile';
 
 type Props = {
     title: string;
@@ -31,10 +45,10 @@ type Props = {
     header?: ReactNode;
     /** Lebar isi di layar besar: 'wide' untuk halaman berkolom, 'narrow' untuk formulir dan alur kamera. */
     width?: 'wide' | 'narrow';
+    /** Panel manajemen (PA-*): menu sesuai peran pimpinan, tanpa tombol Absen. */
+    panel?: boolean;
     children: ReactNode;
 };
-
-type NavItem = { label: string; href: string; icon: IconName };
 
 const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin'];
 
@@ -122,6 +136,7 @@ export default function UserLayout({
     back,
     header,
     width = 'wide',
+    panel = false,
     children,
 }: Props) {
     const { url } = usePage();
@@ -130,7 +145,7 @@ export default function UserLayout({
     return (
         <div className="min-h-svh bg-background text-foreground min-[600px]:flex">
             <Head title={title} />
-            <SideNav />
+            {panel ? <PanelSideNav /> : <SideNav />}
 
             <div className="min-w-0 flex-1">
                 {/* Saat diam header menyatu dengan latar halaman (judul dan kartu pertama satu kelompok);
@@ -197,7 +212,7 @@ export default function UserLayout({
                 </main>
             </div>
 
-            <BottomNav />
+            {panel ? <PanelBottomNav /> : <BottomNav />}
         </div>
     );
 }
@@ -334,6 +349,229 @@ function BottomNav() {
                 {item(bottom[2])}
                 {item(bottom[3])}
             </div>
+        </nav>
+    );
+}
+
+/** Menu samping panel: rel ikon di tablet, menu lengkap di laptop (Stitch PA-08, PA-03). */
+function PanelSideNav() {
+    const isActive = useIsActive();
+    const roles = usePage().props.auth.roles;
+    const menu = panelMenu(roles);
+
+    return (
+        <aside className="sticky top-0 hidden h-svh w-[calc(7rem+env(safe-area-inset-left))] shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-card pt-[calc(1rem+env(safe-area-inset-top))] pr-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] min-[600px]:flex min-[840px]:w-[calc(16rem+env(safe-area-inset-left))] min-[840px]:pr-4 min-[840px]:pl-[calc(1rem+env(safe-area-inset-left))]">
+            <div className="flex items-center justify-center gap-3 min-[840px]:justify-start min-[840px]:px-1">
+                <SchoolLogo className="h-11 w-auto shrink-0" />
+                <div className="hidden min-w-0 min-[840px]:block">
+                    <p className="truncate text-label-lg">SMAN 6 Luwu Utara</p>
+                    <p className="truncate text-sm font-medium text-muted-foreground">
+                        {panelRoleLabel(roles)}
+                    </p>
+                </div>
+            </div>
+            <nav aria-label="Menu panel" className="flex w-full flex-col gap-1">
+                {menu.map((link) => (
+                    <PanelLink
+                        key={link.href}
+                        link={link}
+                        active={isActive(link.href)}
+                    />
+                ))}
+            </nav>
+            <div className="mt-auto flex w-full flex-col gap-1 border-t border-border pt-3">
+                <PanelFooterLinks />
+            </div>
+        </aside>
+    );
+}
+
+function PanelLink({ link, active }: { link: NavItem; active: boolean }) {
+    return (
+        <Link
+            href={link.href}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+                'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-label-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:text-label-lg',
+                active
+                    ? 'bg-accent text-primary'
+                    : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+            )}
+        >
+            <Icon name={link.icon} />
+            <span className="max-w-full truncate">{link.label}</span>
+            {active && (
+                <span
+                    aria-hidden="true"
+                    className="ml-auto hidden size-1.5 rounded-full bg-yellow min-[840px]:block"
+                />
+            )}
+        </Link>
+    );
+}
+
+/** Akun saya, pindah ke aplikasi (bila pengguna juga ikut absen), dan keluar. */
+function PanelFooterLinks({ wide = false }: { wide?: boolean }) {
+    const roles = usePage().props.auth.roles;
+    const attends = roles.some((role) => ATTENDING_ROLES.includes(role));
+    const row = cn(
+        'flex min-h-12 w-full items-center rounded-md text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+        wide
+            ? 'gap-3 px-3'
+            : 'flex-col justify-center gap-0.5 px-1 text-label-sm min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:text-label-md',
+    );
+
+    return (
+        <>
+            <Link
+                href={accountSettings.url()}
+                className={cn(
+                    row,
+                    'text-muted-foreground hover:bg-accent hover:text-foreground',
+                )}
+            >
+                <Icon name="person" />
+                <span className="max-w-full truncate">Akun saya</span>
+            </Link>
+            {attends && (
+                <Link
+                    href={beranda.url()}
+                    className={cn(row, 'text-primary hover:bg-accent')}
+                >
+                    <Icon name="swap_horiz" />
+                    <span className="max-w-full truncate">
+                        Pindah ke aplikasi
+                    </span>
+                </Link>
+            )}
+            <button
+                type="button"
+                onClick={() => router.post(logout.url())}
+                className={cn(
+                    row,
+                    'cursor-pointer text-destructive hover:bg-status-pelanggaran',
+                )}
+            >
+                <Icon name="power_settings_new" />
+                <span className="max-w-full truncate">Keluar akun</span>
+            </button>
+        </>
+    );
+}
+
+/** Ponsel: empat menu utama sesuai peran dan tombol Menu yang membuka daftar lengkap. */
+function PanelBottomNav() {
+    const isActive = useIsActive();
+    const roles = usePage().props.auth.roles;
+    const menu = panelMenu(roles);
+    const [open, setOpen] = useState(false);
+    const { url } = usePage();
+
+    // Tutup daftar menu saat halaman berganti.
+    useEffect(() => setOpen(false), [url]);
+
+    const shown = menu.slice(0, 4);
+    const cols = [
+        'grid-cols-1',
+        'grid-cols-2',
+        'grid-cols-3',
+        'grid-cols-4',
+        'grid-cols-5',
+    ][shown.length];
+
+    return (
+        <nav
+            aria-label="Menu panel"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] min-[600px]:hidden"
+        >
+            <div
+                className={cn(
+                    'mx-auto grid h-16 w-full max-w-[640px] items-center px-1 text-center',
+                    cols,
+                )}
+            >
+                {shown.map((link) => (
+                    <Link
+                        key={link.href}
+                        href={link.href}
+                        aria-current={isActive(link.href) ? 'page' : undefined}
+                        className={cn(
+                            'flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                            isActive(link.href)
+                                ? 'text-primary'
+                                : 'text-muted-foreground hover:text-foreground',
+                        )}
+                    >
+                        <Icon name={link.icon} />
+                        <span className="max-w-full truncate px-0.5 text-label-sm">
+                            {link.label}
+                        </span>
+                        <span
+                            aria-hidden="true"
+                            className={cn(
+                                'size-1.5 rounded-full',
+                                isActive(link.href)
+                                    ? 'bg-yellow'
+                                    : 'bg-transparent',
+                            )}
+                        />
+                    </Link>
+                ))}
+                <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    aria-haspopup="dialog"
+                    className="flex min-h-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                    <Icon name="menu" />
+                    <span className="text-label-sm">Menu</span>
+                    <span aria-hidden="true" className="size-1.5" />
+                </button>
+            </div>
+            <Sheet open={open} onOpenChange={setOpen}>
+                <SheetContent
+                    side="left"
+                    className="w-[min(20rem,85vw)] gap-0 overflow-y-auto bg-card p-4"
+                >
+                    <div className="mb-4 flex items-center gap-3 pr-10">
+                        <SchoolLogo className="h-11 w-auto shrink-0" />
+                        <div className="min-w-0">
+                            <SheetTitle className="truncate text-label-lg">
+                                SMAN 6 Luwu Utara
+                            </SheetTitle>
+                            <SheetDescription className="truncate text-sm font-medium">
+                                {panelRoleLabel(roles)}
+                            </SheetDescription>
+                        </div>
+                    </div>
+                    <nav
+                        aria-label="Semua menu panel"
+                        className="flex flex-col gap-1"
+                    >
+                        {menu.map((link) => (
+                            <Link
+                                key={link.href}
+                                href={link.href}
+                                aria-current={
+                                    isActive(link.href) ? 'page' : undefined
+                                }
+                                className={cn(
+                                    'flex min-h-12 items-center gap-3 rounded-md px-3 text-label-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                    isActive(link.href)
+                                        ? 'bg-accent text-primary'
+                                        : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+                                )}
+                            >
+                                <Icon name={link.icon} />
+                                {link.label}
+                            </Link>
+                        ))}
+                    </nav>
+                    <div className="mt-4 flex flex-col gap-1 border-t border-border pt-3">
+                        <PanelFooterLinks wide />
+                    </div>
+                </SheetContent>
+            </Sheet>
         </nav>
     );
 }
