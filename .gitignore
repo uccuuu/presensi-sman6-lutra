@@ -43,3 +43,6 @@ yarn-error.log
 /boost.json
 /opencode.json
 /opencode.jsonc
+
+# Service worker hasil build (vite-plugin-pwa, sumber: resources/sw/sw.js); dibuat ulang setiap npm run build
+/public/sw.js
