@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { Icon } from '@/components/icon';
@@ -6,6 +6,9 @@ import type { IconName } from '@/components/icon';
 import { EmptyState, greeting, longDate, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
+import { index as announcements } from '@/routes/panel/announcements';
+import { index as approvals } from '@/routes/panel/approvals';
+import { index as reports } from '@/routes/panel/reports';
 
 type Group = {
     total: number;
@@ -104,8 +107,30 @@ export default function Dashboard({
                 ))}
             </div>
 
-            <div className="grid gap-4 min-[840px]:grid-cols-[2fr_3fr]">
-                <FollowUps summary={summary} />
+            <div className="grid items-start gap-4 min-[840px]:grid-cols-[2fr_3fr]">
+                <div className="flex flex-col gap-4">
+                    <FollowUps summary={summary} />
+                    <Link
+                        href={announcements.url()}
+                        className="flex min-h-16 items-center gap-3 rounded-lg border border-yellow bg-yellow-container p-4 shadow-card hover:brightness-[0.98] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-yellow text-navy">
+                            <Icon name="campaign" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-label-lg">
+                                Buat pengumuman
+                            </span>
+                            <span className="block text-sm font-medium text-muted-foreground">
+                                Kirim informasi resmi ke warga sekolah
+                            </span>
+                        </span>
+                        <Icon
+                            name="chevron_right"
+                            className="text-muted-foreground"
+                        />
+                    </Link>
+                </div>
                 <WeekChart week={summary.week} />
             </div>
         </UserLayout>
@@ -164,11 +189,13 @@ function GroupCard({
 }
 
 function FollowUps({ summary }: { summary: Summary }) {
+    const isAdmin = usePage().props.auth.roles.includes('admin');
     const absent = summary.absent_today;
-    const items = [
+    const items: { key: string; text: string; href?: string }[] = [
         ...summary.late_today.map((late) => ({
             key: `late-${late.user_id}`,
             text: `${late.name} terlambat ${late.minutes} menit`,
+            href: reports.url(),
         })),
         ...(absent.length
             ? [
@@ -180,6 +207,7 @@ function FollowUps({ summary }: { summary: Summary }) {
                           .join(
                               ', ',
                           )}${absent.length > 3 ? ', dan lainnya' : ''}`,
+                      href: reports.url(),
                   },
               ]
             : []),
@@ -188,6 +216,8 @@ function FollowUps({ summary }: { summary: Summary }) {
                   {
                       key: 'leave',
                       text: `${summary.pending_leave_requests} pengajuan menunggu persetujuan`,
+                      // Pengajuan guru dan pegawai diputuskan Admin.
+                      href: isAdmin ? approvals.url() : undefined,
                   },
               ]
             : []),
@@ -200,9 +230,17 @@ function FollowUps({ summary }: { summary: Summary }) {
                     {items.map((item) => (
                         <li
                             key={item.key}
-                            className="py-3 text-base first:pt-0 last:pb-0"
+                            className="flex items-center justify-between gap-3 py-2 text-base first:pt-0 last:pb-0"
                         >
-                            {item.text}
+                            <span className="min-w-0">{item.text}</span>
+                            {item.href && (
+                                <Link
+                                    href={item.href}
+                                    className="inline-flex min-h-11 shrink-0 items-center rounded-md px-2 text-label-md text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                >
+                                    Lihat
+                                </Link>
+                            )}
                         </li>
                     ))}
                 </ul>
