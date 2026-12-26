@@ -76,4 +76,16 @@ class SchoolSettingsTest extends TestCase
             $this->actingAs($user)->post(route('panel.calendar.store'), ['date' => '2027-01-05', 'type' => 'libur', 'description' => 'x'])->assertForbidden();
         }
     }
+
+    public function test_settings_page_fills_defaults_and_is_admin_only()
+    {
+        $this->actingAs($this->admin)->get(route('panel.settings.index'))
+            ->assertInertia(fn ($page) => $page->component('panel/settings')
+                ->has('days', 7)->has('windows', 4)
+                ->where('days.6.is_active', false)
+                ->where('windows.0.type', 'dhuha'));
+
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $this->actingAs($kepsek)->get(route('panel.settings.index'))->assertForbidden();
+    }
 }
