@@ -262,3 +262,12 @@
         animation-duration: 0.01ms !important;
     }
 }
+
+/* Tombol zoom peta (Leaflet) setinggi 44 px agar mudah disentuh, sama dengan target sentuh lain (DESIGN.md). */
+.leaflet-container .leaflet-bar a.leaflet-control-zoom-in,
+.leaflet-container .leaflet-bar a.leaflet-control-zoom-out {
+    width: 44px;
+    height: 44px;
+    line-height: 44px;
+    font-size: 22px;
+}
