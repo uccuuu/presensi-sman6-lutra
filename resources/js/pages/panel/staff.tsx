@@ -1,0 +1,453 @@
+import { Form, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { Icon } from '@/components/icon';
+import InputError from '@/components/input-error';
+import {
+    CredentialsDialog,
+    EditButton,
+    Pagination,
+    SearchInput,
+    Table,
+    TD,
+    TH,
+} from '@/components/panel/ui';
+import type { Paginated } from '@/components/panel/ui';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import { Segmented } from '@/components/user/form';
+import { Chip, EmptyState, Panel } from '@/components/user/ui';
+import UserLayout from '@/layouts/user-layout';
+import { cn } from '@/lib/utils';
+import { update as updateAccount } from '@/routes/panel/accounts';
+import { index as importPage } from '@/routes/panel/import';
+import {
+    store as storePerson,
+    update as updatePerson,
+} from '@/routes/panel/people';
+import { index } from '@/routes/panel/staff';
+
+type Kind = 'guru' | 'pegawai';
+type Person = {
+    user_id: number;
+    nip: string;
+    name: string;
+    gender: 'L' | 'P' | null;
+    homeroom: string | null;
+    position: string | null;
+    is_active: boolean;
+};
+
+const NOUN: Record<Kind, string> = { guru: 'guru', pegawai: 'pegawai' };
+const genderLabel = (gender: Person['gender']) =>
+    gender === 'L' ? 'Laki-laki' : gender === 'P' ? 'Perempuan' : '-';
+
+function StatusChip({ active }: { active: boolean }) {
+    return active ? (
+        <Chip tone="hadir" icon="check_circle" label="Aktif" />
+    ) : (
+        <Chip tone="netral" icon="schedule" label="Nonaktif" />
+    );
+}
+
+/** Data guru dan pegawai (PA-07, FR-DATA-01). */
+export default function Staff({
+    people,
+    filters,
+}: {
+    people: Paginated<Person>;
+    filters: { jenis: Kind; q: string | null };
+}) {
+    const kind = filters.jenis;
+    const [adding, setAdding] = useState(false);
+    const [editing, setEditing] = useState<Person | null>(null);
+    const go = (changes: Partial<{ jenis: Kind; q: string | null }>) =>
+        router.get(
+            index.url(),
+            Object.fromEntries(
+                Object.entries({ ...filters, ...changes }).filter(
+                    ([, value]) => value,
+                ),
+            ),
+            { preserveState: true, replace: true },
+        );
+    const detail = (person: Person) =>
+        kind === 'guru'
+            ? person.homeroom
+                ? `Wali kelas ${person.homeroom}`
+                : genderLabel(person.gender)
+            : (person.position ?? 'Jabatan belum diisi');
+
+    return (
+        <UserLayout title="Data guru dan pegawai" panel>
+            <div
+                role="tablist"
+                aria-label="Jenis data"
+                className="grid grid-cols-2 gap-1 rounded-md bg-card p-1 shadow-card min-[600px]:max-w-sm"
+            >
+                {(['guru', 'pegawai'] as const).map((value) => (
+                    <button
+                        key={value}
+                        type="button"
+                        role="tab"
+                        aria-selected={kind === value}
+                        onClick={() => go({ jenis: value, q: null })}
+                        className={cn(
+                            'min-h-12 cursor-pointer rounded-sm text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                            kind === value
+                                ? 'bg-primary text-primary-foreground'
+                                : 'text-muted-foreground hover:text-foreground',
+                        )}
+                    >
+                        {value === 'guru' ? 'Guru' : 'Pegawai'}
+                    </button>
+                ))}
+            </div>
+
+            <Panel>
+                <div className="flex flex-col gap-3 min-[840px]:flex-row min-[840px]:items-center">
+                    <div className="flex-1">
+                        <SearchInput
+                            key={kind}
+                            value={filters.q ?? ''}
+                            placeholder="Cari NIP atau nama"
+                            onSearch={(q) => go({ q })}
+                        />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex">
+                        <Button asChild variant="outline" className="min-h-12">
+                            <Link
+                                href={importPage.url({
+                                    query: { jenis: kind },
+                                })}
+                            >
+                                <Icon name="upload_file" />
+                                Impor Excel
+                            </Link>
+                        </Button>
+                        <Button
+                            type="button"
+                            className="min-h-12"
+                            onClick={() => setAdding(true)}
+                        >
+                            <Icon name="add" />
+                            Tambah {NOUN[kind]}
+                        </Button>
+                    </div>
+                </div>
+            </Panel>
+
+            {people.total === 0 ? (
+                <EmptyState
+                    title={
+                        filters.q
+                            ? `${kind === 'guru' ? 'Guru' : 'Pegawai'} tidak ditemukan`
+                            : `Belum ada data ${NOUN[kind]}`
+                    }
+                    description={
+                        filters.q
+                            ? 'Coba NIP atau nama lain.'
+                            : `Impor data ${NOUN[kind]} dari berkas Excel untuk mulai mengelola presensi.`
+                    }
+                />
+            ) : (
+                <>
+                    <ul className="flex flex-col gap-2 min-[600px]:hidden">
+                        {people.data.map((person) => (
+                            <li
+                                key={person.user_id}
+                                className="flex items-center gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
+                            >
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-label-lg">
+                                        {person.name}
+                                    </p>
+                                    <p className="truncate text-sm font-medium text-muted-foreground tabular-nums">
+                                        {person.nip}
+                                    </p>
+                                    <p className="truncate text-sm font-medium text-muted-foreground">
+                                        {detail(person)}
+                                    </p>
+                                    <div className="mt-2">
+                                        <StatusChip active={person.is_active} />
+                                    </div>
+                                </div>
+                                <EditButton
+                                    label={`Ubah ${person.name}`}
+                                    onClick={() => setEditing(person)}
+                                />
+                            </li>
+                        ))}
+                        <li className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
+                            <Pagination page={people} noun={NOUN[kind]} />
+                        </li>
+                    </ul>
+                    <Table
+                        className="hidden min-[600px]:block"
+                        head={
+                            <tr>
+                                <th className={TH}>NIP</th>
+                                <th className={TH}>Nama</th>
+                                <th
+                                    className={cn(
+                                        TH,
+                                        'hidden min-[840px]:table-cell',
+                                    )}
+                                >
+                                    Jenis kelamin
+                                </th>
+                                <th className={TH}>
+                                    {kind === 'guru' ? 'Wali kelas' : 'Jabatan'}
+                                </th>
+                                <th className={TH}>Status</th>
+                                <th className={cn(TH, 'text-right')}>
+                                    <span className="sr-only">Aksi</span>
+                                </th>
+                            </tr>
+                        }
+                        footer={<Pagination page={people} noun={NOUN[kind]} />}
+                    >
+                        {people.data.map((person) => (
+                            <tr key={person.user_id}>
+                                <td className={cn(TD, 'tabular-nums')}>
+                                    {person.nip}
+                                </td>
+                                <td className={cn(TD, 'text-base font-medium')}>
+                                    {person.name}
+                                </td>
+                                <td
+                                    className={cn(
+                                        TD,
+                                        'hidden text-muted-foreground min-[840px]:table-cell',
+                                    )}
+                                >
+                                    {genderLabel(person.gender)}
+                                </td>
+                                <td className={TD}>
+                                    {(kind === 'guru'
+                                        ? person.homeroom
+                                        : person.position) || '-'}
+                                </td>
+                                <td className={TD}>
+                                    <StatusChip active={person.is_active} />
+                                </td>
+                                <td className={cn(TD, 'py-1 text-right')}>
+                                    <EditButton
+                                        label={`Ubah ${person.name}`}
+                                        onClick={() => setEditing(person)}
+                                    />
+                                </td>
+                            </tr>
+                        ))}
+                    </Table>
+                </>
+            )}
+
+            <Dialog open={adding} onOpenChange={setAdding}>
+                <DialogContent>
+                    <DialogTitle>Tambah {NOUN[kind]}</DialogTitle>
+                    <DialogDescription>
+                        NIP menjadi username dan tidak bisa diubah setelah
+                        disimpan.
+                    </DialogDescription>
+                    <Form
+                        {...storePerson.form(kind)}
+                        onSuccess={() => setAdding(false)}
+                        className="flex flex-col gap-4"
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <Field
+                                    id="identifier"
+                                    label="NIP"
+                                    error={errors.identifier}
+                                >
+                                    <Input
+                                        id="identifier"
+                                        name="identifier"
+                                        inputMode="numeric"
+                                        maxLength={30}
+                                        required
+                                    />
+                                </Field>
+                                <PersonFields kind={kind} errors={errors} />
+                                <Button
+                                    disabled={processing}
+                                    className="min-h-12"
+                                >
+                                    {processing && <Spinner />}
+                                    Simpan
+                                </Button>
+                            </>
+                        )}
+                    </Form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={editing !== null}
+                onOpenChange={(open) => !open && setEditing(null)}
+            >
+                <DialogContent>
+                    <DialogTitle>Ubah data {NOUN[kind]}</DialogTitle>
+                    <DialogDescription>NIP {editing?.nip}</DialogDescription>
+                    {editing && (
+                        <EditPerson
+                            kind={kind}
+                            person={editing}
+                            onDone={() => setEditing(null)}
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            <CredentialsDialog />
+        </UserLayout>
+    );
+}
+
+function Field({
+    id,
+    label,
+    error,
+    children,
+}: {
+    id: string;
+    label: string;
+    error?: string;
+    children: ReactNode;
+}) {
+    return (
+        <div className="grid gap-2">
+            <Label htmlFor={id}>{label}</Label>
+            {children}
+            <InputError message={error} />
+        </div>
+    );
+}
+
+function PersonFields({
+    kind,
+    errors,
+    person,
+}: {
+    kind: Kind;
+    errors: Record<string, string | undefined>;
+    person?: Person;
+}) {
+    const [gender, setGender] = useState<'L' | 'P' | ''>(person?.gender ?? '');
+
+    return (
+        <>
+            <Field id="name" label="Nama lengkap" error={errors.name}>
+                <Input
+                    id="name"
+                    name="name"
+                    defaultValue={person?.name}
+                    maxLength={150}
+                    required
+                />
+            </Field>
+            {kind === 'guru' ? (
+                <div className="grid gap-2">
+                    <span className="text-sm leading-none font-medium">
+                        Jenis kelamin (opsional)
+                    </span>
+                    <Segmented
+                        name="gender"
+                        value={gender}
+                        onChange={setGender}
+                        columns={2}
+                        options={[
+                            ['L', 'Laki-laki'],
+                            ['P', 'Perempuan'],
+                        ]}
+                    />
+                    <InputError message={errors.gender} />
+                </div>
+            ) : (
+                <Field
+                    id="position"
+                    label="Jabatan (opsional)"
+                    error={errors.position}
+                >
+                    <Input
+                        id="position"
+                        name="position"
+                        defaultValue={person?.position ?? ''}
+                        maxLength={100}
+                        placeholder="Contoh: Tata usaha"
+                    />
+                </Field>
+            )}
+        </>
+    );
+}
+
+function EditPerson({
+    kind,
+    person,
+    onDone,
+}: {
+    kind: Kind;
+    person: Person;
+    onDone: () => void;
+}) {
+    const [active, setActive] = useState<'1' | '0'>(
+        person.is_active ? '1' : '0',
+    );
+
+    return (
+        <Form
+            {...updatePerson.form(person.user_id)}
+            options={{ preserveScroll: true }}
+            onSuccess={() =>
+                (active === '1') === person.is_active
+                    ? onDone()
+                    : router.put(
+                          updateAccount.url(person.user_id),
+                          { is_active: active === '1' },
+                          { preserveScroll: true, onSuccess: onDone },
+                      )
+            }
+            className="flex flex-col gap-4"
+        >
+            {({ processing, errors }) => (
+                <>
+                    <PersonFields kind={kind} errors={errors} person={person} />
+                    <div className="grid gap-2">
+                        <span className="text-sm leading-none font-medium">
+                            Status akun
+                        </span>
+                        <Segmented
+                            name="status_view"
+                            value={active}
+                            onChange={setActive}
+                            columns={2}
+                            options={[
+                                ['1', 'Aktif'],
+                                ['0', 'Nonaktif'],
+                            ]}
+                        />
+                        <p className="text-sm font-medium text-muted-foreground">
+                            Akun nonaktif tidak bisa masuk, tetapi riwayat
+                            presensinya tetap tersimpan.
+                        </p>
+                    </div>
+                    <Button disabled={processing} className="min-h-12">
+                        {processing && <Spinner />}
+                        Simpan perubahan
+                    </Button>
+                </>
+            )}
+        </Form>
+    );
+}
