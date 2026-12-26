@@ -36,8 +36,14 @@ class PeopleImportController extends Controller
         Gate::authorize('manage-accounts');
         $kind = in_array($request->query('jenis'), ['guru', 'pegawai', 'siswa'], true) ? $request->query('jenis') : 'siswa';
 
+        $classes = SchoolClass::whereHas('academicYear', fn ($year) => $year->where('is_active', true))
+            ->orderBy('grade')->orderBy('name')->get(['id', 'name']);
+
         return Inertia::render('panel/import', [
             'kind' => $kind,
+            // Siswa diimpor per kelas: kelas dipilih di halaman (atau dari tab Kelas), tidak ditulis di Excel.
+            'classes' => $classes,
+            'classId' => $classes->firstWhere('id', $request->integer('kelas'))?->id,
             'columns' => $this->columns($kind),
             'maxRows' => self::MAX_ROWS,
             'csrf' => csrf_token(),
@@ -67,7 +73,12 @@ class PeopleImportController extends Controller
         Gate::authorize('manage-accounts');
         $role = ['guru' => Role::Guru, 'pegawai' => Role::Pegawai, 'siswa' => Role::Siswa][$kind];
 
-        $request->validate(['file' => ['required', 'file', 'max:2048', 'mimes:xlsx,csv,txt']]);
+        $request->validate([
+            'file' => ['required', 'file', 'max:2048', 'mimes:xlsx,csv,txt'],
+            'school_class_id' => ['nullable', 'integer', Rule::exists('school_classes', 'id')
+                ->where(fn ($query) => $query->whereIn('academic_year_id', AcademicYear::where('is_active', true)->select('id')))],
+        ], ['school_class_id.exists' => 'Kelas harus kelas di tahun ajaran aktif.']);
+        $targetClass = $kind === 'siswa' ? ($request->integer('school_class_id') ?: null) : null;
         $file = $request->file('file');
         $type = $file?->getClientOriginalExtension() === 'xlsx' ? 'xlsx' : 'csv';
         $identifierColumn = $kind === 'siswa' ? 'nisn' : 'nip';
@@ -101,7 +112,6 @@ class PeopleImportController extends Controller
                 Rule::unique('users', 'username'),
                 Rule::unique(['siswa' => 'students', 'guru' => 'teachers', 'pegawai' => 'staff'][$kind], $identifierColumn)],
             'rows.*.jenis_kelamin' => $kind === 'siswa' ? ['required', 'in:L,P'] : ['nullable', 'in:L,P'],
-            'rows.*.kelas' => ['nullable', Rule::in($classes->keys()->all())],
             'rows.*.jabatan' => ['nullable', 'string', 'max:100'],
             'rows.*.nis' => ['nullable', 'alpha_num', 'max:30', 'distinct'],
             'rows.*.tempat_lahir' => ['nullable', 'string', 'max:100'],
@@ -116,7 +126,6 @@ class PeopleImportController extends Controller
         ], [
             'rows.*.nama' => 'nama', "rows.*.{$identifierColumn}" => Str::upper($identifierColumn),
             'rows.*.jenis_kelamin' => 'jenis kelamin (L/P)', 'rows.*.jabatan' => 'jabatan',
-            'rows.*.kelas' => 'kelas (harus kelas di tahun ajaran aktif)',
             'rows.*.nis' => 'NIS', 'rows.*.tempat_lahir' => 'tempat lahir', 'rows.*.tanggal_lahir' => 'tanggal lahir',
             'rows.*.agama' => 'agama ('.implode(', ', self::RELIGIONS).')', 'rows.*.alamat' => 'alamat', 'rows.*.wali_kelas' => 'wali kelas',
         ]);
@@ -130,13 +139,13 @@ class PeopleImportController extends Controller
             return back()->withErrors(['file' => $messages]);
         }
 
-        $credentials = DB::transaction(fn () => array_map(function (array $row) use ($role, $createPerson, $identifierColumn, $classes) {
+        $credentials = DB::transaction(fn () => array_map(function (array $row) use ($role, $createPerson, $identifierColumn, $classes, $targetClass) {
             [$user, $password] = $createPerson($role, [
                 'name' => $row['nama'],
                 'identifier' => (string) $row[$identifierColumn],
                 'gender' => ($row['jenis_kelamin'] ?? '') ?: null,
                 'position' => ($row['jabatan'] ?? '') ?: null,
-                'school_class_id' => $classes->get($row['kelas'] ?? ''),
+                'school_class_id' => $targetClass,
                 'nis' => ($row['nis'] ?? '') ?: null,
                 'birth_place' => ($row['tempat_lahir'] ?? '') ?: null,
                 'birth_date' => $row['tanggal_lahir'] ?? null,
@@ -151,7 +160,8 @@ class PeopleImportController extends Controller
             return ['nama' => $user->name, 'username' => $user->username, 'sandi_awal' => $password];
         }, $rows));
 
-        activity('akun')->causedBy($request->user())->log('Impor '.count($credentials)." akun {$kind}");
+        $className = $targetClass ? $classes->search($targetClass) : false;
+        activity('akun')->causedBy($request->user())->log('Impor '.count($credentials)." akun {$kind}".($className ? " ke kelas {$className}" : ''));
 
         return $this->download("akun-{$kind}-".now()->format('Ymd-His').'.xlsx', $credentials);
     }
@@ -210,7 +220,6 @@ class PeopleImportController extends Controller
                 ['nisn', 'NISN', true, 'NISN 10 digit, format sel Teks. Menjadi username'],
                 ['nis', 'NIS', false, 'Nomor induk sekolah, format sel Teks'],
                 ['jenis_kelamin', 'Jenis Kelamin', true, 'L atau P'],
-                ['kelas', 'Kelas', false, 'Nama kelas di tahun ajaran aktif, mis. X-1'],
                 ['tempat_lahir', 'Tempat Lahir', false, 'Mis. Masamba'],
                 ['tanggal_lahir', 'Tanggal Lahir', false, 'Sel tanggal Excel atau 14/05/2009'],
                 ['agama', 'Agama', false, implode(', ', self::RELIGIONS)],
@@ -225,7 +234,7 @@ class PeopleImportController extends Controller
                 ['nama', 'Nama', true, 'Nama lengkap beserta gelar'],
                 ['nip', 'NIP', true, 'NIP atau NUPTK, format sel Teks. Menjadi username'],
                 ['jenis_kelamin', 'Jenis Kelamin', false, 'L atau P'],
-                ['wali_kelas', 'Wali Kelas', false, 'Isi nama kelas bila guru ini wali kelas, mis. X-1. Kosongkan bila bukan'],
+                ['wali_kelas', 'Wali Kelas', false, 'Nama kelas yang diwalikan, persis seperti di sistem. Kosongkan bila bukan wali kelas'],
             ],
         };
 

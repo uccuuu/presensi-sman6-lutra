@@ -27,17 +27,22 @@ type Column = { key: string; label: string; required: boolean; hint: string };
 export default function Import({
     kind,
     columns,
+    classes,
+    classId,
     maxRows,
     csrf,
 }: {
     kind: Kind;
     columns: Column[];
+    classes: { id: number; name: string }[];
+    classId: number | null;
     maxRows: number;
     csrf: string;
 }) {
     const errors = usePage().props.errors as Record<string, string>;
     const [file, setFile] = useState<File | null>(null);
     const [sending, setSending] = useState(false);
+    const [targetClass, setTargetClass] = useState(classId ?? '');
 
     // Galat impor berbentuk "Baris 14: ..." per baris.
     const problems = (errors.file ?? '')
@@ -127,6 +132,34 @@ export default function Import({
                             </a>
                         </Button>
                     </div>
+
+                    {kind === 'siswa' && (
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor="school_class_id">
+                                Kelas tujuan
+                            </Label>
+                            <Select
+                                id="school_class_id"
+                                name="school_class_id"
+                                value={targetClass}
+                                onChange={(event) =>
+                                    setTargetClass(event.target.value)
+                                }
+                            >
+                                <option value="">Tanpa kelas</option>
+                                {classes.map((item) => (
+                                    <option key={item.id} value={item.id}>
+                                        {item.name}
+                                    </option>
+                                ))}
+                            </Select>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Semua siswa di berkas masuk ke kelas ini. Impor
+                                satu berkas untuk tiap kelas.
+                            </p>
+                            <InputError message={errors.school_class_id} />
+                        </div>
+                    )}
 
                     <div className="rounded-md bg-background p-3">
                         <p className="text-label-md">Kolom templat</p>

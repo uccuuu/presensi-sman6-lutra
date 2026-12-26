@@ -603,7 +603,14 @@ function ClassesTab({ year, years, classes, teachers }: Props) {
                     head={
                         <tr>
                             <th className={TH}>Kelas</th>
-                            <th className={TH}>Tingkat</th>
+                            <th
+                                className={cn(
+                                    TH,
+                                    'hidden min-[600px]:table-cell',
+                                )}
+                            >
+                                Tingkat
+                            </th>
                             <th className={TH}>Wali kelas</th>
                             <th className={cn(TH, 'text-right')}>Siswa</th>
                             <th className={cn(TH, 'text-right')}>
@@ -617,7 +624,14 @@ function ClassesTab({ year, years, classes, teachers }: Props) {
                             <td className={cn(TD, 'text-base font-medium')}>
                                 {schoolClass.name}
                             </td>
-                            <td className={TD}>{schoolClass.grade}</td>
+                            <td
+                                className={cn(
+                                    TD,
+                                    'hidden min-[600px]:table-cell',
+                                )}
+                            >
+                                {schoolClass.grade}
+                            </td>
                             <td className={TD}>
                                 {schoolClass.homeroom ?? '-'}
                             </td>
@@ -625,10 +639,32 @@ function ClassesTab({ year, years, classes, teachers }: Props) {
                                 {schoolClass.students_count}
                             </td>
                             <td className={cn(TD, 'py-1 text-right')}>
-                                <EditButton
-                                    label={`Ubah kelas ${schoolClass.name}`}
-                                    onClick={() => setEditing(schoolClass)}
-                                />
+                                <div className="-mr-2 flex items-center justify-end min-[840px]:mr-0 min-[840px]:gap-1">
+                                    <Button
+                                        asChild
+                                        variant="ghost"
+                                        className="min-h-12 min-w-12 px-0 text-primary min-[840px]:px-4"
+                                    >
+                                        <Link
+                                            href={importPage.url({
+                                                query: {
+                                                    jenis: 'siswa',
+                                                    kelas: schoolClass.id,
+                                                },
+                                            })}
+                                            aria-label={`Impor siswa kelas ${schoolClass.name}`}
+                                        >
+                                            <Icon name="upload_file" />
+                                            <span className="hidden min-[840px]:inline">
+                                                Impor siswa
+                                            </span>
+                                        </Link>
+                                    </Button>
+                                    <EditButton
+                                        label={`Ubah kelas ${schoolClass.name}`}
+                                        onClick={() => setEditing(schoolClass)}
+                                    />
+                                </div>
                             </td>
                         </tr>
                     ))}
