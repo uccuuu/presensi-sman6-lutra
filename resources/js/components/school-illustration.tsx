@@ -317,7 +317,12 @@ function PgriBatik({ clip, shift = 0 }: { clip: string; shift?: number }) {
                 <rect x="6" y="63" width="7.5" height="2.6" fill={INK} />
                 <rect x="48.5" y="63" width="7.5" height="2.6" fill={INK} />
                 {/* sulur di sisi bawah */}
-                <g fill="none" stroke={INK} strokeWidth="1" strokeLinecap="round">
+                <g
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth="1"
+                    strokeLinecap="round"
+                >
                     <path d="M15 76 q2 -2 3.5 0" />
                     <path d="M47 76 q-2 -2 -3.5 0" />
                 </g>
