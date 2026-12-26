@@ -6,6 +6,7 @@ use App\Http\Controllers\Panel\ActivityController;
 use App\Http\Controllers\Panel\ApprovalController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
 use App\Http\Controllers\Panel\ClassController;
+use App\Http\Controllers\Panel\JournalController as PanelJournalController;
 use App\Http\Controllers\Panel\PeopleController;
 use App\Http\Controllers\Panel\PeopleImportController;
 use App\Http\Controllers\Panel\ReportController;
@@ -93,6 +94,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('pengajuan/{leave}/tolak', [LeaveRequestController::class, 'reject'])->name('leave-requests.reject');
     Route::get('pengajuan/{leave}/lampiran', [LeaveRequestController::class, 'attachment'])->name('leave-requests.attachment');
 
+    Route::get('panel/jurnal', [PanelJournalController::class, 'index'])->name('panel.journals.index');
     Route::get('panel/persetujuan', [ApprovalController::class, 'index'])->name('panel.approvals.index');
     Route::post('panel/kegiatan', [ActivityController::class, 'store'])->name('panel.activities.store');
     Route::put('panel/kegiatan/{activity}', [ActivityController::class, 'update'])->name('panel.activities.update');
