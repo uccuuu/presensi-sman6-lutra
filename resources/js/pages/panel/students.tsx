@@ -12,6 +12,8 @@ import {
     TH,
 } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
+import { AccountSection } from '@/components/panel/account-section';
+import type { AccountDevice } from '@/components/panel/account-section';
 import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
 import type { ImportColumn } from '@/components/panel/import-dialog';
 import { Button } from '@/components/ui/button';
@@ -49,6 +51,8 @@ type Student = {
     class_id: number | null;
     class: string | null;
     status: 'aktif' | 'lulus' | 'pindah' | 'keluar';
+    device_limit: number;
+    devices: AccountDevice[];
 };
 
 type SchoolClass = {
@@ -395,15 +399,23 @@ function StudentsTab({
                 open={editing !== null}
                 onOpenChange={(open) => !open && setEditing(null)}
             >
-                <DialogContent>
+                <DialogContent className="max-h-[90svh] overflow-y-auto">
                     <DialogTitle>Ubah data siswa</DialogTitle>
                     <DialogDescription>NISN {editing?.nisn}</DialogDescription>
                     {editing && (
-                        <EditStudent
-                            student={editing}
-                            classes={classes}
-                            onDone={() => setEditing(null)}
-                        />
+                        <>
+                            <EditStudent
+                                student={editing}
+                                classes={classes}
+                                onDone={() => setEditing(null)}
+                            />
+                            <AccountSection
+                                userId={editing.user_id}
+                                name={editing.name}
+                                deviceLimit={editing.device_limit}
+                                devices={editing.devices}
+                            />
+                        </>
                     )}
                 </DialogContent>
             </Dialog>

@@ -13,6 +13,8 @@ import {
     TH,
 } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
+import { AccountSection } from '@/components/panel/account-section';
+import type { AccountDevice } from '@/components/panel/account-section';
 import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
 import type { ImportColumn } from '@/components/panel/import-dialog';
 import { Button } from '@/components/ui/button';
@@ -46,6 +48,8 @@ type Person = {
     position: string | null;
     is_active: boolean;
     editable: boolean;
+    device_limit: number;
+    devices: AccountDevice[];
 };
 
 const NOUN: Record<Kind, string> = {
@@ -313,15 +317,23 @@ export default function Staff({
                 open={editing !== null}
                 onOpenChange={(open) => !open && setEditing(null)}
             >
-                <DialogContent>
+                <DialogContent className="max-h-[90svh] overflow-y-auto">
                     <DialogTitle>Ubah data {NOUN[kind]}</DialogTitle>
                     <DialogDescription>NIP {editing?.nip}</DialogDescription>
                     {editing && (
-                        <EditPerson
-                            kind={kind}
-                            person={editing}
-                            onDone={() => setEditing(null)}
-                        />
+                        <>
+                            <EditPerson
+                                kind={kind}
+                                person={editing}
+                                onDone={() => setEditing(null)}
+                            />
+                            <AccountSection
+                                userId={editing.user_id}
+                                name={editing.name}
+                                deviceLimit={editing.device_limit}
+                                devices={editing.devices}
+                            />
+                        </>
                     )}
                 </DialogContent>
             </Dialog>

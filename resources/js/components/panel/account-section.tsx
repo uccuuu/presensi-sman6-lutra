@@ -1,0 +1,177 @@
+import { router } from '@inertiajs/react';
+import { format, parseISO } from 'date-fns';
+import { id } from 'date-fns/locale';
+import { useState } from 'react';
+import { Icon } from '@/components/icon';
+import { ConfirmDialog } from '@/components/panel/ui';
+import { Button } from '@/components/ui/button';
+import { resetDevices, resetPassword, update } from '@/routes/panel/accounts';
+
+export type AccountDevice = {
+    id: number;
+    label: string | null;
+    last_used_at: string | null;
+};
+
+const MAX_DEVICES = 5;
+
+/**
+ * Perangkat dan sandi satu akun (FR-AUTH-05, FR-AUTH-06), di dialog ubah Data siswa dan Data GTK.
+ * Bawaan satu perangkat; admin menambah batas bila pengguna mengajukan perangkat lain.
+ */
+export function AccountSection({
+    userId,
+    name,
+    deviceLimit,
+    devices: initialDevices,
+}: {
+    userId: number;
+    name: string;
+    deviceLimit: number;
+    devices: AccountDevice[];
+}) {
+    const [limit, setLimit] = useState(deviceLimit);
+    const [devices, setDevices] = useState(initialDevices);
+    const [confirming, setConfirming] = useState<'devices' | 'password' | null>(
+        null,
+    );
+    const keep = { preserveScroll: true, preserveState: true };
+
+    const saveLimit = (value: number) => {
+        setLimit(value);
+        router.put(update.url(userId), { device_limit: value }, keep);
+    };
+
+    return (
+        <section className="flex flex-col gap-3 border-t border-border pt-4">
+            <h3 className="text-label-lg">Akun dan perangkat</h3>
+
+            {devices.length ? (
+                <ul className="flex flex-col gap-2">
+                    {devices.map((device) => (
+                        <li
+                            key={device.id}
+                            className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2"
+                        >
+                            <Icon name="smartphone" className="text-primary" />
+                            <div className="min-w-0">
+                                <p className="truncate text-label-md">
+                                    {device.label ?? 'Perangkat tanpa nama'}
+                                </p>
+                                {device.last_used_at && (
+                                    <p className="text-sm font-medium text-muted-foreground">
+                                        Aktif{' '}
+                                        {format(
+                                            parseISO(device.last_used_at),
+                                            'd MMM yyyy, HH.mm',
+                                            { locale: id },
+                                        )}
+                                    </p>
+                                )}
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p className="text-sm font-medium text-muted-foreground">
+                    Belum ada perangkat. Perangkat tercatat saat pengguna
+                    pertama kali masuk.
+                </p>
+            )}
+
+            <div className="flex items-center justify-between gap-3">
+                <div>
+                    <p className="text-label-md">Batas perangkat</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                        Bawaan 1. Tambah bila pengguna mengajukan perangkat
+                        lain.
+                    </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-12"
+                        aria-label="Kurangi batas perangkat"
+                        disabled={limit <= 1}
+                        onClick={() => saveLimit(limit - 1)}
+                    >
+                        <span aria-hidden="true" className="text-xl">
+                            −
+                        </span>
+                    </Button>
+                    <span
+                        className="w-6 text-center text-headline-sm tabular-nums"
+                        aria-live="polite"
+                    >
+                        {limit}
+                    </span>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-12"
+                        aria-label="Tambah batas perangkat"
+                        disabled={limit >= MAX_DEVICES}
+                        onClick={() => saveLimit(limit + 1)}
+                    >
+                        <Icon name="add" />
+                    </Button>
+                </div>
+            </div>
+
+            <div className="grid gap-2 min-[480px]:grid-cols-2">
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-12 border-destructive text-destructive hover:bg-status-pelanggaran hover:text-destructive"
+                    disabled={!devices.length}
+                    onClick={() => setConfirming('devices')}
+                >
+                    <Icon name="smartphone" />
+                    Reset perangkat
+                </Button>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-12"
+                    onClick={() => setConfirming('password')}
+                >
+                    <Icon name="lock" />
+                    Reset kata sandi
+                </Button>
+            </div>
+
+            <ConfirmDialog
+                open={confirming === 'devices'}
+                title={`Reset perangkat ${name}?`}
+                description="Semua perangkat terdaftar dihapus. Pengguna bisa masuk lagi dari ponsel baru."
+                confirm="Reset perangkat"
+                destructive
+                onCancel={() => setConfirming(null)}
+                onConfirm={() =>
+                    router.delete(resetDevices.url(userId), {
+                        ...keep,
+                        onSuccess: () => setDevices([]),
+                        onFinish: () => setConfirming(null),
+                    })
+                }
+            />
+            <ConfirmDialog
+                open={confirming === 'password'}
+                title={`Reset kata sandi ${name}?`}
+                description="Sandi lama tidak berlaku lagi. Sandi awal baru ditampilkan sekali dan wajib diganti saat masuk."
+                confirm="Reset sandi"
+                onCancel={() => setConfirming(null)}
+                onConfirm={() =>
+                    router.put(
+                        resetPassword.url(userId),
+                        {},
+                        { ...keep, onFinish: () => setConfirming(null) },
+                    )
+                }
+            />
+        </section>
+    );
+}

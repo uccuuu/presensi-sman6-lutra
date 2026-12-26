@@ -8,6 +8,7 @@ use App\Models\SchoolClass;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class PeopleTest extends TestCase
@@ -107,8 +108,8 @@ class PeopleTest extends TestCase
         $this->assertTrue($kepsek->fresh()?->hasRole(Role::KepalaSekolah->value));
         $this->assertTrue($otherAdmin->fresh()?->is_active);
 
-        $this->actingAs($this->admin)->get(route('panel.accounts.index', ['q' => 'Kepsek']))
-            ->assertInertia(fn ($page) => $page->where('users.total', 0));
+        $this->actingAs($this->admin)->get(route('panel.staff.index', ['q' => 'Kepsek']))
+            ->assertInertia(fn ($page) => $page->where('people.data.0.editable', false));
 
         $super = User::factory()->create()->assignRole(Role::SuperAdmin->value);
         $this->actingAs($super)->put(route('panel.accounts.reset-password', $kepsek))->assertSessionHasNoErrors();
@@ -136,16 +137,23 @@ class PeopleTest extends TestCase
         $this->actingAs($kepsek)->get(route('panel.students.index'))->assertForbidden();
     }
 
-    public function test_account_list_shows_devices_and_hides_super_admin()
+    public function test_student_and_staff_lists_carry_devices_for_the_edit_dialog()
     {
         $student = User::factory()->create(['name' => 'Andi Saputra'])->assignRole(Role::Siswa->value);
+        $student->student()->create(['nisn' => '0071234567', 'gender' => 'L']);
         $student->devices()->create(['token_hash' => hash('sha256', 'a'), 'label' => 'Android · Chrome', 'last_used_at' => now()]);
-        User::factory()->create(['name' => 'Andi Super'])->assignRole(Role::SuperAdmin->value);
+        $guru = User::factory()->create(['name' => 'Bu Rina', 'device_limit' => 2])->assignRole(Role::Guru->value);
+        $guru->teacher()->create(['nip' => '198001012005012003']);
 
-        $this->actingAs($this->admin)->get(route('panel.accounts.index', ['q' => 'andi']))
-            ->assertInertia(fn ($page) => $page->component('panel/accounts')
-                ->where('users.total', 1)
-                ->where('users.data.0.devices.0.label', 'Android · Chrome'));
+        $this->actingAs($this->admin)->get(route('panel.students.index'))
+            ->assertInertia(fn ($page) => $page->where('students.data.0.device_limit', 1)
+                ->where('students.data.0.devices.0.label', 'Android · Chrome'));
+        $this->actingAs($this->admin)->get(route('panel.staff.index'))
+            ->assertInertia(fn ($page) => $page->where('people.data.0.device_limit', 2)->has('people.data.0.devices', 0));
+
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $student), ['device_limit' => 2])->assertSessionHasNoErrors();
+        $this->assertSame(2, $student->fresh()?->device_limit);
+        $this->assertFalse(Route::has('panel.accounts.index'));
     }
 
     public function test_staff_page_lists_teachers_with_homeroom_and_staff_with_position()

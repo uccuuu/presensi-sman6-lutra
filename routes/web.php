@@ -120,7 +120,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('panel/akun-admin', [AdminAccountController::class, 'index'])->name('panel.admins.index');
     Route::post('panel/akun-admin', [AdminAccountController::class, 'store'])->name('panel.admins.store');
     Route::put('panel/akun-admin/{user}/peran', [AdminAccountController::class, 'updateRole'])->name('panel.admins.role');
-    Route::get('panel/akun', [PeopleController::class, 'accounts'])->name('panel.accounts.index');
     Route::put('panel/akun/{user}', [PeopleController::class, 'updateAccount'])->name('panel.accounts.update');
     Route::put('panel/akun/{user}/reset-sandi', [PeopleController::class, 'resetPassword'])->name('panel.accounts.reset-password');
     Route::delete('panel/akun/{user}/perangkat', [PeopleController::class, 'resetDevices'])->name('panel.accounts.reset-devices');

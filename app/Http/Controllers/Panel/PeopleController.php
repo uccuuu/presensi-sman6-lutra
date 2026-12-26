@@ -37,7 +37,7 @@ class PeopleController extends Controller
         $search = $filters['q'] ?? null;
 
         $students = Student::query()
-            ->with(['user:id,name,is_active', 'schoolClass:id,name'])
+            ->with(['user:id,name,is_active,device_limit', 'user.devices' => fn ($query) => $query->latest('last_used_at'), 'schoolClass:id,name'])
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
                 ->where('nisn', 'like', "%{$search}%")
                 ->orWhereHas('user', fn ($query) => $query->where('name', 'like', "%{$search}%"))))
@@ -52,6 +52,7 @@ class PeopleController extends Controller
                 'class_id' => $student->school_class_id,
                 'class' => $student->schoolClass->name ?? null,
                 'status' => $student->status,
+                ...$this->account($student->user),
             ]);
 
         return Inertia::render('panel/students', [
@@ -90,7 +91,7 @@ class PeopleController extends Controller
 
         $protected = $this->protectedRoles($request->user());
         $people = $model::query()
-            ->with('user:id,name,is_active', 'user.roles:id,name')
+            ->with('user:id,name,is_active,device_limit', 'user.roles:id,name', 'user.devices')
             ->when($kind === 'guru', fn ($query) => $query->with(['homeroomClasses' => fn ($query) => $query
                 ->whereHas('academicYear', fn ($year) => $year->where('is_active', true))]))
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
@@ -108,6 +109,7 @@ class PeopleController extends Controller
                 'is_active' => (bool) $person->user?->is_active,
                 // Kepala sekolah juga guru, tetapi datanya hanya diubah Super Admin.
                 'editable' => ! $person->user?->hasAnyRole($protected),
+                ...$this->account($person->user),
             ]);
 
         return Inertia::render('panel/staff', [
@@ -115,36 +117,6 @@ class PeopleController extends Controller
             'filters' => ['jenis' => $kind, 'q' => $search],
             'importColumns' => PeopleImportController::columns($kind),
         ]);
-    }
-
-    /** Akun dan perangkat (PA-10): cari akun, lihat perangkat terdaftar, atur batas, reset perangkat dan sandi. */
-    public function accounts(Request $request): Response
-    {
-        Gate::authorize('manage-accounts');
-        $search = $request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? null;
-
-        $users = User::query()
-            ->with(['roles:id,name', 'devices' => fn ($query) => $query->latest('last_used_at')])
-            ->whereDoesntHave('roles', fn ($query) => $query->whereIn('name', $this->protectedRoles($request->user())))
-            ->when($search, fn ($query) => $query->where(fn ($query) => $query
-                ->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%")))
-            ->orderBy('name')
-            ->paginate(10)->withQueryString()
-            ->through(fn (User $user) => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'username' => $user->username,
-                'roles' => $user->roles->pluck('name'),
-                'is_active' => $user->is_active,
-                'device_limit' => $user->device_limit,
-                'devices' => $user->devices->map(fn ($device) => [
-                    'id' => $device->id,
-                    'label' => $device->label,
-                    'last_used_at' => $device->last_used_at?->toIso8601String(),
-                ]),
-            ]);
-
-        return Inertia::render('panel/accounts', ['users' => $users, 'filters' => ['q' => $search]]);
     }
 
     public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse
@@ -237,6 +209,23 @@ class PeopleController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Perangkat direset. Pengguna dapat login dari perangkat baru.']);
 
         return back();
+    }
+
+    /**
+     * Batas dan daftar perangkat untuk bagian Akun dan perangkat di dialog ubah (pengganti halaman PA-10).
+     *
+     * @return array{device_limit: int, devices: array<int, array<string, mixed>>}
+     */
+    private function account(?User $user): array
+    {
+        return [
+            'device_limit' => $user->device_limit ?? 1,
+            'devices' => $user ? $user->devices->map(fn ($device) => [
+                'id' => $device->id,
+                'label' => $device->label,
+                'last_used_at' => $device->last_used_at?->toIso8601String(),
+            ])->values()->all() : [],
+        ];
     }
 
     /**
