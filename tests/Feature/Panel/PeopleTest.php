@@ -93,4 +93,20 @@ class PeopleTest extends TestCase
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
         $this->actingAs($kepsek)->post(route('panel.people.store', 'guru'), ['name' => 'X', 'identifier' => '1'])->assertForbidden();
     }
+
+    public function test_student_list_searches_and_filters()
+    {
+        foreach ([['Andi Saputra', '0071234567'], ['Siti Aisyah', '0071234568']] as [$name, $nisn]) {
+            $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => $name, 'identifier' => $nisn, 'gender' => 'L']);
+        }
+
+        $this->actingAs($this->admin)->get(route('panel.students.index', ['q' => 'siti']))
+            ->assertInertia(fn ($page) => $page->component('panel/students')
+                ->where('students.total', 1)
+                ->where('students.data.0.nisn', '0071234568')
+                ->where('canManageClasses', true));
+
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $this->actingAs($kepsek)->get(route('panel.students.index'))->assertForbidden();
+    }
 }

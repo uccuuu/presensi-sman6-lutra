@@ -97,6 +97,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('panel/kegiatan/{activity}/anggota', [ActivityController::class, 'syncMembers'])->name('panel.activities.members');
     Route::post('panel/kegiatan/{activity}/sesi', [ActivityController::class, 'storeSession'])->name('panel.activities.sessions.store');
 
+    Route::get('panel/siswa', [PeopleController::class, 'students'])->name('panel.students.index');
     Route::post('panel/orang/{kind}', [PeopleController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.people.store');
     Route::get('panel/impor', [PeopleImportController::class, 'index'])->name('panel.import.index');
     Route::get('panel/impor/{kind}/templat', [PeopleImportController::class, 'template'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.import.template');

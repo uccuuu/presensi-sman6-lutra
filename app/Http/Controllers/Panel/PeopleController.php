@@ -5,6 +5,10 @@ namespace App\Http\Controllers\Panel;
 use App\Actions\CreatePerson;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
+use App\Models\SchoolClass;
+use App\Models\Student;
+use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -12,12 +16,62 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /** Admin mengelola data guru, pegawai, dan siswa beserta akunnya (FR-DATA-01, FR-AUTH-06). */
 class PeopleController extends Controller
 {
     // Pembina dari luar sekolah hanya punya akun dengan peran pembina (FR-ACT-05).
     private const KINDS = ['guru' => Role::Guru, 'pegawai' => Role::Pegawai, 'siswa' => Role::Siswa, 'pembina' => Role::Pembina];
+
+    /** Data siswa dan kelas (PA-08): siswa per halaman dengan cari dan saring kelas, serta kelas tahun ajaran aktif. */
+    public function students(Request $request): Response
+    {
+        Gate::authorize('manage-accounts');
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'kelas' => ['nullable', 'integer'],
+        ]);
+        $year = AcademicYear::where('is_active', true)->first();
+        $search = $filters['q'] ?? null;
+
+        $students = Student::query()
+            ->with(['user:id,name,is_active', 'schoolClass:id,name'])
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->where('nisn', 'like', "%{$search}%")
+                ->orWhereHas('user', fn ($query) => $query->where('name', 'like', "%{$search}%"))))
+            ->when($filters['kelas'] ?? null, fn ($query, $class) => $query->where('school_class_id', $class))
+            ->orderBy(User::select('name')->whereColumn('users.id', 'students.user_id'))
+            ->paginate(10)->withQueryString()
+            ->through(fn (Student $student) => [
+                'user_id' => $student->user_id,
+                'nisn' => $student->nisn,
+                'name' => $student->user->name ?? '',
+                'gender' => $student->gender,
+                'class_id' => $student->school_class_id,
+                'class' => $student->schoolClass->name ?? null,
+                'status' => $student->status,
+            ]);
+
+        return Inertia::render('panel/students', [
+            'students' => $students,
+            'filters' => ['q' => $search, 'kelas' => $filters['kelas'] ?? null],
+            'year' => $year?->only('id', 'name'),
+            'years' => AcademicYear::orderByDesc('starts_on')->get(['id', 'name', 'is_active']),
+            'classes' => $year ? SchoolClass::where('academic_year_id', $year->id)
+                ->with('homeroomTeacher.user:id,name')->withCount('students')->orderBy('grade')->orderBy('name')->get()
+                ->map(fn (SchoolClass $class) => [
+                    'id' => $class->id, 'name' => $class->name, 'grade' => $class->grade,
+                    'homeroom_teacher_id' => $class->homeroom_teacher_id,
+                    'homeroom' => $class->homeroomTeacher?->user?->name,
+                    'students_count' => $class->students_count,
+                ]) : [],
+            'teachers' => Teacher::with('user:id,name')->get()
+                ->map(fn (Teacher $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
+                ->sortBy('name')->values(),
+            'canManageClasses' => $request->user()->can('manage-school'),
+        ]);
+    }
 
     public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse
     {
