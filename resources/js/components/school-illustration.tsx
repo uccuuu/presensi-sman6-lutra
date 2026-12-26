@@ -1,8 +1,9 @@
 /**
  * Ilustrasi sekolah bergaya vektor datar: gedung SMAN 6, siswa dan siswi berseragam
- * putih abu-abu, serta guru berseragam dinas khaki. Dekoratif (aria-hidden); dipakai di halaman masuk dan halaman lain,
+ * putih abu-abu, serta guru berbatik PGRI. Dekoratif (aria-hidden); dipakai di halaman masuk dan halaman lain,
  * kecuali beranda yang memakai kartu pelajar.
  */
+import { useId } from 'react';
 
 /** Siswa laki-laki, kotak 60 x 130, kaki di y = 128. */
 function Boy() {
@@ -273,116 +274,121 @@ function Girl() {
     );
 }
 
-/** Guru laki-laki berseragam dinas khaki, berkacamata dan berkumis, membawa map. Kotak 60 x 130, kaki di y = 128. */
+const INK = '#1F2228';
+
+/**
+ * Motif batik PGRI (putih dengan pita hitam berbentuk V dan sulur), dipotong mengikuti bentuk kemeja.
+ * shift menggeser motif ke bawah untuk kemeja yang lebih rendah.
+ */
+function PgriBatik({ clip, shift = 0 }: { clip: string; shift?: number }) {
+    return (
+        <g clipPath={`url(#${clip})`}>
+            <rect x="0" y="30" width="62" height="70" fill="#F7F7F4" />
+            <g transform={`translate(0 ${shift})`}>
+                {/* pita V besar di dada */}
+                <path
+                    d="M8 49 L31 72 L54 49 L54 58 L31 81 L8 58 Z"
+                    fill={INK}
+                />
+                <g fill="#F7F7F4">
+                    <circle cx="14" cy="56" r="1.3" />
+                    <circle cx="19.5" cy="61.5" r="1.3" />
+                    <circle cx="25" cy="67" r="1.3" />
+                    <circle cx="37" cy="67" r="1.3" />
+                    <circle cx="42.5" cy="61.5" r="1.3" />
+                    <circle cx="48" cy="56" r="1.3" />
+                    <path d="M29.6 75 L31 72.6 L32.4 75 L31 77.4 Z" />
+                </g>
+                {/* sulur di dada atas dan bawah pita */}
+                <g
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                >
+                    <path d="M17 45 q2 -2.4 4 0 t4 0" />
+                    <path d="M37 45 q2 -2.4 4 0 t4 0" />
+                    <circle cx="31" cy="50" r="1.6" />
+                    <path d="M16 70 q1.5 3 4 2" />
+                    <path d="M46 70 q-1.5 3 -4 2" />
+                    <path d="M18 83 q2 -2.6 4 0 t4 0 t4 0 t4 0 t4 0" />
+                </g>
+                {/* pita lengan */}
+                <rect x="6" y="63" width="7.5" height="2.6" fill={INK} />
+                <rect x="48.5" y="63" width="7.5" height="2.6" fill={INK} />
+                {/* sulur di sisi bawah */}
+                <g fill="none" stroke={INK} strokeWidth="1" strokeLinecap="round">
+                    <path d="M15 76 q2 -2 3.5 0" />
+                    <path d="M47 76 q-2 -2 -3.5 0" />
+                </g>
+            </g>
+        </g>
+    );
+}
+
+/** Guru laki-laki berbatik PGRI dan celana hitam, berkacamata dan berkumis. Kotak 60 x 130, kaki di y = 128. */
 function TeacherMan() {
+    const clip = `pgri-${useId().replace(/:/g, '')}`;
+
     return (
         <>
-            {/* celana */}
+            <defs>
+                <clipPath id={clip}>
+                    <path d="M17 40 Q30 36 43 40 Q47 41 48 46 L45 82 L16 82 L13 46 Q14 41 17 40 Z" />
+                    <path d="M15 43 Q9 47 9.5 70 L16 71 L19 47 Z" />
+                    <path d="M45 43 Q51 47 50.5 70 L44 71 L41 47 Z" />
+                </clipPath>
+            </defs>
+            {/* celana hitam */}
             <path
                 d="M18 80 L43 80 L44 120 L34 120 L30.5 94 L27 120 L17 120 Z"
-                fill="#3B4250"
+                fill="#22252B"
             />
-            <path d="M30.5 94 L34 120 L44 120 L43 82 Z" fill="#323846" />
+            <path d="M30.5 94 L34 120 L44 120 L43 82 Z" fill="#1A1C21" />
             {/* sepatu pantofel */}
             <path
                 d="M14 119 L28 119 Q30 123 28 126 L11 126 Q10 121 14 119 Z"
-                fill="#1F2126"
+                fill="#111215"
             />
             <path
                 d="M33 119 L46 119 Q50 121 50 126 L33 126 Q31 123 33 119 Z"
-                fill="#1F2126"
+                fill="#111215"
             />
-            <rect
-                x="10"
-                y="125.5"
-                width="40"
-                height="1.5"
-                rx=".7"
-                fill="#3A3D44"
-            />
-            {/* kemeja dinas lengan panjang */}
+            {/* kemeja batik */}
+            <PgriBatik clip={clip} />
+            <path d="M30 41 L30 82" stroke="#C9CCD3" strokeWidth=".8" />
             <path
-                d="M18 40 Q30 36 42 40 Q46 41 47 46 L44 81 L17 81 L14 46 Q15 41 18 40 Z"
-                fill="#C8B48A"
+                d="M45 82 L46.5 56 Q43 70 41 82 Z"
+                fill="#000"
+                opacity=".08"
             />
-            <path d="M44 81 L45 58 Q42 68 40 81 Z" fill="#B7A276" />
-            <path d="M30 41 L30 81" stroke="#B7A276" strokeWidth="1" />
-            <circle cx="30" cy="52" r=".8" fill="#8E7B55" />
-            <circle cx="30" cy="62" r=".8" fill="#8E7B55" />
-            <circle cx="30" cy="72" r=".8" fill="#8E7B55" />
-            {/* saku dan papan nama */}
-            <rect
-                x="19.5"
-                y="49"
-                width="7.5"
-                height="8"
-                rx="1"
-                fill="#BCA77C"
-            />
-            <path d="M19.5 49 L27 49 L27 51.5 L19.5 51.5 Z" fill="#AD986C" />
-            <rect x="33" y="49" width="7.5" height="8" rx="1" fill="#BCA77C" />
-            <path d="M33 49 L40.5 49 L40.5 51.5 L33 51.5 Z" fill="#AD986C" />
-            <rect
-                x="33"
-                y="45.5"
-                width="7.5"
-                height="2.2"
-                rx=".6"
-                fill="#2F2F33"
-            />
-            <circle cx="23.2" cy="46.5" r="1.4" fill="#D9B24A" />
-            {/* lengan kiri lurus */}
-            <path d="M15 43 Q9 47 9.5 70 L16 71 L19 47 Z" fill="#C8B48A" />
+            {/* tangan */}
             <ellipse cx="12.8" cy="72.5" rx="3.2" ry="3" fill="#E9AA84" />
-            {/* lengan kanan memegang map di dada */}
-            <path
-                d="M45 43 Q51 47 50 60 L40 64 L38 58 L44 55 L41 47 Z"
-                fill="#C8B48A"
-            />
-            <rect
-                x="31"
-                y="52"
-                width="15"
-                height="19"
-                rx="1.5"
-                fill="#2E6FD8"
-                transform="rotate(8 38 61)"
-            />
-            <rect
-                x="32"
-                y="53"
-                width="13"
-                height="3"
-                rx=".8"
-                fill="#5A8EE6"
-                transform="rotate(8 38 54)"
-            />
-            <ellipse cx="38.5" cy="61" rx="3.2" ry="2.7" fill="#E9AA84" />
-            {/* ikat pinggang */}
-            <rect x="16.5" y="79" width="28" height="3" fill="#2A2B30" />
-            <rect x="28.5" y="79" width="4" height="3" fill="#A9B1BE" />
+            <ellipse cx="47.2" cy="72.5" rx="3.2" ry="3" fill="#E9AA84" />
             {/* kerah */}
             <path
-                d="M23.5 38 L30 42.5 L26.5 46 Z M36.5 38 L30 42.5 L33.5 46 Z"
-                fill="#D6C59E"
+                d="M23 38 L30 43 L26 47 Z M37 38 L30 43 L34 47 Z"
+                fill="#FFFFFF"
+                stroke={INK}
+                strokeWidth=".7"
+                strokeLinejoin="round"
             />
-            {/* leher dan kepala */}
-            <rect x="27" y="31" width="7" height="8" rx="2" fill="#DB9B76" />
+            {/* leher (lebar seperti orang dewasa) dan kepala */}
+            <path
+                d="M25.3 29 L35.7 29 L36.3 39.5 Q30.5 42.5 24.7 39.5 Z"
+                fill="#DB9B76"
+            />
             <ellipse cx="30.5" cy="20.5" rx="10.5" ry="11.5" fill="#EDB48F" />
             <ellipse cx="20.3" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
             <ellipse cx="40.7" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
-            {/* rambut pendek belah samping, uban di pelipis */}
+            {/* rambut pendek rapi */}
             <path
                 d="M19.5 20 Q18 9 25 6 Q31 3.5 37 6 Q43 9 41.5 20 Q40.5 13.5 36 12 Q30 13.5 25.5 11.5 Q21.5 13.5 19.5 20 Z"
-                fill="#3A3532"
-            />
-            <path
-                d="M20 19.5 Q19.5 16 20.8 14.5 L21.6 19 Z M41 19.5 Q41.5 16 40.2 14.5 L39.4 19 Z"
-                fill="#9A9690"
+                fill="#2A2522"
             />
             <path
                 d="M25.5 11.5 Q29 8 34 8.5"
-                stroke="#55504C"
+                stroke="#4A4440"
                 strokeWidth="1.2"
                 fill="none"
                 strokeLinecap="round"
@@ -415,14 +421,14 @@ function TeacherMan() {
             <ellipse cx="34.9" cy="21.3" rx="1.1" ry="1.4" fill="#2B2B33" />
             <path
                 d="M24 17 L28.5 16.5 M32.5 16.5 L37 17"
-                stroke="#3A3532"
+                stroke="#2A2522"
                 strokeWidth="1.1"
                 strokeLinecap="round"
             />
-            {/* kumis dan senyum */}
+            {/* kumis tipis dan senyum */}
             <path
-                d="M26.8 26.6 Q30.7 24.9 34.6 26.6 Q30.7 27.7 26.8 26.6 Z"
-                fill="#3A3532"
+                d="M27.3 26.6 Q30.7 25.2 34.1 26.6 Q30.7 27.5 27.3 26.6 Z"
+                fill="#2A2522"
             />
             <path
                 d="M28.3 28.8 Q30.7 30 33.1 28.8"
@@ -435,110 +441,85 @@ function TeacherMan() {
     );
 }
 
-/** Guru perempuan berjilbab biru, seragam dinas khaki dan rok panjang, memeluk buku. Kotak 60 x 132, kaki di y = 130. */
+/** Guru perempuan berjilbab hitam, berbatik PGRI dan celana hitam. Kotak 60 x 132, kaki di y = 130. */
 function TeacherWoman() {
+    const clip = `pgri-${useId().replace(/:/g, '')}`;
+
     return (
         <>
-            {/* rok panjang */}
-            <path d="M18 76 L44 76 L48 125 L14 125 Z" fill="#3B4250" />
-            <path d="M31 80 L31 124" stroke="#323846" strokeWidth="1" />
+            <defs>
+                <clipPath id={clip}>
+                    <path d="M16 46 Q31 41 46 46 L48 88 L14 88 Z" />
+                    <path d="M16 46 Q10 54 10.5 74 L16.5 74 L19 54 Z" />
+                    <path d="M46 46 Q52 54 51.5 74 L45.5 74 L43 54 Z" />
+                </clipPath>
+            </defs>
+            {/* celana hitam */}
+            <path
+                d="M17 86 L45 86 L45.5 124 L33 124 L31 98 L29 124 L16.5 124 Z"
+                fill="#22252B"
+            />
+            <path d="M31 98 L33 124 L45.5 124 L45 88 Z" fill="#1A1C21" />
             {/* sepatu */}
             <path
-                d="M16 124 L28 124 Q30 127 28 129.5 L13 129.5 Q12 126 16 124 Z"
-                fill="#1F2126"
+                d="M15 123 L28 123 Q30 126.5 28 129.5 L12.5 129.5 Q11.5 125.5 15 123 Z"
+                fill="#111215"
             />
             <path
-                d="M34 124 L45 124 Q49 126 49 129.5 L34 129.5 Q32 127 34 124 Z"
-                fill="#1F2126"
+                d="M34 123 L46 123 Q50 125.5 50 129.5 L34 129.5 Q32 126.5 34 123 Z"
+                fill="#111215"
             />
-            {/* tunik dinas lengan panjang */}
-            <path d="M16 44 Q31 39 46 44 L48 84 L14 84 Z" fill="#C8B48A" />
-            <path d="M48 84 L46.5 60 Q44 72 42 84 Z" fill="#B7A276" />
-            <path d="M16 44 Q10 52 11 70 L17 70 L19 52 Z" fill="#C8B48A" />
-            <path d="M46 44 Q52 52 51 70 L45 70 L43 52 Z" fill="#C8B48A" />
-            {/* buku dipeluk */}
-            <rect
-                x="21"
-                y="55"
-                width="20"
-                height="16"
-                rx="1.5"
-                fill="#E07A3F"
-                transform="rotate(-6 31 63)"
+            {/* kemeja batik */}
+            <PgriBatik clip={clip} shift={4} />
+            <path
+                d="M48 88 L46.5 62 Q44 76 42 88 Z"
+                fill="#000"
+                opacity=".08"
             />
-            <rect
-                x="22"
-                y="57"
-                width="18"
-                height="3"
-                rx=".8"
-                fill="#F2B07F"
-                transform="rotate(-6 31 58)"
+            {/* tangan */}
+            <ellipse cx="13.5" cy="76" rx="3" ry="2.8" fill="#EDB48F" />
+            <ellipse cx="48.5" cy="76" rx="3" ry="2.8" fill="#EDB48F" />
+            {/* jilbab hitam menutup leher, berakhir di dada */}
+            <path
+                d="M18 26 Q16 5 31 5 Q46 5 44 26 L45 40 Q38 49 31 49 Q24 49 17 40 Z"
+                fill="#23262D"
             />
             <path
-                d="M11 68 Q20 71 29 67 L30 71 Q20 76 12 72 Z"
-                fill="#C8B48A"
-            />
-            <ellipse cx="29.5" cy="68.5" rx="3.1" ry="2.6" fill="#EDB48F" />
-            <path
-                d="M51 68 Q43 72 35 68 L34 64 Q42 67 50 64 Z"
-                fill="#C8B48A"
-            />
-            <ellipse cx="34.5" cy="66" rx="3" ry="2.5" fill="#EDB48F" />
-            {/* papan nama */}
-            <rect
-                x="36"
-                y="49"
-                width="7.5"
-                height="2.2"
-                rx=".6"
-                fill="#2F2F33"
-            />
-            {/* jilbab panjang menutup dada */}
-            <path
-                d="M17 24 Q15 4 31 4 Q47 4 45 24 L48 44 Q40 54 31 54 Q22 54 14 44 Z"
-                fill="#5B7DB1"
-            />
-            <path
-                d="M15 40 Q23 50 31 50 Q39 50 47 40 L48 44 Q40 55 31 55 Q22 55 14 44 Z"
-                fill="#4C6B9C"
-            />
-            <path
-                d="M20 30 Q25 40 31 40"
-                stroke="#4C6B9C"
+                d="M20 31 Q25 41 31 41 Q37 41 42 31"
+                stroke="#353943"
                 strokeWidth="1.2"
                 fill="none"
                 strokeLinecap="round"
             />
             {/* wajah */}
-            <ellipse cx="31" cy="22" rx="9.3" ry="10.8" fill="#EDB48F" />
+            <ellipse cx="31" cy="22" rx="9" ry="10.5" fill="#EDB48F" />
             <path
-                d="M21.7 18.5 Q22 8 31 8 Q40 8 40.3 18.5 Q36 12.5 31 12.5 Q26 12.5 21.7 18.5 Z"
-                fill="#5B7DB1"
+                d="M22 18 Q22 9 31 9 Q40 9 40 18 Q36 12.5 31 12.5 Q26 12.5 22 18 Z"
+                fill="#23262D"
             />
-            {/* mata tersenyum */}
+            {/* mata tersenyum, alis, pipi, bibir merah */}
             <path
-                d="M25.6 22.6 Q27.5 20.8 29.4 22.6"
+                d="M25.8 22.6 Q27.6 20.8 29.4 22.6"
                 stroke="#2B2B33"
                 strokeWidth="1.3"
                 fill="none"
                 strokeLinecap="round"
             />
             <path
-                d="M32.6 22.6 Q34.5 20.8 36.4 22.6"
+                d="M32.6 22.6 Q34.4 20.8 36.2 22.6"
                 stroke="#2B2B33"
                 strokeWidth="1.3"
                 fill="none"
                 strokeLinecap="round"
             />
             <path
-                d="M25 18.6 L29 18.1 M33 18.1 L37 18.6"
+                d="M25.3 18.6 L29 18.1 M33 18.1 L36.7 18.6"
                 stroke="#4A3328"
                 strokeWidth="1"
                 strokeLinecap="round"
             />
             <ellipse
-                cx="25"
+                cx="25.2"
                 cy="26"
                 rx="2"
                 ry="1.2"
@@ -546,7 +527,7 @@ function TeacherWoman() {
                 opacity=".55"
             />
             <ellipse
-                cx="37"
+                cx="36.8"
                 cy="26"
                 rx="2"
                 ry="1.2"
@@ -554,8 +535,8 @@ function TeacherWoman() {
                 opacity=".55"
             />
             <path
-                d="M28.3 27.6 Q31 30 33.7 27.6 Q31 28.6 28.3 27.6 Z"
-                fill="#B9654F"
+                d="M28.5 27.6 Q31 30 33.5 27.6 Q31 28.6 28.5 27.6 Z"
+                fill="#D9534F"
             />
         </>
     );

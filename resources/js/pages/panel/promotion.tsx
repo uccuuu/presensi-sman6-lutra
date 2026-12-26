@@ -87,6 +87,7 @@ export default function Promotion({
         <UserLayout title="Kenaikan kelas" back={students.url()} panel>
             {!activeYear ? (
                 <EmptyState
+                    figure="siswa"
                     title="Belum ada tahun ajaran aktif"
                     description="Aktifkan tahun ajaran di Data siswa dan kelas terlebih dulu."
                 />
@@ -123,6 +124,7 @@ function OpenForm({
     if (years.length === 0) {
         return (
             <EmptyState
+                figure="siswa"
                 title="Tahun ajaran tujuan belum ada"
                 description={`Buat tahun ajaran berikutnya beserta kelas-kelasnya di Data siswa dan kelas (tab Kelas), lalu kembali ke sini untuk menaikkan siswa dari ${activeYear.name}.`}
             >
