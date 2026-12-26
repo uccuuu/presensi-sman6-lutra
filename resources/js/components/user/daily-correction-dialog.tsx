@@ -41,7 +41,7 @@ export function DailyCorrectionDialog({
             open={student !== null}
             onOpenChange={(open) => !open && onClose()}
         >
-            <DialogContent className="max-h-[90svh] overflow-y-auto">
+            <DialogContent>
                 <DialogTitle>Ubah status {student?.name}</DialogTitle>
                 <DialogDescription>
                     Perubahan tercatat atas nama Anda beserta alasannya.

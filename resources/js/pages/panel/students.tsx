@@ -400,7 +400,7 @@ function StudentsTab({
                 open={editing !== null}
                 onOpenChange={(open) => !open && setEditing(null)}
             >
-                <DialogContent className="max-h-[90svh] overflow-y-auto">
+                <DialogContent>
                     <DialogTitle>Ubah data siswa</DialogTitle>
                     <DialogDescription>NISN {editing?.nisn}</DialogDescription>
                     {editing && (

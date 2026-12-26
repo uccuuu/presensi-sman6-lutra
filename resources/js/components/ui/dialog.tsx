@@ -44,18 +44,33 @@ function DialogOverlay({
   )
 }
 
+/**
+ * Lebar dialog per perangkat: HP selebar layar dikurangi 32 px, lalu bertambah di tablet,
+ * laptop, dan layar lebar. Tinggi dibatasi layar; isi yang panjang digulir di dalam dialog.
+ * sm untuk konfirmasi singkat, md untuk formulir, lg untuk formulir panjang atau berdaftar.
+ */
+const DIALOG_SIZE = {
+  sm: "min-[600px]:max-w-sm",
+  md: "min-[600px]:max-w-md min-[840px]:max-w-lg min-[1280px]:max-w-xl",
+  lg: "min-[600px]:max-w-lg min-[840px]:max-w-xl min-[1280px]:max-w-2xl",
+}
+
 function DialogContent({
   className,
   children,
+  size = "md",
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+  size?: keyof typeof DIALOG_SIZE
+}) {
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
         className={cn(
-          "bg-card text-card-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid w-full grid-cols-[minmax(0,1fr)] max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-xl border p-5 shadow-dialog duration-200 sm:max-w-sm",
+          "bg-card text-card-foreground data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100svh-2rem)] w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-xl border p-5 shadow-dialog duration-200 min-[600px]:p-6",
+          DIALOG_SIZE[size],
           className
         )}
         {...props}

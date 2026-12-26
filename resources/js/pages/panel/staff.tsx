@@ -317,7 +317,7 @@ export default function Staff({
                 open={editing !== null}
                 onOpenChange={(open) => !open && setEditing(null)}
             >
-                <DialogContent className="max-h-[90svh] overflow-y-auto">
+                <DialogContent>
                     <DialogTitle>Ubah data {NOUN[kind]}</DialogTitle>
                     <DialogDescription>NIP {editing?.nip}</DialogDescription>
                     {editing && (
