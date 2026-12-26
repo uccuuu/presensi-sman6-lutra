@@ -36,6 +36,7 @@ import {
     store as storePerson,
     update as updatePerson,
 } from '@/routes/panel/people';
+import { index as promotions } from '@/routes/panel/promotions';
 import { index } from '@/routes/panel/students';
 import { activate, store as storeYear } from '@/routes/panel/years';
 
@@ -46,7 +47,7 @@ type Student = {
     gender: 'L' | 'P' | null;
     class_id: number | null;
     class: string | null;
-    status: 'aktif' | 'lulus' | 'pindah';
+    status: 'aktif' | 'lulus' | 'pindah' | 'keluar';
 };
 
 type SchoolClass = {
@@ -75,6 +76,7 @@ const STATUS: Record<
     aktif: ['Aktif', 'hadir'],
     lulus: ['Lulus', 'keterangan'],
     pindah: ['Pindah', 'perhatian'],
+    keluar: ['Keluar', 'perhatian'],
 };
 
 /** Data siswa dan kelas (PA-08, FR-DATA-01 sampai FR-DATA-03). */
@@ -123,7 +125,7 @@ export default function Students(props: Props) {
     );
 }
 
-function StudentsTab({ students, filters, classes }: Props) {
+function StudentsTab({ students, filters, classes, canManageClasses }: Props) {
     const [editing, setEditing] = useState<Student | null>(null);
     const [adding, setAdding] = useState(false);
     const go = useCallback(
@@ -180,6 +182,18 @@ function StudentsTab({ students, filters, classes }: Props) {
                                 Impor Excel
                             </Link>
                         </Button>
+                        {canManageClasses && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="min-h-12"
+                            >
+                                <Link href={promotions.url()}>
+                                    <Icon name="school" />
+                                    Kenaikan kelas
+                                </Link>
+                            </Button>
+                        )}
                         <Button
                             type="button"
                             className="min-h-12"
@@ -495,15 +509,17 @@ function EditStudent({
                             name="status_view"
                             value={status}
                             onChange={setStatus}
+                            columns={4}
                             options={[
                                 ['aktif', 'Aktif'],
                                 ['lulus', 'Lulus'],
                                 ['pindah', 'Pindah'],
+                                ['keluar', 'Keluar'],
                             ]}
                         />
                         <p className="text-sm font-medium text-muted-foreground">
-                            Siswa lulus atau pindah tidak bisa masuk lagi,
-                            tetapi riwayatnya tetap tersimpan.
+                            Siswa lulus, pindah, atau keluar tidak bisa masuk
+                            lagi, tetapi riwayatnya tetap tersimpan.
                         </p>
                     </div>
                     <Button disabled={processing} className="min-h-12">
