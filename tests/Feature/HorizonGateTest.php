@@ -26,7 +26,7 @@ it('denies Horizon access to roles other than super_admin', function (Role $role
     $factory = User::factory();
 
     if ($role === Role::Admin) {
-        $factory = $factory->withTwoFactor();
+        $factory = $factory;
     }
 
     $user = $factory->create()->assignRole($role->value);
@@ -46,7 +46,7 @@ it('denies Horizon access to roles other than super_admin', function (Role $role
 
 it('allows Horizon access to super_admin even when email is null', function () {
     $superAdmin = User::factory()
-        ->withTwoFactor()
+
         ->create(['email' => null])
         ->assignRole(Role::SuperAdmin->value);
 

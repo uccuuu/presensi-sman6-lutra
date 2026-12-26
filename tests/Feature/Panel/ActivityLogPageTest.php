@@ -15,7 +15,7 @@ class ActivityLogPageTest extends TestCase
     public function test_admin_filters_activity_log_by_kind()
     {
         $this->seed(RoleSeeder::class);
-        $admin = User::factory()->withTwoFactor()->create(['name' => 'Nurhayati'])->assignRole(Role::Admin->value);
+        $admin = User::factory()->create(['name' => 'Nurhayati'])->assignRole(Role::Admin->value);
         activity('akun')->causedBy($admin)->log('Reset perangkat akun Siti');
         activity('pengaturan')->causedBy($admin)->log('Waktu sholat diperbarui');
 

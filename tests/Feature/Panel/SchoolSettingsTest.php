@@ -21,7 +21,7 @@ class SchoolSettingsTest extends TestCase
     {
         parent::setUp();
         $this->seed(RoleSeeder::class);
-        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
     }
 
     public function test_admin_sets_school_days_and_hours()
@@ -72,7 +72,7 @@ class SchoolSettingsTest extends TestCase
     public function test_only_admin_changes_settings()
     {
         foreach ([Role::KepalaSekolah, Role::Guru, Role::SuperAdmin] as $role) {
-            $user = User::factory()->withTwoFactor()->create()->assignRole($role->value);
+            $user = User::factory()->create()->assignRole($role->value);
             $this->actingAs($user)->post(route('panel.calendar.store'), ['date' => '2027-01-05', 'type' => 'libur', 'description' => 'x'])->assertForbidden();
         }
     }

@@ -40,7 +40,7 @@ class PromotionTest extends TestCase
         parent::setUp();
         $this->seed(RoleSeeder::class);
         Notification::fake();
-        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
         $this->old = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
         $this->new = AcademicYear::create(['name' => '2027/2028', 'starts_on' => '2027-07-12', 'ends_on' => '2028-06-30', 'is_active' => false]);
         $this->wali = User::factory()->create()->assignRole(Role::Guru->value, Role::WaliKelas->value);
