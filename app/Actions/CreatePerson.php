@@ -13,13 +13,30 @@ use Illuminate\Support\Str;
  */
 class CreatePerson
 {
+    /** Huruf kecil dan angka tanpa yang mirip (o/0, l/1/i): mudah dibaca dari kertas dan diketik guru. */
+    private const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+    /**
+     * Sandi awal 6 karakter. Cukup karena hanya dipakai sekali: wajib diganti saat masuk pertama,
+     * dan login dibatasi 5 percobaan per menit.
+     */
+    public static function initialPassword(): string
+    {
+        $password = '';
+        for ($i = 0; $i < 6; $i++) {
+            $password .= self::ALPHABET[random_int(0, strlen(self::ALPHABET) - 1)];
+        }
+
+        return $password;
+    }
+
     /**
      * @param  array<string, mixed>  $data  tervalidasi: name, identifier, dan gender/position/school_class_id sesuai peran
      * @return array{0: User, 1: string} akun dan sandi awalnya
      */
     public function __invoke(Role $role, array $data): array
     {
-        $password = Str::password(10, symbols: false);
+        $password = self::initialPassword();
 
         $user = DB::transaction(function () use ($role, $data, $password) {
             $user = new User(['name' => $data['name'], 'username' => Str::lower($data['identifier'])]);
