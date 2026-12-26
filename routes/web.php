@@ -96,6 +96,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('panel/jurnal', [PanelJournalController::class, 'index'])->name('panel.journals.index');
     Route::get('panel/persetujuan', [ApprovalController::class, 'index'])->name('panel.approvals.index');
+    Route::get('panel/kegiatan', [ActivityController::class, 'index'])->name('panel.activities.index');
     Route::post('panel/kegiatan', [ActivityController::class, 'store'])->name('panel.activities.store');
     Route::put('panel/kegiatan/{activity}', [ActivityController::class, 'update'])->name('panel.activities.update');
     Route::put('panel/kegiatan/{activity}/anggota', [ActivityController::class, 'syncMembers'])->name('panel.activities.members');
