@@ -7,6 +7,7 @@ import { index as students } from '@/routes/panel/students';
 import { index as accounts } from '@/routes/panel/accounts';
 import { index as settings } from '@/routes/panel/settings';
 import { index as reports } from '@/routes/panel/reports';
+import { index as approvals } from '@/routes/panel/approvals';
 
 export type NavItem = {
     label: string;
@@ -62,6 +63,14 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             label: 'Pengaturan',
             href: settings.url(),
             icon: 'settings',
+        }),
+        roles: ['admin'],
+    },
+    {
+        item: () => ({
+            label: 'Persetujuan',
+            href: approvals.url(),
+            icon: 'fact_check',
         }),
         roles: ['admin'],
     },
