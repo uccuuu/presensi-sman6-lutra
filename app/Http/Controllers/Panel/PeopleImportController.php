@@ -48,7 +48,18 @@ class PeopleImportController extends Controller
     {
         Gate::authorize('manage-accounts');
 
-        return $this->download("templat-{$kind}.xlsx", [], $this->columns($kind));
+        $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
+        $columns = $this->columns($kind);
+        $writer = SimpleExcelWriter::create($path)->nameCurrentSheet('Data');
+        $writer->addHeader(array_column($columns, 'label'));
+        // Lembar kedua menjelaskan isi tiap kolom; hanya lembar pertama yang dibaca saat impor.
+        $writer->addNewSheetAndMakeItCurrent('Petunjuk')->addHeader(['Kolom', 'Wajib', 'Isi']);
+        foreach ($columns as $column) {
+            $writer->addRow(Row::fromValues([$column['label'], $column['required'] ? 'Ya' : 'Tidak', $column['hint']], detectFormulas: false));
+        }
+        $writer->close();
+
+        return response()->download($path, "templat-{$kind}.xlsx", ['Cache-Control' => 'no-store'])->setPrivate()->deleteFileAfterSend();
     }
 
     public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse|BinaryFileResponse
@@ -67,6 +78,11 @@ class PeopleImportController extends Controller
             ->getRows()
             ->map(fn (array $row) => array_map(fn ($value) => is_string($value) ? trim($value) : $value, $row))
             ->map(fn (array $row) => [...$row, $identifierColumn => $this->identifier($row[$identifierColumn] ?? null, $kind)])
+            ->map(fn (array $row) => $kind === 'siswa' ? [...$row,
+                'nis' => $this->identifier($row['nis'] ?? null, 'nis'),
+                'tanggal_lahir' => $this->date($row['tanggal_lahir'] ?? null),
+                'agama' => ($row['agama'] ?? '') === '' ? null : Str::ucfirst(Str::lower((string) $row['agama'])),
+            ] : $row)
             ->values()
             ->all();
 
@@ -74,7 +90,10 @@ class PeopleImportController extends Controller
             return back()->withErrors(['file' => 'Berkas harus berisi 1 sampai '.self::MAX_ROWS.' baris data.']);
         }
 
-        $classes = AcademicYear::where('is_active', true)->first()?->hasMany(SchoolClass::class)->pluck('id', 'name') ?? collect();
+        $activeClasses = AcademicYear::where('is_active', true)->first()?->hasMany(SchoolClass::class)->get() ?? collect();
+        $classes = $activeClasses->pluck('id', 'name');
+        // Satu kelas satu wali kelas: hanya kelas yang belum punya wali yang bisa diisi lewat impor.
+        $openHomerooms = $activeClasses->whereNull('homeroom_teacher_id')->pluck('name')->all();
 
         $validator = Validator::make(['rows' => $rows], [
             'rows.*.nama' => ['required', 'string', 'max:150'],
@@ -84,12 +103,22 @@ class PeopleImportController extends Controller
             'rows.*.jenis_kelamin' => $kind === 'siswa' ? ['required', 'in:L,P'] : ['nullable', 'in:L,P'],
             'rows.*.kelas' => ['nullable', Rule::in($classes->keys()->all())],
             'rows.*.jabatan' => ['nullable', 'string', 'max:100'],
+            'rows.*.nis' => ['nullable', 'alpha_num', 'max:30', 'distinct'],
+            'rows.*.tempat_lahir' => ['nullable', 'string', 'max:100'],
+            'rows.*.tanggal_lahir' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            'rows.*.agama' => ['nullable', Rule::in(self::RELIGIONS)],
+            'rows.*.alamat' => ['nullable', 'string', 'max:255'],
+            'rows.*.wali_kelas' => ['nullable', 'distinct', Rule::in($openHomerooms)],
         ], [
+            'rows.*.tanggal_lahir.date_format' => 'Tanggal lahir harus sel tanggal Excel atau berformat 14/05/2009.',
+            'rows.*.wali_kelas.in' => 'Wali kelas harus nama kelas di tahun ajaran aktif yang belum punya wali kelas.',
             "rows.*.{$identifierColumn}.alpha_num" => 'Kolom :attribute hanya boleh angka/huruf. Jika berasal dari sel angka panjang, format kolom sebagai Teks lalu ketik ulang.',
         ], [
             'rows.*.nama' => 'nama', "rows.*.{$identifierColumn}" => Str::upper($identifierColumn),
             'rows.*.jenis_kelamin' => 'jenis kelamin (L/P)', 'rows.*.jabatan' => 'jabatan',
             'rows.*.kelas' => 'kelas (harus kelas di tahun ajaran aktif)',
+            'rows.*.nis' => 'NIS', 'rows.*.tempat_lahir' => 'tempat lahir', 'rows.*.tanggal_lahir' => 'tanggal lahir',
+            'rows.*.agama' => 'agama ('.implode(', ', self::RELIGIONS).')', 'rows.*.alamat' => 'alamat', 'rows.*.wali_kelas' => 'wali kelas',
         ]);
 
         if ($validator->fails()) {
@@ -108,7 +137,16 @@ class PeopleImportController extends Controller
                 'gender' => ($row['jenis_kelamin'] ?? '') ?: null,
                 'position' => ($row['jabatan'] ?? '') ?: null,
                 'school_class_id' => $classes->get($row['kelas'] ?? ''),
+                'nis' => ($row['nis'] ?? '') ?: null,
+                'birth_place' => ($row['tempat_lahir'] ?? '') ?: null,
+                'birth_date' => $row['tanggal_lahir'] ?? null,
+                'religion' => $row['agama'] ?? null,
+                'address' => ($row['alamat'] ?? '') ?: null,
             ]);
+            if (($row['wali_kelas'] ?? '') !== '' && $user->teacher) {
+                $user->assignRole(Role::WaliKelas->value);
+                SchoolClass::whereKey($classes->get($row['wali_kelas']))->update(['homeroom_teacher_id' => $user->teacher->id]);
+            }
 
             return ['nama' => $user->name, 'username' => $user->username, 'sandi_awal' => $password];
         }, $rows));
@@ -156,13 +194,64 @@ class PeopleImportController extends Controller
         };
     }
 
-    /** @return list<string> */
+    public const RELIGIONS = ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha', 'Khonghucu'];
+
+    /**
+     * Kolom templat sesuai isian database: [kunci, judul kolom di Excel, wajib, petunjuk].
+     * Judul dibaca ulang tanpa membedakan huruf besar dan spasi, jadi "Tanggal Lahir" = tanggal_lahir.
+     *
+     * @return array<int, array{key: string, label: string, required: bool, hint: string}>
+     */
     private function columns(string $kind): array
     {
-        return match ($kind) {
-            'siswa' => ['nama', 'nisn', 'jenis_kelamin', 'kelas'],
-            'pegawai' => ['nama', 'nip', 'jabatan'],
-            default => ['nama', 'nip', 'jenis_kelamin'],
+        $rows = match ($kind) {
+            'siswa' => [
+                ['nama', 'Nama', true, 'Nama lengkap sesuai ijazah'],
+                ['nisn', 'NISN', true, 'NISN 10 digit, format sel Teks. Menjadi username'],
+                ['nis', 'NIS', false, 'Nomor induk sekolah, format sel Teks'],
+                ['jenis_kelamin', 'Jenis Kelamin', true, 'L atau P'],
+                ['kelas', 'Kelas', false, 'Nama kelas di tahun ajaran aktif, mis. X-1'],
+                ['tempat_lahir', 'Tempat Lahir', false, 'Mis. Masamba'],
+                ['tanggal_lahir', 'Tanggal Lahir', false, 'Sel tanggal Excel atau 14/05/2009'],
+                ['agama', 'Agama', false, implode(', ', self::RELIGIONS)],
+                ['alamat', 'Alamat', false, 'Alamat tempat tinggal, untuk kartu pelajar'],
+            ],
+            'pegawai' => [
+                ['nama', 'Nama', true, 'Nama lengkap beserta gelar'],
+                ['nip', 'NIP', true, 'NIP atau nomor pegawai, format sel Teks. Menjadi username'],
+                ['jabatan', 'Jabatan', false, 'Mis. Tata usaha, Operator sekolah'],
+            ],
+            default => [
+                ['nama', 'Nama', true, 'Nama lengkap beserta gelar'],
+                ['nip', 'NIP', true, 'NIP atau NUPTK, format sel Teks. Menjadi username'],
+                ['jenis_kelamin', 'Jenis Kelamin', false, 'L atau P'],
+                ['wali_kelas', 'Wali Kelas', false, 'Isi nama kelas bila guru ini wali kelas, mis. X-1. Kosongkan bila bukan'],
+            ],
         };
+
+        return array_map(fn (array $row) => ['key' => $row[0], 'label' => $row[1], 'required' => $row[2], 'hint' => $row[3]], $rows);
+    }
+
+    /** Tanggal dari sel tanggal Excel, 14/05/2009, 14-05-2009, atau 2009-05-14 menjadi Y-m-d; selain itu dibiarkan agar gagal validasi. */
+    private function date(mixed $value): mixed
+    {
+        if ($value instanceof \DateTimeInterface) {
+            return $value->format('Y-m-d');
+        }
+        // Sel tanggal tanpa format tanggal terbaca sebagai nomor seri Excel (hari sejak 30-12-1899).
+        if ((is_int($value) || is_float($value)) && $value >= 1 && $value < 100000) {
+            return (new \DateTimeImmutable('1899-12-30'))->modify('+'.(int) $value.' days')->format('Y-m-d');
+        }
+        if (! is_string($value) || $value === '') {
+            return $value === '' ? null : $value;
+        }
+        foreach (['d/m/Y', 'd-m-Y', 'Y-m-d'] as $format) {
+            $date = \DateTimeImmutable::createFromFormat('!'.$format, $value);
+            if ($date !== false && $date->format($format) === $value) {
+                return $date->format('Y-m-d');
+            }
+        }
+
+        return $value;
     }
 }
