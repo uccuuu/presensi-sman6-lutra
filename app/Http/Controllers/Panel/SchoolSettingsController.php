@@ -12,10 +12,34 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /** Hari aktif, jam sekolah, waktu sholat, dan kalender akademik (FR-DATA-04, FR-DATA-05). */
 class SchoolSettingsController extends Controller
 {
+    /** Pengaturan (PA-12): tujuh hari sekolah dan empat waktu sholat; yang belum tersimpan diisi nilai awal. */
+    public function index(): Response
+    {
+        Gate::authorize('manage-school');
+        $days = SchoolDay::all()->keyBy('day');
+        $windows = PrayerWindow::all()->keyBy('type');
+        $defaults = ['dhuha' => ['07:00', '07:30'], 'dzuhur' => ['12:00', '12:45'], 'jumat' => ['11:45', '12:45'], 'ashar' => ['15:15', '15:45']];
+
+        return Inertia::render('panel/settings', [
+            'days' => collect(range(1, 7))->map(fn (int $day) => [
+                'day' => $day,
+                'is_active' => (bool) ($days[$day]->is_active ?? $day <= 5),
+                'check_in_at' => substr((string) ($days[$day]->check_in_at ?? '07:30'), 0, 5),
+                'check_out_at' => substr((string) ($days[$day]->check_out_at ?? '16:15'), 0, 5),
+            ]),
+            'windows' => collect($defaults)->map(fn (array $default, string $type) => [
+                'type' => $type,
+                'starts_at' => substr((string) ($windows[$type]->starts_at ?? $default[0]), 0, 5),
+                'ends_at' => substr((string) ($windows[$type]->ends_at ?? $default[1]), 0, 5),
+            ])->values(),
+        ]);
+    }
+
     public function updateSchoolDays(Request $request): RedirectResponse
     {
         Gate::authorize('manage-school');
