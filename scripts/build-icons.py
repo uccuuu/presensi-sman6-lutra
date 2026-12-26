@@ -21,7 +21,7 @@ ICONS = sorted({
     'school', 'badge', 'fact_check', 'check', 'close', 'edit', 'download', 'upload_file', 'bar_chart',
     'dashboard', 'settings', 'event', 'manage_accounts', 'smartphone', 'manage_history', 'search',
     'filter_list', 'arrow_back', 'refresh', 'visibility', 'visibility_off', 'help', 'menu',
-    'power_settings_new', 'swap_horiz', 'add', 'delete', 'chevron_right', 'draw', 'undo',
+    'power_settings_new', 'swap_horiz', 'add', 'delete', 'chevron_right', 'draw', 'undo', 'more_vert',
     # status dan dialog
     'check_circle', 'cancel', 'error', 'schedule', 'do_not_disturb_on', 'assignment', 'logout', 'lock',
 })

@@ -37,6 +37,7 @@ export const iconCodepoints = {
     map: 58715,
     menu: 58834,
     menu_book: 59929,
+    more_vert: 58836,
     mosque: 60082,
     my_location: 57779,
     notifications: 59380,
