@@ -15,7 +15,7 @@ type Kind = 'siswa' | 'guru' | 'pegawai';
 const KINDS: [Kind, string][] = [
     ['siswa', 'Data siswa dan kelas'],
     ['guru', 'Data guru'],
-    ['pegawai', 'Data pegawai'],
+    ['pegawai', 'Data tenaga kependidikan'],
 ];
 
 type Column = { key: string; label: string; required: boolean; hint: string };

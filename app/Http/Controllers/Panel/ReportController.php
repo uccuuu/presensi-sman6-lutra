@@ -113,7 +113,7 @@ class ReportController extends Controller
 
         [$subject, $identifier, $columns, $rows] = match ($data['group']) {
             'guru' => ['Presensi Guru', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Guru), $from, $to, 'nip')],
-            'pegawai' => ['Presensi Pegawai', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Pegawai), $from, $to, 'nip')],
+            'pegawai' => ['Presensi Tenaga Kependidikan', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Pegawai), $from, $to, 'nip')],
             'kelas' => ["Presensi Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::DAILY, AttendanceReport::rows($classStudents(), $from, $to, 'nisn')],
             'sholat' => ["Sholat Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::PRAYER, AttendanceReport::prayerRows($classStudents(), $from, $to)],
             default => ["Kegiatan {$activity?->name}", 'nisn', AttendanceReport::ACTIVITY, AttendanceReport::activityRows(

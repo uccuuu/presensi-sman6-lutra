@@ -26,7 +26,7 @@ class ApprovalController extends Controller
                     'id' => $leave->id,
                     'name' => $leave->user->name ?? '',
                     'avatar' => $leave->user?->avatar,
-                    'role' => $leave->user?->hasRole(Role::Pegawai->value) ? 'Pegawai' : 'Guru',
+                    'role' => $leave->user?->hasRole(Role::Pegawai->value) ? 'Tenaga kependidikan' : 'Guru',
                     'type' => $leave->type,
                     'starts_on' => $leave->starts_on->toDateString(),
                     'ends_on' => $leave->ends_on->toDateString(),

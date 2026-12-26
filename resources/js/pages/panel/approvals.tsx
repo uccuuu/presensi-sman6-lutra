@@ -17,7 +17,8 @@ export default function Approvals({
     return (
         <UserLayout title="Persetujuan pengajuan" panel>
             <p className="-mt-2 text-sm font-medium text-muted-foreground">
-                Izin, sakit, dinas luar, dan cepat pulang dari guru dan pegawai.
+                Izin, sakit, dinas luar, dan cepat pulang dari guru dan tenaga
+                kependidikan.
             </p>
             <ApprovalTabs
                 status={status}

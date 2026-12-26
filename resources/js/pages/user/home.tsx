@@ -81,7 +81,7 @@ export default function Home({
                                 (card.kind === 'guru'
                                     ? 'Guru'
                                     : card.kind === 'pegawai'
-                                      ? 'Pegawai'
+                                      ? 'Tenaga Kependidikan'
                                       : 'Siswa')}
                         </p>
                     </div>

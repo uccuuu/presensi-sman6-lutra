@@ -43,8 +43,8 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
     },
     {
         item: () => ({
-            label: 'Data guru dan pegawai',
-            short: 'Guru',
+            label: 'Data guru dan tenaga kependidikan',
+            short: 'GTK',
             href: staffIndex.url(),
             icon: 'badge',
         }),

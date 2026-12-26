@@ -24,7 +24,7 @@ type Filters = {
 
 const GROUPS: [Group, string][] = [
     ['guru', 'Kehadiran guru'],
-    ['pegawai', 'Kehadiran pegawai'],
+    ['pegawai', 'Kehadiran tenaga kependidikan'],
     ['kelas', 'Kehadiran siswa per kelas'],
     ['sholat', 'Sholat siswa per kelas'],
     ['kegiatan', 'Kehadiran kelas kegiatan'],

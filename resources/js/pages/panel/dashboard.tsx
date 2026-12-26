@@ -27,7 +27,7 @@ type Summary = {
 
 const GROUPS: ['guru' | 'pegawai' | 'siswa', string, IconName][] = [
     ['guru', 'Guru', 'badge'],
-    ['pegawai', 'Pegawai', 'manage_accounts'],
+    ['pegawai', 'Tenaga kependidikan', 'manage_accounts'],
     ['siswa', 'Siswa', 'school'],
 ];
 
@@ -216,7 +216,7 @@ function FollowUps({ summary }: { summary: Summary }) {
                   {
                       key: 'leave',
                       text: `${summary.pending_leave_requests} pengajuan menunggu persetujuan`,
-                      // Pengajuan guru dan pegawai diputuskan Admin.
+                      // Pengajuan guru dan tenaga kependidikan diputuskan Admin.
                       href: isAdmin ? approvals.url() : undefined,
                   },
               ]
