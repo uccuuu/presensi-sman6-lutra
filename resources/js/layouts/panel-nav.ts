@@ -1,5 +1,6 @@
 import type { IconName } from '@/components/icon';
 import { dashboard } from '@/routes';
+import { index as importPage } from '@/routes/panel/import';
 
 export type NavItem = { label: string; href: string; icon: IconName };
 
@@ -17,6 +18,14 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             icon: 'dashboard',
         }),
         roles: ['super_admin', 'admin', 'kepala_sekolah'],
+    },
+    {
+        item: () => ({
+            label: 'Impor Excel',
+            href: importPage.url(),
+            icon: 'upload_file',
+        }),
+        roles: ['admin', 'super_admin'],
     },
 ];
 
