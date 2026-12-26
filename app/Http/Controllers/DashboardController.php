@@ -21,6 +21,11 @@ class DashboardController extends Controller
         $user = $request->user();
         $isLeader = $user?->hasAnyRole([Role::KepalaSekolah->value, Role::Admin->value, Role::SuperAdmin->value]) ?? false;
 
+        // Pembina (termasuk guru yang juga pembina) masuk ke Kegiatan saya (PA-01).
+        if (! $isLeader && $user?->hasRole(Role::Pembina->value)) {
+            return redirect()->route('panel.my-activities.index');
+        }
+
         // Siswa, guru, dan pegawai memakai aplikasi pengguna (PU-03).
         if (! $isLeader && $user?->can('attend')) {
             return redirect()->route('beranda');

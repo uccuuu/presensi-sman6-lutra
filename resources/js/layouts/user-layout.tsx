@@ -50,7 +50,8 @@ type Props = {
     children: ReactNode;
 };
 
-const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin'];
+// Peran yang punya panel; pembina yang juga guru pindah ke Kegiatan saya.
+const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin', 'pembina'];
 
 /** Menu sesuai peran (PU-03): siswa dan pegawai melihat Riwayat, guru Jurnal, wali kelas Kelas. */
 function useNav() {

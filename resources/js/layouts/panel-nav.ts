@@ -10,6 +10,7 @@ import { index as reports } from '@/routes/panel/reports';
 import { index as approvals } from '@/routes/panel/approvals';
 import { index as journals } from '@/routes/panel/journals';
 import { index as activities } from '@/routes/panel/activities';
+import { index as myActivities } from '@/routes/panel/my-activities';
 
 export type NavItem = {
     label: string;
@@ -76,6 +77,15 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             icon: 'groups',
         }),
         roles: ['admin'],
+    },
+    {
+        item: () => ({
+            label: 'Kegiatan saya',
+            short: 'Kegiatan',
+            href: myActivities.url(),
+            icon: 'groups',
+        }),
+        roles: ['pembina'],
     },
     {
         item: () => ({
