@@ -33,7 +33,6 @@ class AdminAccountController extends Controller
                     'username' => $user->username,
                     // Peran tertinggi yang dikelola halaman ini.
                     'role' => collect($names)->first(fn (string $name) => $user->roles->contains('name', $name)),
-                    'two_factor' => $user->two_factor_confirmed_at !== null,
                     'is_active' => (bool) $user->is_active,
                 ])
                 ->sortBy(fn (array $user) => array_search($user['role'], $names, true))->values(),
