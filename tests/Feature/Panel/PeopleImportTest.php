@@ -40,14 +40,27 @@ class PeopleImportTest extends TestCase
         $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
         $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
 
-        $response = $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
-            ['Nama' => 'Andi', 'NISN' => 71234567, 'Jenis Kelamin' => 'L', 'Kelas' => 'X-1'],
-            ['Nama' => 'Bunga', 'NISN' => '0080000002', 'Jenis Kelamin' => 'P', 'Kelas' => ''],
+        // Kelas dipilih di halaman impor, bukan ditulis di Excel: semua baris masuk kelas itu.
+        $response = $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['school_class_id' => $class->id, 'file' => $this->xlsx([
+            ['Nama' => 'Andi', 'NISN' => 71234567, 'Jenis Kelamin' => 'L'],
+            ['Nama' => 'Bunga', 'NISN' => '0080000002', 'Jenis Kelamin' => 'P'],
         ])]);
 
         $response->assertOk()->assertHeader('cache-control', 'no-store, private');
         $this->assertSame($class->id, User::where('username', '0071234567')->firstOrFail()->student?->school_class_id);
-        $this->assertTrue(User::where('username', '0080000002')->exists());
+        $this->assertSame($class->id, User::where('username', '0080000002')->firstOrFail()->student?->school_class_id);
+        $this->assertDatabaseHas('activity_log', ['description' => 'Impor 2 akun siswa ke kelas X-1']);
+
+        // Tanpa kelas tetap boleh; kelas tahun ajaran lain ditolak.
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
+            ['Nama' => 'Cici', 'NISN' => '0080000003', 'Jenis Kelamin' => 'P'],
+        ])])->assertOk();
+        $this->assertNull(User::where('username', '0080000003')->firstOrFail()->student?->school_class_id);
+        $old = AcademicYear::create(['name' => '2025/2026', 'starts_on' => '2025-07-14', 'ends_on' => '2026-06-30']);
+        $oldClass = SchoolClass::create(['academic_year_id' => $old->id, 'name' => 'X-9', 'grade' => 10]);
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['school_class_id' => $oldClass->id, 'file' => $this->xlsx([
+            ['Nama' => 'Dedi', 'NISN' => '0080000004', 'Jenis Kelamin' => 'L'],
+        ])])->assertSessionHasErrors('school_class_id');
 
         $rows = SimpleExcelReader::create($response->baseResponse->getFile()->getPathname(), 'xlsx')->getRows()->all();
         $this->assertCount(2, $rows);
@@ -58,8 +71,8 @@ class PeopleImportTest extends TestCase
     public function test_one_bad_row_cancels_the_whole_import()
     {
         $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
-            ['nama' => 'Andi', 'nisn' => '0071234567', 'jenis_kelamin' => 'L', 'kelas' => ''],
-            ['nama' => 'Budi', 'nisn' => '0071234567', 'jenis_kelamin' => 'X', 'kelas' => 'XII-9'],
+            ['nama' => 'Andi', 'nisn' => '0071234567', 'jenis_kelamin' => 'L'],
+            ['nama' => 'Budi', 'nisn' => '0071234567', 'jenis_kelamin' => 'X'],
         ])])->assertSessionHasErrors('file');
 
         $this->assertSame(1, User::count());
@@ -78,10 +91,10 @@ class PeopleImportTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('panel.import.template', 'siswa'))->assertOk();
         $path = $response->baseResponse->getFile()->getPathname();
         $this->assertSame(
-            ['Nama', 'NISN', 'NIS', 'Jenis Kelamin', 'Kelas', 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Alamat'],
+            ['Nama', 'NISN', 'NIS', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Alamat'],
             SimpleExcelReader::create($path, 'xlsx')->getHeaders(),
         );
-        $this->assertCount(9, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->getRows()->all());
+        $this->assertCount(8, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->getRows()->all());
 
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.import.template', 'siswa'))->assertForbidden();
@@ -96,9 +109,9 @@ class PeopleImportTest extends TestCase
         SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
 
         $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
-            ['Nama' => 'Andi', 'NISN' => '0071234567', 'NIS' => 2401, 'Jenis Kelamin' => 'L', 'Kelas' => 'X-1',
+            ['Nama' => 'Andi', 'NISN' => '0071234567', 'NIS' => 2401, 'Jenis Kelamin' => 'L',
                 'Tempat Lahir' => 'Masamba', 'Tanggal Lahir' => '14/05/2009', 'Agama' => 'islam', 'Alamat' => 'Jl. Poros Masamba'],
-            ['Nama' => 'Bunga', 'NISN' => '0071234568', 'NIS' => '', 'Jenis Kelamin' => 'P', 'Kelas' => '',
+            ['Nama' => 'Bunga', 'NISN' => '0071234568', 'NIS' => '', 'Jenis Kelamin' => 'P',
                 'Tempat Lahir' => '', 'Tanggal Lahir' => new \DateTimeImmutable('2009-01-02'), 'Agama' => '', 'Alamat' => ''],
         ])])->assertOk();
 
@@ -143,5 +156,16 @@ class PeopleImportTest extends TestCase
             ['Nama' => 'Bu Sari', 'NIP' => '198201012007012005', 'Jenis Kelamin' => 'P', 'Wali Kelas' => 'X-1'],
         ])])->assertSessionHasErrors('file');
         $this->assertStringContainsString('belum punya wali kelas', session('errors')->first('file'));
+    }
+
+    public function test_import_page_preselects_the_class_from_the_class_tab()
+    {
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X MIPA 1', 'grade' => 10]);
+
+        $this->actingAs($this->admin)->get(route('panel.import.index', ['jenis' => 'siswa', 'kelas' => $class->id]))
+            ->assertInertia(fn ($page) => $page->where('classId', $class->id)->where('classes.0.name', 'X MIPA 1'));
+        $this->actingAs($this->admin)->get(route('panel.import.index', ['jenis' => 'siswa', 'kelas' => 999]))
+            ->assertInertia(fn ($page) => $page->where('classId', null));
     }
 }
