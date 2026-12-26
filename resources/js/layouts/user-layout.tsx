@@ -399,7 +399,12 @@ function PanelLink({ link, active }: { link: NavItem; active: boolean }) {
             )}
         >
             <Icon name={link.icon} />
-            <span className="max-w-full truncate">{link.label}</span>
+            <span className="max-w-full truncate min-[840px]:hidden">
+                {link.short ?? link.label}
+            </span>
+            <span className="hidden max-w-full truncate min-[840px]:inline">
+                {link.label}
+            </span>
             {active && (
                 <span
                     aria-hidden="true"
@@ -504,7 +509,7 @@ function PanelBottomNav() {
                     >
                         <Icon name={link.icon} />
                         <span className="max-w-full truncate px-0.5 text-label-sm">
-                            {link.label}
+                            {link.short ?? link.label}
                         </span>
                         <span
                             aria-hidden="true"

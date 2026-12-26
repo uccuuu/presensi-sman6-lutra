@@ -1,8 +1,15 @@
 import type { IconName } from '@/components/icon';
 import { dashboard } from '@/routes';
 import { index as importPage } from '@/routes/panel/import';
+import { index as students } from '@/routes/panel/students';
 
-export type NavItem = { label: string; href: string; icon: IconName };
+/** short: label ringkas untuk rel ikon tablet dan navigasi bawah ponsel. */
+export type NavItem = {
+    label: string;
+    short?: string;
+    href: string;
+    icon: IconName;
+};
 
 type Role = 'super_admin' | 'admin' | 'kepala_sekolah' | 'pembina';
 
@@ -21,7 +28,17 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
     },
     {
         item: () => ({
+            label: 'Data siswa dan kelas',
+            short: 'Siswa',
+            href: students.url(),
+            icon: 'school',
+        }),
+        roles: ['admin', 'super_admin'],
+    },
+    {
+        item: () => ({
             label: 'Impor Excel',
+            short: 'Impor',
             href: importPage.url(),
             icon: 'upload_file',
         }),

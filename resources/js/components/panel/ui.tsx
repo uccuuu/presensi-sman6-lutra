@@ -1,0 +1,257 @@
+import { Link, router } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import { Icon } from '@/components/icon';
+import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { useClipboard } from '@/hooks/use-clipboard';
+import { cn } from '@/lib/utils';
+
+export type Paginated<T> = {
+    data: T[];
+    total: number;
+    from: number | null;
+    to: number | null;
+    current_page: number;
+    last_page: number;
+    prev_page_url: string | null;
+    next_page_url: string | null;
+};
+
+/** Tabel panel (Stitch PA-08): kartu putih, kepala abu kebiruan, baris bergaris tipis, geser samping di layar sempit. */
+export function Table({
+    head,
+    children,
+    footer,
+    className,
+}: {
+    head: ReactNode;
+    children: ReactNode;
+    footer?: ReactNode;
+    className?: string;
+}) {
+    return (
+        <div
+            className={cn(
+                'overflow-hidden rounded-lg border border-border bg-card shadow-card',
+                className,
+            )}
+        >
+            <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                    <thead className="bg-background text-label-md">
+                        {head}
+                    </thead>
+                    <tbody className="divide-y divide-border">{children}</tbody>
+                </table>
+            </div>
+            {footer}
+        </div>
+    );
+}
+
+export const TH = 'px-4 py-3 whitespace-nowrap';
+export const TD = 'px-4 py-3';
+
+/** Keterangan jumlah dan tombol halaman sebelumnya/berikutnya untuk paginator Laravel. */
+export function Pagination({
+    page,
+    noun,
+}: {
+    page: Paginated<unknown>;
+    noun: string;
+}) {
+    if (!page.total) {
+        return null;
+    }
+
+    const button =
+        'inline-flex min-h-12 items-center justify-center rounded-md border border-input bg-card px-4 text-label-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none';
+
+    return (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3">
+            <p className="text-sm font-medium text-muted-foreground">
+                Menampilkan {page.from}–{page.to} dari {page.total} {noun}
+            </p>
+            {page.last_page > 1 && (
+                <div className="flex items-center gap-2">
+                    {page.prev_page_url ? (
+                        <Link
+                            href={page.prev_page_url}
+                            preserveScroll
+                            className={button}
+                        >
+                            Sebelumnya
+                        </Link>
+                    ) : (
+                        <span
+                            className={cn(
+                                button,
+                                'pointer-events-none opacity-50',
+                            )}
+                            aria-disabled="true"
+                        >
+                            Sebelumnya
+                        </span>
+                    )}
+                    <span className="inline-flex min-h-12 min-w-12 items-center justify-center rounded-md bg-primary px-3 text-label-md text-primary-foreground">
+                        {page.current_page}
+                    </span>
+                    {page.next_page_url ? (
+                        <Link
+                            href={page.next_page_url}
+                            preserveScroll
+                            className={button}
+                        >
+                            Berikutnya
+                        </Link>
+                    ) : (
+                        <span
+                            className={cn(
+                                button,
+                                'pointer-events-none opacity-50',
+                            )}
+                            aria-disabled="true"
+                        >
+                            Berikutnya
+                        </span>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+type Credentials = { username: string; password: string };
+
+/**
+ * Username dan sandi awal yang dikirim sekali lewat flash setelah akun dibuat atau sandi direset.
+ * Sandi tidak disimpan di server, jadi dialog ini satu-satunya kesempatan menyalinnya.
+ */
+export function CredentialsDialog() {
+    const [credentials, setCredentials] = useState<Credentials | null>(null);
+    const [copied, copy] = useClipboard();
+
+    useEffect(
+        () =>
+            router.on('flash', (event) => {
+                const data = (event as CustomEvent).detail?.flash
+                    ?.credentials as Credentials | undefined;
+
+                if (data) {
+                    setCredentials(data);
+                }
+            }),
+        [],
+    );
+
+    return (
+        <Dialog
+            open={credentials !== null}
+            onOpenChange={(open) => !open && setCredentials(null)}
+        >
+            <DialogContent>
+                <DialogTitle>Username dan sandi awal</DialogTitle>
+                <DialogDescription>
+                    Sandi hanya ditampilkan sekali. Pengguna wajib menggantinya
+                    saat masuk pertama.
+                </DialogDescription>
+                {credentials && (
+                    <div className="flex flex-col gap-4">
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 rounded-md bg-background p-4">
+                            <dt className="text-sm font-medium text-muted-foreground">
+                                Username
+                            </dt>
+                            <dd className="font-mono text-base break-all">
+                                {credentials.username}
+                            </dd>
+                            <dt className="text-sm font-medium text-muted-foreground">
+                                Sandi awal
+                            </dt>
+                            <dd className="font-mono text-base break-all">
+                                {credentials.password}
+                            </dd>
+                        </dl>
+                        <Button
+                            type="button"
+                            className="min-h-12"
+                            onClick={() =>
+                                copy(
+                                    `Username: ${credentials.username}\nSandi awal: ${credentials.password}`,
+                                )
+                            }
+                        >
+                            <Icon name={copied ? 'check' : 'assignment'} />
+                            {copied ? 'Tersalin' : 'Salin username dan sandi'}
+                        </Button>
+                    </div>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+/** Pencarian yang memperbarui alamat setelah pengguna berhenti mengetik. */
+export function SearchInput({
+    value,
+    placeholder,
+    onSearch,
+}: {
+    value: string;
+    placeholder: string;
+    onSearch: (value: string) => void;
+}) {
+    const [text, setText] = useState(value);
+
+    useEffect(() => {
+        if (text === value) {
+            return;
+        }
+
+        const timer = setTimeout(() => onSearch(text), 350);
+
+        return () => clearTimeout(timer);
+    }, [text, value, onSearch]);
+
+    return (
+        <label className="relative block min-w-0 flex-1">
+            <span className="sr-only">{placeholder}</span>
+            <Icon
+                name="search"
+                className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <input
+                type="search"
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                placeholder={placeholder}
+                className="h-13 w-full rounded-md border border-input bg-background pr-4 pl-12 text-base outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:bg-card focus-visible:ring-1 focus-visible:ring-primary"
+            />
+        </label>
+    );
+}
+
+/** Tombol ikon ubah 48 px di ujung baris tabel atau kartu. */
+export function EditButton({
+    label,
+    onClick,
+}: {
+    label: string;
+    onClick: () => void;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-label={label}
+            className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-md text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+            <Icon name="edit" />
+        </button>
+    );
+}
