@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
@@ -13,6 +13,8 @@ import {
     TH,
 } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
+import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
+import type { ImportColumn } from '@/components/panel/import-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -28,7 +30,6 @@ import { Chip, EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { update as updateAccount } from '@/routes/panel/accounts';
-import { index as importPage } from '@/routes/panel/import';
 import {
     store as storePerson,
     update as updatePerson,
@@ -66,12 +67,15 @@ function StatusChip({ active }: { active: boolean }) {
 export default function Staff({
     people,
     filters,
+    importColumns,
 }: {
     people: Paginated<Person>;
     filters: { jenis: Kind; q: string | null };
+    importColumns: ImportColumn[];
 }) {
     const kind = filters.jenis;
     const [adding, setAdding] = useState(false);
+    const [importing, setImporting] = useState(false);
     const [editing, setEditing] = useState<Person | null>(null);
     const go = (changes: Partial<{ jenis: Kind; q: string | null }>) =>
         router.get(
@@ -117,8 +121,9 @@ export default function Staff({
             </div>
 
             <Panel>
-                <div className="flex flex-col gap-3 min-[840px]:flex-row min-[840px]:items-center">
-                    <div className="flex-1">
+                {/* Cari, unduh templat, impor, dan tambah sejajar seperti Data siswa. */}
+                <div className="flex flex-col gap-3 min-[840px]:flex-row min-[840px]:flex-wrap min-[840px]:items-center">
+                    <div className="flex min-w-0 min-[840px]:min-w-[14rem] min-[840px]:flex-1">
                         <SearchInput
                             key={kind}
                             value={filters.q ?? ''}
@@ -126,20 +131,20 @@ export default function Staff({
                             onSearch={(q) => go({ q })}
                         />
                     </div>
-                    <div className="flex flex-col gap-3 min-[380px]:grid min-[380px]:grid-cols-2 min-[600px]:flex">
-                        <Button asChild variant="outline" className="min-h-12">
-                            <Link
-                                href={importPage.url({
-                                    query: { jenis: kind },
-                                })}
-                            >
-                                <Icon name="upload_file" />
-                                Impor Excel
-                            </Link>
+                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex min-[600px]:flex-wrap">
+                        <TemplateButton kind={kind} />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-12"
+                            onClick={() => setImporting(true)}
+                        >
+                            <Icon name="upload_file" />
+                            Impor Excel
                         </Button>
                         <Button
                             type="button"
-                            className="min-h-12"
+                            className="col-span-2 min-h-12 min-[600px]:col-span-1"
                             onClick={() => setAdding(true)}
                         >
                             <Icon name="add" />
@@ -321,6 +326,13 @@ export default function Staff({
                 </DialogContent>
             </Dialog>
 
+            <ImportDialog
+                key={kind}
+                kind={kind}
+                columns={importColumns}
+                open={importing}
+                onClose={() => setImporting(false)}
+            />
             <CredentialsDialog />
         </UserLayout>
     );

@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Tests\TestCase;
@@ -98,9 +99,10 @@ class PeopleImportTest extends TestCase
 
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.import.template', 'siswa'))->assertForbidden();
-        $this->actingAs($guru)->get(route('panel.import.index'))->assertForbidden();
-        $this->actingAs($this->admin)->get(route('panel.import.index', ['jenis' => 'pegawai']))
-            ->assertInertia(fn ($page) => $page->component('panel/import')->where('kind', 'pegawai')->where('columns.1.key', 'nip')->where('columns.1.required', true)->has('columns', 3));
+        $this->actingAs($this->admin)->get(route('panel.staff.index', ['jenis' => 'pegawai']))
+            ->assertInertia(fn ($page) => $page->component('panel/staff')->where('importColumns.1.key', 'nip')->where('importColumns.1.required', true)->has('importColumns', 3));
+        $this->actingAs($this->admin)->get(route('panel.students.index'))
+            ->assertInertia(fn ($page) => $page->has('importColumns', 8)->where('importColumns.0.label', 'Nama'));
     }
 
     public function test_student_biodata_is_imported_with_readable_headers_and_dates()
@@ -158,14 +160,17 @@ class PeopleImportTest extends TestCase
         $this->assertStringContainsString('belum punya wali kelas', session('errors')->first('file'));
     }
 
-    public function test_import_page_preselects_the_class_from_the_class_tab()
+    public function test_dialog_gets_json_errors_and_the_old_page_is_gone()
     {
-        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
-        $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X MIPA 1', 'grade' => 10]);
+        $this->actingAs($this->admin)->postJson(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
+            ['Nama' => 'Andi', 'NISN' => '0071234567', 'Jenis Kelamin' => 'X'],
+        ])])->assertStatus(422)->assertJsonPath('errors.file.0', fn (string $message) => str_contains($message, 'Baris 2'));
 
-        $this->actingAs($this->admin)->get(route('panel.import.index', ['jenis' => 'siswa', 'kelas' => $class->id]))
-            ->assertInertia(fn ($page) => $page->where('classId', $class->id)->where('classes.0.name', 'X MIPA 1'));
-        $this->actingAs($this->admin)->get(route('panel.import.index', ['jenis' => 'siswa', 'kelas' => 999]))
-            ->assertInertia(fn ($page) => $page->where('classId', null));
+        $this->actingAs($this->admin)->postJson(route('panel.import.store', 'siswa'), ['school_class_id' => 999, 'file' => $this->xlsx([
+            ['Nama' => 'Andi', 'NISN' => '0071234567', 'Jenis Kelamin' => 'L'],
+        ])])->assertStatus(422)->assertJsonValidationErrors('school_class_id');
+
+        $this->assertFalse(Route::has('panel.import.index'));
+        $this->assertSame(0, User::whereHas('student')->count());
     }
 }

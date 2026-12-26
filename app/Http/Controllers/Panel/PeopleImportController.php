@@ -7,6 +7,7 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,15 +15,13 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Inertia\Response;
 use OpenSpout\Common\Entity\Row;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Impor massal dari Excel/CSV (FR-DATA-01). Semua baris divalidasi dulu;
+ * Impor massal dari Excel/CSV (FR-DATA-01) lewat dialog di Data siswa dan Data GTK. Semua baris divalidasi dulu;
  * satu baris salah membatalkan seluruh impor. Hasilnya berkas berisi
  * username dan sandi awal, diunduh sekali dan tidak disimpan di server.
  */
@@ -30,32 +29,12 @@ class PeopleImportController extends Controller
 {
     private const MAX_ROWS = 1500;
 
-    /** Halaman impor (PA-09). Berkas dikirim dengan formulir biasa agar hasilnya bisa langsung terunduh. */
-    public function index(Request $request): Response
-    {
-        Gate::authorize('manage-accounts');
-        $kind = in_array($request->query('jenis'), ['guru', 'pegawai', 'siswa'], true) ? $request->query('jenis') : 'siswa';
-
-        $classes = SchoolClass::whereHas('academicYear', fn ($year) => $year->where('is_active', true))
-            ->orderBy('grade')->orderBy('name')->get(['id', 'name']);
-
-        return Inertia::render('panel/import', [
-            'kind' => $kind,
-            // Siswa diimpor per kelas: kelas dipilih di halaman (atau dari tab Kelas), tidak ditulis di Excel.
-            'classes' => $classes,
-            'classId' => $classes->firstWhere('id', $request->integer('kelas'))?->id,
-            'columns' => $this->columns($kind),
-            'maxRows' => self::MAX_ROWS,
-            'csrf' => csrf_token(),
-        ]);
-    }
-
     public function template(string $kind): BinaryFileResponse
     {
         Gate::authorize('manage-accounts');
 
         $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
-        $columns = $this->columns($kind);
+        $columns = self::columns($kind);
         $writer = SimpleExcelWriter::create($path)->nameCurrentSheet('Data');
         $writer->addHeader(array_column($columns, 'label'));
         // Lembar kedua menjelaskan isi tiap kolom; hanya lembar pertama yang dibaca saat impor.
@@ -68,7 +47,7 @@ class PeopleImportController extends Controller
         return response()->download($path, "templat-{$this->slug($kind)}.xlsx", ['Cache-Control' => 'no-store'])->setPrivate()->deleteFileAfterSend();
     }
 
-    public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse|BinaryFileResponse
+    public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse|JsonResponse|BinaryFileResponse
     {
         Gate::authorize('manage-accounts');
         $role = ['guru' => Role::Guru, 'pegawai' => Role::Pegawai, 'siswa' => Role::Siswa][$kind];
@@ -98,7 +77,7 @@ class PeopleImportController extends Controller
             ->all();
 
         if ($rows === [] || count($rows) > self::MAX_ROWS) {
-            return back()->withErrors(['file' => 'Berkas harus berisi 1 sampai '.self::MAX_ROWS.' baris data.']);
+            return $this->fail($request, 'Berkas harus berisi 1 sampai '.self::MAX_ROWS.' baris data.');
         }
 
         $activeClasses = AcademicYear::where('is_active', true)->first()?->hasMany(SchoolClass::class)->get() ?? collect();
@@ -136,7 +115,7 @@ class PeopleImportController extends Controller
                 ->map(fn ($errors, $key) => 'Baris '.((int) explode('.', $key)[1] + 2).': '.$errors[0])
                 ->take(20)->values()->implode("\n");
 
-            return back()->withErrors(['file' => $messages]);
+            return $this->fail($request, $messages);
         }
 
         $credentials = DB::transaction(fn () => array_map(function (array $row) use ($role, $createPerson, $identifierColumn, $classes, $targetClass) {
@@ -164,6 +143,14 @@ class PeopleImportController extends Controller
         activity('akun')->causedBy($request->user())->log('Impor '.count($credentials).' akun '.self::LABELS[$kind].($className ? " ke kelas {$className}" : ''));
 
         return $this->download("akun-{$this->slug($kind)}-".now()->format('Ymd-His').'.xlsx', $credentials);
+    }
+
+    /** Dialog impor di halaman data memakai fetch (JSON); formulir biasa tetap dialihkan kembali dengan galat. */
+    private function fail(Request $request, string $message): RedirectResponse|JsonResponse
+    {
+        return $request->wantsJson()
+            ? response()->json(['message' => 'Berkas belum bisa diimpor.', 'errors' => ['file' => [$message]]], 422)
+            : back()->withErrors(['file' => $message]);
     }
 
     /**
@@ -220,7 +207,7 @@ class PeopleImportController extends Controller
      *
      * @return array<int, array{key: string, label: string, required: bool, hint: string}>
      */
-    private function columns(string $kind): array
+    public static function columns(string $kind): array
     {
         $rows = match ($kind) {
             'siswa' => [
