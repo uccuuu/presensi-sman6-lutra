@@ -108,7 +108,7 @@ function ForgotPassword() {
                     Lupa kata sandi?
                 </Button>
             </DialogTrigger>
-            <DialogContent className="text-center">
+            <DialogContent size="sm" className="text-center">
                 <span className="mx-auto flex size-12 items-center justify-center rounded-md bg-accent text-primary">
                     <Icon name="help" />
                 </span>

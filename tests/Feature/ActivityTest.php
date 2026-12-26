@@ -26,7 +26,7 @@ class ActivityTest extends TestCase
         parent::setUp();
         $this->seed(RoleSeeder::class);
         Storage::fake('local');
-        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
         AttendanceArea::create([
             'base_geojson' => ['type' => 'Polygon', 'coordinates' => [[[120, -2], [120.001, -2], [120.001, -2.001], [120, -2.001], [120, -2]]]],
             'accuracy_limit_m' => 50,
@@ -58,6 +58,14 @@ class ActivityTest extends TestCase
 
         $this->assertSame([$member->student->id], $activity->members()->pluck('students.id')->all());
         $this->assertSame(1, $activity->sessions()->count());
+
+        $this->travelTo('2027-01-09 14:30');
+        $this->actingAs($this->admin)->get(route('panel.activities.index'))
+            ->assertInertia(fn ($page) => $page->component('panel/activities')
+                ->where('selected', $activity->id)
+                ->where('activities.0.members_count', 1)
+                ->where('sessions.0.state', 'dibuka'));
+        $this->actingAs($coach)->get(route('panel.activities.index'))->assertForbidden();
     }
 
     public function test_coach_must_have_the_pembina_role()

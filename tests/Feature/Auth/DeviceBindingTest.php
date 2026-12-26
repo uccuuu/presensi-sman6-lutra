@@ -77,7 +77,7 @@ class DeviceBindingTest extends TestCase
     public function test_admins_are_not_bound_to_a_device()
     {
         $this->seed(RoleSeeder::class);
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $admin->devices()->create(['token_hash' => hash('sha256', 'laptop-kantor')]);
 
         $this->login($admin, 'laptop-rumah')->assertSessionHasNoErrors();

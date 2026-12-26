@@ -151,7 +151,7 @@ class AttendanceTest extends TestCase
 
     public function test_admins_do_not_take_attendance()
     {
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
 
         $this->actingAs($admin)->post(route('attendance.store'), [])->assertForbidden();
     }

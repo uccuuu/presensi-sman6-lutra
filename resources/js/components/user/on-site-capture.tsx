@@ -458,7 +458,7 @@ function StampOverlay({ stamp }: { stamp: Stamp }) {
                 {stamp.school}
             </p>
             <p className="truncate text-xs font-medium">{stamp.place}</p>
-            <p className="truncate text-[0.7rem] font-medium text-white/80 tabular-nums">
+            <p className="truncate text-xs font-medium text-white/80 tabular-nums">
                 {stamp.coords}
             </p>
         </div>

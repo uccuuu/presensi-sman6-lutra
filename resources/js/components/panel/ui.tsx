@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -9,6 +10,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Chip } from '@/components/user/ui';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { cn } from '@/lib/utils';
 
@@ -127,11 +129,15 @@ export function Pagination({
     );
 }
 
-type Credentials = { username: string; password: string };
+type Credentials = {
+    username: string;
+    password: string;
+    must_change?: boolean;
+};
 
 /**
- * Username dan sandi awal yang dikirim sekali lewat flash setelah akun dibuat atau sandi direset.
- * Sandi tidak disimpan di server, jadi dialog ini satu-satunya kesempatan menyalinnya.
+ * Username dan sandi awal lewat flash setelah akun dibuat, sandi direset, atau sandi awal dilihat lagi.
+ * Akun admin: sandi tidak disimpan dan wajib diganti. Peran lain: sandi awal bisa dilihat lagi sampai diganti.
  */
 export function CredentialsDialog() {
     const [credentials, setCredentials] = useState<Credentials | null>(null);
@@ -158,8 +164,9 @@ export function CredentialsDialog() {
             <DialogContent>
                 <DialogTitle>Username dan sandi awal</DialogTitle>
                 <DialogDescription>
-                    Sandi hanya ditampilkan sekali. Pengguna wajib menggantinya
-                    saat masuk pertama.
+                    {credentials?.must_change
+                        ? 'Sandi hanya ditampilkan sekali. Pengguna wajib menggantinya saat masuk pertama.'
+                        : 'Berikan ke pengguna. Sandi ini bisa dilihat lagi di dialog ubah data selama pengguna belum menggantinya.'}
                 </DialogDescription>
                 {credentials && (
                     <div className="flex flex-col gap-4">
@@ -254,4 +261,79 @@ export function EditButton({
             <Icon name="edit" />
         </button>
     );
+}
+
+/** Dialog konfirmasi untuk tindakan yang tidak bisa dibatalkan (reset perangkat, reset sandi). */
+export function ConfirmDialog({
+    open,
+    title,
+    description,
+    confirm,
+    destructive = false,
+    onConfirm,
+    onCancel,
+}: {
+    open: boolean;
+    title: string;
+    description: string;
+    confirm: string;
+    destructive?: boolean;
+    onConfirm: () => void;
+    onCancel: () => void;
+}) {
+    return (
+        <Dialog open={open} onOpenChange={(value) => !value && onCancel()}>
+            <DialogContent size="sm">
+                <DialogTitle>{title}</DialogTitle>
+                <DialogDescription>{description}</DialogDescription>
+                <div className="grid grid-cols-2 gap-3">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-12"
+                        onClick={onCancel}
+                    >
+                        Batal
+                    </Button>
+                    <Button
+                        type="button"
+                        variant={destructive ? 'destructive' : 'default'}
+                        className="min-h-12"
+                        onClick={onConfirm}
+                    >
+                        {confirm}
+                    </Button>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+export const ROLE_LABELS: Record<string, string> = {
+    super_admin: 'Super Admin',
+    admin: 'Admin',
+    kepala_sekolah: 'Kepala Sekolah',
+    guru: 'Guru',
+    wali_kelas: 'Wali kelas',
+    pembina: 'Pembina',
+    pegawai: 'Tenaga kependidikan',
+    siswa: 'Siswa',
+};
+
+export type SessionState = 'terjadwal' | 'dibuka' | 'selesai';
+
+const SESSION_STATES: Record<
+    SessionState,
+    ['perhatian' | 'hadir' | 'keterangan', IconName, string]
+> = {
+    terjadwal: ['perhatian', 'schedule', 'Terjadwal'],
+    dibuka: ['hadir', 'check_circle', 'Dibuka'],
+    selesai: ['keterangan', 'event', 'Selesai'],
+};
+
+/** Status sesi kelas kegiatan (Stitch PA-14 dan PA-01). */
+export function SessionChip({ state }: { state: SessionState }) {
+    const [tone, icon, label] = SESSION_STATES[state];
+
+    return <Chip tone={tone} icon={icon} label={label} />;
 }
