@@ -2,6 +2,7 @@ import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
+import type { IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -9,6 +10,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Chip } from '@/components/user/ui';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { cn } from '@/lib/utils';
 
@@ -312,3 +314,21 @@ export const ROLE_LABELS: Record<string, string> = {
     pegawai: 'Pegawai',
     siswa: 'Siswa',
 };
+
+export type SessionState = 'terjadwal' | 'dibuka' | 'selesai';
+
+const SESSION_STATES: Record<
+    SessionState,
+    ['perhatian' | 'hadir' | 'keterangan', IconName, string]
+> = {
+    terjadwal: ['perhatian', 'schedule', 'Terjadwal'],
+    dibuka: ['hadir', 'check_circle', 'Dibuka'],
+    selesai: ['keterangan', 'event', 'Selesai'],
+};
+
+/** Status sesi kelas kegiatan (Stitch PA-14 dan PA-01). */
+export function SessionChip({ state }: { state: SessionState }) {
+    const [tone, icon, label] = SESSION_STATES[state];
+
+    return <Chip tone={tone} icon={icon} label={label} />;
+}
