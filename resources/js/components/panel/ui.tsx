@@ -129,11 +129,15 @@ export function Pagination({
     );
 }
 
-type Credentials = { username: string; password: string };
+type Credentials = {
+    username: string;
+    password: string;
+    must_change?: boolean;
+};
 
 /**
- * Username dan sandi awal yang dikirim sekali lewat flash setelah akun dibuat atau sandi direset.
- * Sandi tidak disimpan di server, jadi dialog ini satu-satunya kesempatan menyalinnya.
+ * Username dan sandi awal lewat flash setelah akun dibuat, sandi direset, atau sandi awal dilihat lagi.
+ * Akun admin: sandi tidak disimpan dan wajib diganti. Peran lain: sandi awal bisa dilihat lagi sampai diganti.
  */
 export function CredentialsDialog() {
     const [credentials, setCredentials] = useState<Credentials | null>(null);
@@ -160,8 +164,9 @@ export function CredentialsDialog() {
             <DialogContent>
                 <DialogTitle>Username dan sandi awal</DialogTitle>
                 <DialogDescription>
-                    Sandi hanya ditampilkan sekali. Pengguna wajib menggantinya
-                    saat masuk pertama.
+                    {credentials?.must_change
+                        ? 'Sandi hanya ditampilkan sekali. Pengguna wajib menggantinya saat masuk pertama.'
+                        : 'Berikan ke pengguna. Sandi ini bisa dilihat lagi di dialog ubah data selama pengguna belum menggantinya.'}
                 </DialogDescription>
                 {credentials && (
                     <div className="flex flex-col gap-4">
@@ -278,7 +283,7 @@ export function ConfirmDialog({
 }) {
     return (
         <Dialog open={open} onOpenChange={(value) => !value && onCancel()}>
-            <DialogContent>
+            <DialogContent size="sm">
                 <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>{description}</DialogDescription>
                 <div className="grid grid-cols-2 gap-3">
@@ -311,7 +316,7 @@ export const ROLE_LABELS: Record<string, string> = {
     guru: 'Guru',
     wali_kelas: 'Wali kelas',
     pembina: 'Pembina',
-    pegawai: 'Pegawai',
+    pegawai: 'Tenaga kependidikan',
     siswa: 'Siswa',
 };
 

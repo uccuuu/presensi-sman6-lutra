@@ -26,7 +26,7 @@ class ActivityTest extends TestCase
         parent::setUp();
         $this->seed(RoleSeeder::class);
         Storage::fake('local');
-        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
         AttendanceArea::create([
             'base_geojson' => ['type' => 'Polygon', 'coordinates' => [[[120, -2], [120.001, -2], [120.001, -2.001], [120, -2.001], [120, -2]]]],
             'accuracy_limit_m' => 50,

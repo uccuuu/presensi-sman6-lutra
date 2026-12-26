@@ -26,7 +26,7 @@ class AttendanceAreaTest extends TestCase
 
     private function userWith(Role $role): User
     {
-        return User::factory()->withTwoFactor()->create()->assignRole($role->value);
+        return User::factory()->create()->assignRole($role->value);
     }
 
     private function drawBase(User $user, array $overrides = [])
@@ -102,5 +102,9 @@ class AttendanceAreaTest extends TestCase
                 ->where('area.accuracy_limit_m', 50)
                 ->where('maxExpansion', 50)->where('step', 5));
         $this->actingAs($this->userWith(Role::Admin))->get(route('panel.area.index'))->assertForbidden();
+
+        $this->actingAs($this->userWith(Role::SuperAdmin))->get(route('panel.area.draw'))
+            ->assertInertia(fn ($page) => $page->component('panel/area-draw')->where('area.accuracy_limit_m', 50));
+        $this->actingAs($this->userWith(Role::KepalaSekolah))->get(route('panel.area.draw'))->assertForbidden();
     }
 }

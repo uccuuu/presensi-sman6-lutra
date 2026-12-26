@@ -97,7 +97,7 @@ class LeaveRequestTest extends TestCase
         $leave = LeaveRequest::firstOrFail();
 
         $otherTeacher = User::factory()->create()->assignRole(Role::WaliKelas->value);
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
 
         $this->actingAs($otherTeacher)->put(route('leave-requests.approve', $leave))->assertForbidden();
         $this->actingAs($admin)->put(route('leave-requests.approve', $leave))->assertForbidden();
@@ -120,7 +120,7 @@ class LeaveRequestTest extends TestCase
     public function test_teacher_request_is_decided_by_admin()
     {
         $teacher = User::factory()->create()->assignRole(Role::Guru->value);
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
 
         $this->submit($teacher, ['type' => 'dinas_luar', 'attachment' => null])->assertSessionHasNoErrors();
         $leave = LeaveRequest::firstOrFail();

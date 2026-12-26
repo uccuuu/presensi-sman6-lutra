@@ -77,6 +77,7 @@ export default function MyActivities({
         return (
             <UserLayout title="Kegiatan saya" panel>
                 <EmptyState
+                    figure="siswa"
                     title="Belum ada kegiatan"
                     description="Admin sekolah belum menunjuk Anda sebagai pembina kelas kegiatan."
                 />
@@ -149,6 +150,7 @@ export default function MyActivities({
 
             {sessions.length === 0 ? (
                 <EmptyState
+                    figure="siswa"
                     title="Belum ada sesi"
                     description="Sesi dibuat oleh admin sekolah."
                 />

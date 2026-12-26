@@ -58,6 +58,21 @@ class ReportTest extends TestCase
         $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'to' => '2028-06-01', 'format' => 'xlsx']))->assertSessionHasErrors('to');
     }
 
+    public function test_excel_export_writes_formula_like_names_as_text()
+    {
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        User::factory()->create(['name' => '=HYPERLINK("http://contoh.invalid","klik")'])->assignRole(Role::Guru->value);
+
+        $response = $this->actingAs($kepsek)->get(route('panel.reports.attendance', ['group' => 'guru', 'from' => '2027-01-01', 'to' => '2027-01-31', 'format' => 'xlsx']));
+
+        $zip = new \ZipArchive;
+        $zip->open($response->baseResponse->getFile()->getPathname());
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        $this->assertStringNotContainsString('<f>', $sheet);
+        $this->assertStringContainsString('HYPERLINK', $sheet);
+    }
+
     public function test_homeroom_teacher_only_downloads_own_class()
     {
         $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);

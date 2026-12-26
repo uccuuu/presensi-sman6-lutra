@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
@@ -13,6 +13,10 @@ import {
     TH,
 } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
+import { AccountSection } from '@/components/panel/account-section';
+import type { AccountDevice } from '@/components/panel/account-section';
+import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
+import type { ImportColumn } from '@/components/panel/import-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -28,7 +32,6 @@ import { Chip, EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { update as updateAccount } from '@/routes/panel/accounts';
-import { index as importPage } from '@/routes/panel/import';
 import {
     store as storePerson,
     update as updatePerson,
@@ -44,9 +47,16 @@ type Person = {
     homeroom: string | null;
     position: string | null;
     is_active: boolean;
+    editable: boolean;
+    device_limit: number;
+    has_initial_password: boolean;
+    devices: AccountDevice[];
 };
 
-const NOUN: Record<Kind, string> = { guru: 'guru', pegawai: 'pegawai' };
+const NOUN: Record<Kind, string> = {
+    guru: 'guru',
+    pegawai: 'tenaga kependidikan',
+};
 const genderLabel = (gender: Person['gender']) =>
     gender === 'L' ? 'Laki-laki' : gender === 'P' ? 'Perempuan' : '-';
 
@@ -58,16 +68,19 @@ function StatusChip({ active }: { active: boolean }) {
     );
 }
 
-/** Data guru dan pegawai (PA-07, FR-DATA-01). */
+/** Data guru dan tenaga kependidikan (PA-07, FR-DATA-01). Kunci internal tetap 'pegawai'. */
 export default function Staff({
     people,
     filters,
+    importColumns,
 }: {
     people: Paginated<Person>;
     filters: { jenis: Kind; q: string | null };
+    importColumns: ImportColumn[];
 }) {
     const kind = filters.jenis;
     const [adding, setAdding] = useState(false);
+    const [importing, setImporting] = useState(false);
     const [editing, setEditing] = useState<Person | null>(null);
     const go = (changes: Partial<{ jenis: Kind; q: string | null }>) =>
         router.get(
@@ -87,7 +100,7 @@ export default function Staff({
             : (person.position ?? 'Jabatan belum diisi');
 
     return (
-        <UserLayout title="Data guru dan pegawai" panel>
+        <UserLayout title="Data guru dan tenaga kependidikan" panel>
             <div
                 role="tablist"
                 aria-label="Jenis data"
@@ -107,14 +120,15 @@ export default function Staff({
                                 : 'text-muted-foreground hover:text-foreground',
                         )}
                     >
-                        {value === 'guru' ? 'Guru' : 'Pegawai'}
+                        {value === 'guru' ? 'Guru' : 'Tenaga kependidikan'}
                     </button>
                 ))}
             </div>
 
             <Panel>
-                <div className="flex flex-col gap-3 min-[840px]:flex-row min-[840px]:items-center">
-                    <div className="flex-1">
+                {/* Cari, unduh templat, impor, dan tambah sejajar seperti Data siswa. */}
+                <div className="flex flex-col gap-3 min-[840px]:flex-row min-[840px]:flex-wrap min-[840px]:items-center">
+                    <div className="flex min-w-0 min-[840px]:min-w-[14rem] min-[840px]:flex-1">
                         <SearchInput
                             key={kind}
                             value={filters.q ?? ''}
@@ -122,24 +136,24 @@ export default function Staff({
                             onSearch={(q) => go({ q })}
                         />
                     </div>
-                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex">
-                        <Button asChild variant="outline" className="min-h-12">
-                            <Link
-                                href={importPage.url({
-                                    query: { jenis: kind },
-                                })}
-                            >
-                                <Icon name="upload_file" />
-                                Impor Excel
-                            </Link>
+                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex min-[600px]:flex-wrap">
+                        <TemplateButton kind={kind} />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-12"
+                            onClick={() => setImporting(true)}
+                        >
+                            <Icon name="upload_file" />
+                            Impor Excel
                         </Button>
                         <Button
                             type="button"
-                            className="min-h-12"
+                            className="col-span-2 min-h-12 min-[600px]:col-span-1"
                             onClick={() => setAdding(true)}
                         >
                             <Icon name="add" />
-                            Tambah {NOUN[kind]}
+                            {kind === 'guru' ? 'Tambah guru' : 'Tambah tendik'}
                         </Button>
                     </div>
                 </div>
@@ -149,7 +163,7 @@ export default function Staff({
                 <EmptyState
                     title={
                         filters.q
-                            ? `${kind === 'guru' ? 'Guru' : 'Pegawai'} tidak ditemukan`
+                            ? `${kind === 'guru' ? 'Guru' : 'Tenaga kependidikan'} tidak ditemukan`
                             : `Belum ada data ${NOUN[kind]}`
                     }
                     description={
@@ -180,10 +194,12 @@ export default function Staff({
                                         <StatusChip active={person.is_active} />
                                     </div>
                                 </div>
-                                <EditButton
-                                    label={`Ubah ${person.name}`}
-                                    onClick={() => setEditing(person)}
-                                />
+                                {person.editable && (
+                                    <EditButton
+                                        label={`Ubah ${person.name}`}
+                                        onClick={() => setEditing(person)}
+                                    />
+                                )}
                             </li>
                         ))}
                         <li className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
@@ -240,10 +256,16 @@ export default function Staff({
                                     <StatusChip active={person.is_active} />
                                 </td>
                                 <td className={cn(TD, 'py-1 text-right')}>
-                                    <EditButton
-                                        label={`Ubah ${person.name}`}
-                                        onClick={() => setEditing(person)}
-                                    />
+                                    {person.editable ? (
+                                        <EditButton
+                                            label={`Ubah ${person.name}`}
+                                            onClick={() => setEditing(person)}
+                                        />
+                                    ) : (
+                                        <span className="text-sm font-medium text-muted-foreground">
+                                            Diatur Super Admin
+                                        </span>
+                                    )}
                                 </td>
                             </tr>
                         ))}
@@ -300,15 +322,33 @@ export default function Staff({
                     <DialogTitle>Ubah data {NOUN[kind]}</DialogTitle>
                     <DialogDescription>NIP {editing?.nip}</DialogDescription>
                     {editing && (
-                        <EditPerson
-                            kind={kind}
-                            person={editing}
-                            onDone={() => setEditing(null)}
-                        />
+                        <>
+                            <EditPerson
+                                kind={kind}
+                                person={editing}
+                                onDone={() => setEditing(null)}
+                            />
+                            <AccountSection
+                                userId={editing.user_id}
+                                name={editing.name}
+                                deviceLimit={editing.device_limit}
+                                hasInitialPassword={
+                                    editing.has_initial_password
+                                }
+                                devices={editing.devices}
+                            />
+                        </>
                     )}
                 </DialogContent>
             </Dialog>
 
+            <ImportDialog
+                key={kind}
+                kind={kind}
+                columns={importColumns}
+                open={importing}
+                onClose={() => setImporting(false)}
+            />
             <CredentialsDialog />
         </UserLayout>
     );

@@ -14,7 +14,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -37,7 +36,7 @@ class PeopleController extends Controller
         $search = $filters['q'] ?? null;
 
         $students = Student::query()
-            ->with(['user:id,name,is_active', 'schoolClass:id,name'])
+            ->with(['user:id,name,is_active,device_limit,initial_password', 'user.devices' => fn ($query) => $query->latest('last_used_at'), 'schoolClass:id,name'])
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
                 ->where('nisn', 'like', "%{$search}%")
                 ->orWhereHas('user', fn ($query) => $query->where('name', 'like', "%{$search}%"))))
@@ -52,6 +51,7 @@ class PeopleController extends Controller
                 'class_id' => $student->school_class_id,
                 'class' => $student->schoolClass->name ?? null,
                 'status' => $student->status,
+                ...$this->account($student->user),
             ]);
 
         return Inertia::render('panel/students', [
@@ -71,6 +71,7 @@ class PeopleController extends Controller
                 ->map(fn (Teacher $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
                 ->sortBy('name')->values(),
             'canManageClasses' => $request->user()->can('manage-school'),
+            'importColumns' => PeopleImportController::columns('siswa'),
         ]);
     }
 
@@ -87,8 +88,9 @@ class PeopleController extends Controller
         $model = $kind === 'guru' ? Teacher::class : Staff::class;
         $table = $kind === 'guru' ? 'teachers' : 'staff';
 
+        $protected = $this->protectedRoles($request->user());
         $people = $model::query()
-            ->with('user:id,name,is_active')
+            ->with('user:id,name,is_active,device_limit,initial_password', 'user.roles:id,name', 'user.devices')
             ->when($kind === 'guru', fn ($query) => $query->with(['homeroomClasses' => fn ($query) => $query
                 ->whereHas('academicYear', fn ($year) => $year->where('is_active', true))]))
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
@@ -104,39 +106,16 @@ class PeopleController extends Controller
                 'homeroom' => $person instanceof Teacher ? $person->homeroomClasses->pluck('name')->join(', ') : null,
                 'position' => $person instanceof Staff ? $person->position : null,
                 'is_active' => (bool) $person->user?->is_active,
+                // Kepala sekolah juga guru, tetapi datanya hanya diubah Super Admin.
+                'editable' => ! $person->user?->hasAnyRole($protected),
+                ...$this->account($person->user),
             ]);
 
-        return Inertia::render('panel/staff', ['people' => $people, 'filters' => ['jenis' => $kind, 'q' => $search]]);
-    }
-
-    /** Akun dan perangkat (PA-10): cari akun, lihat perangkat terdaftar, atur batas, reset perangkat dan sandi. */
-    public function accounts(Request $request): Response
-    {
-        Gate::authorize('manage-accounts');
-        $search = $request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? null;
-
-        $users = User::query()
-            ->with(['roles:id,name', 'devices' => fn ($query) => $query->latest('last_used_at')])
-            ->whereDoesntHave('roles', fn ($query) => $query->where('name', Role::SuperAdmin->value))
-            ->when($search, fn ($query) => $query->where(fn ($query) => $query
-                ->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%")))
-            ->orderBy('name')
-            ->paginate(10)->withQueryString()
-            ->through(fn (User $user) => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'username' => $user->username,
-                'roles' => $user->roles->pluck('name'),
-                'is_active' => $user->is_active,
-                'device_limit' => $user->device_limit,
-                'devices' => $user->devices->map(fn ($device) => [
-                    'id' => $device->id,
-                    'label' => $device->label,
-                    'last_used_at' => $device->last_used_at?->toIso8601String(),
-                ]),
-            ]);
-
-        return Inertia::render('panel/accounts', ['users' => $users, 'filters' => ['q' => $search]]);
+        return Inertia::render('panel/staff', [
+            'people' => $people,
+            'filters' => ['jenis' => $kind, 'q' => $search],
+            'importColumns' => PeopleImportController::columns($kind),
+        ]);
     }
 
     public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse
@@ -155,6 +134,7 @@ class PeopleController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-accounts');
+        $this->authorizeTarget($request, $user);
         $role = collect(self::KINDS)->first(fn (Role $role) => $user->hasRole($role->value)) ?? abort(404);
 
         $data = $request->validate($this->rules($role, $user));
@@ -176,12 +156,12 @@ class PeopleController extends Controller
     public function updateAccount(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-accounts');
-        abort_if($user->hasRole(Role::SuperAdmin->value) && ! $request->user()->hasRole(Role::SuperAdmin->value), 403);
+        $this->authorizeTarget($request, $user);
 
         $data = $request->validate([
             'is_active' => ['sometimes', 'boolean'],
             'device_limit' => ['sometimes', 'integer', 'between:1,5'],
-            'student_status' => ['sometimes', Rule::in(['aktif', 'lulus', 'pindah'])],
+            'student_status' => ['sometimes', Rule::in(['aktif', 'lulus', 'pindah', 'keluar'])],
             'roles' => ['sometimes', 'array'],
             'roles.*' => [Rule::in($this->assignableRoles($request->user()))],
         ]);
@@ -208,9 +188,10 @@ class PeopleController extends Controller
     {
         Gate::authorize('manage-accounts');
         abort_if($user->hasRole(Role::SuperAdmin->value), 403);
+        $this->authorizeTarget($request, $user);
 
-        $password = Str::password(10, symbols: false);
-        $user->forceFill(['password' => $password, 'must_change_password' => true])->save();
+        [$password, $fields] = CreatePerson::passwordFor($user->hasRole(Role::Admin->value), $user->name);
+        $user->forceFill($fields)->save();
 
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi {$user->name} direset");
 
@@ -220,6 +201,7 @@ class PeopleController extends Controller
     public function resetDevices(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-accounts');
+        $this->authorizeTarget($request, $user);
 
         $user->devices()->delete();
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Perangkat {$user->name} direset");
@@ -228,21 +210,89 @@ class PeopleController extends Controller
         return back();
     }
 
+    /** Tampilkan lagi sandi awal selama pengguna belum menggantinya; setiap kali dilihat tercatat di riwayat. */
+    public function showPassword(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('manage-accounts');
+        abort_if($user->hasRole(Role::SuperAdmin->value), 403);
+        $this->authorizeTarget($request, $user);
+
+        if ($user->initial_password === null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Pengguna sudah mengganti sandi. Reset sandi untuk membuat sandi awal baru.']);
+
+            return back();
+        }
+
+        activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi awal {$user->name} dilihat");
+
+        return $this->withCredentials($user, $user->initial_password, 'Sandi awal ditampilkan.');
+    }
+
+    /** Cabut akses satu perangkat; perangkat harus milik akun di alamat agar tidak bisa menghapus milik akun lain. */
+    public function destroyDevice(Request $request, User $user, int $device): RedirectResponse
+    {
+        Gate::authorize('manage-accounts');
+        $this->authorizeTarget($request, $user);
+
+        $user->devices()->whereKey($device)->firstOrFail()->delete();
+        activity('akun')->causedBy($request->user())->performedOn($user)->log("Satu perangkat {$user->name} dihapus");
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Akses perangkat dihapus.']);
+
+        return back();
+    }
+
+    /**
+     * Batas dan daftar perangkat untuk bagian Akun dan perangkat di dialog ubah (pengganti halaman PA-10).
+     *
+     * @return array{device_limit: int, has_initial_password: bool, devices: array<int, array<string, mixed>>}
+     */
+    private function account(?User $user): array
+    {
+        return [
+            'device_limit' => $user->device_limit ?? 1,
+            'has_initial_password' => $user?->getRawOriginal('initial_password') !== null,
+            'devices' => $user ? $user->devices->map(fn ($device) => [
+                'id' => $device->id,
+                'label' => $device->label,
+                'last_used_at' => $device->last_used_at?->toIso8601String(),
+            ])->values()->all() : [],
+        ];
+    }
+
+    /**
+     * Akun pimpinan (Super Admin, Admin, Kepala Sekolah) hanya dikelola Super Admin (PA-18).
+     * Tanpa ini Admin bisa mereset sandi kepala sekolah lalu masuk sebagai dia, atau mencabut peran admin lain.
+     *
+     * @return list<string>
+     */
+    private function protectedRoles(User $actor): array
+    {
+        return $actor->hasRole(Role::SuperAdmin->value)
+            ? [Role::SuperAdmin->value]
+            : [Role::SuperAdmin->value, Role::Admin->value, Role::KepalaSekolah->value];
+    }
+
+    private function authorizeTarget(Request $request, User $user): void
+    {
+        abort_if($user->hasAnyRole($this->protectedRoles($request->user())), 403);
+    }
+
     /** @return list<string> */
     private function assignableRoles(User $actor): array
     {
-        $roles = [Role::KepalaSekolah, Role::Guru, Role::WaliKelas, Role::Pembina, Role::Pegawai, Role::Siswa];
+        $roles = [Role::Guru, Role::WaliKelas, Role::Pembina, Role::Pegawai, Role::Siswa];
         if ($actor->hasRole(Role::SuperAdmin->value)) {
             $roles[] = Role::Admin;
+            $roles[] = Role::KepalaSekolah;
         }
 
         return array_map(fn (Role $role) => $role->value, $roles);
     }
 
-    /** Sandi awal hanya ditampilkan sekali kepada admin untuk diserahkan ke pengguna. */
+    /** Sandi awal ditampilkan kepada admin untuk diserahkan ke pengguna. */
     private function withCredentials(User $user, string $password, string $message): RedirectResponse
     {
-        Inertia::flash('credentials', ['username' => $user->username, 'password' => $password]);
+        Inertia::flash('credentials', ['username' => $user->username, 'password' => $password, 'must_change' => $user->must_change_password]);
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return back();
