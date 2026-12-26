@@ -15,6 +15,34 @@ export type AccountDevice = {
 
 const MAX_DEVICES = 5;
 
+/** Nama perangkat yang terbaca dari user agent, mis. "Chrome di Windows"; user agent lengkap ada di tooltip. */
+function deviceName(ua: string | null): string {
+    if (!ua) {
+        return 'Perangkat tanpa nama';
+    }
+
+    const pick = (list: [RegExp, string][]) =>
+        list.find(([pattern]) => pattern.test(ua))?.[1];
+    const browser = pick([
+        [/Edg\//, 'Edge'],
+        [/OPR\/|Opera/, 'Opera'],
+        [/SamsungBrowser/, 'Samsung Internet'],
+        [/Firefox|FxiOS/, 'Firefox'],
+        [/Chrome|CriOS/, 'Chrome'],
+        [/Safari/, 'Safari'],
+    ]);
+    const os = pick([
+        [/iPhone/, 'iPhone'],
+        [/iPad/, 'iPad'],
+        [/Android/, 'Android'],
+        [/Windows/, 'Windows'],
+        [/Mac OS X|Macintosh/, 'Mac'],
+        [/Linux/, 'Linux'],
+    ]);
+
+    return [browser, os].filter(Boolean).join(' di ') || ua;
+}
+
 /**
  * Perangkat dan sandi satu akun (FR-AUTH-05, FR-AUTH-06), di dialog ubah Data siswa dan Data GTK.
  * Bawaan satu perangkat; admin menambah batas bila pengguna mengajukan perangkat lain.
@@ -53,10 +81,16 @@ export function AccountSection({
                             key={device.id}
                             className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2"
                         >
-                            <Icon name="smartphone" className="text-primary" />
-                            <div className="min-w-0">
-                                <p className="truncate text-label-md">
-                                    {device.label ?? 'Perangkat tanpa nama'}
+                            <Icon
+                                name="smartphone"
+                                className="shrink-0 text-primary"
+                            />
+                            <div className="min-w-0 flex-1">
+                                <p
+                                    className="truncate text-label-md"
+                                    title={device.label ?? undefined}
+                                >
+                                    {deviceName(device.label)}
                                 </p>
                                 {device.last_used_at && (
                                     <p className="text-sm font-medium text-muted-foreground">
@@ -80,7 +114,7 @@ export function AccountSection({
             )}
 
             <div className="flex items-center justify-between gap-3">
-                <div>
+                <div className="min-w-0">
                     <p className="text-label-md">Batas perangkat</p>
                     <p className="text-sm font-medium text-muted-foreground">
                         Bawaan 1. Tambah bila pengguna mengajukan perangkat
