@@ -74,6 +74,7 @@ export default function Activities({
         <UserLayout title="Kelas kegiatan" panel>
             {activities.length === 0 ? (
                 <EmptyState
+                    figure="siswa"
                     title="Belum ada kelas kegiatan"
                     description="Buat ekstrakurikuler atau kokurikuler pertama."
                 >

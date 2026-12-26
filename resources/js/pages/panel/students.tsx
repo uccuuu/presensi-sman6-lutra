@@ -235,6 +235,7 @@ function StudentsTab({
 
             {students.total === 0 ? (
                 <EmptyState
+                    figure="siswa"
                     title={
                         filters.q || filters.kelas
                             ? 'Siswa tidak ditemukan'
@@ -632,6 +633,7 @@ function ClassesTab({
 
             {classes.length === 0 ? (
                 <EmptyState
+                    figure="siswa"
                     title="Belum ada kelas"
                     description={
                         year

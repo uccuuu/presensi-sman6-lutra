@@ -118,6 +118,7 @@ export function PromotionForm({
     if (students.length === 0) {
         return (
             <EmptyState
+                figure="siswa"
                 title="Belum ada siswa aktif"
                 description={`Kelas ${promotion.class} tidak punya siswa aktif untuk dikonfirmasi.`}
             />

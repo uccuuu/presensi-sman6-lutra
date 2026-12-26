@@ -99,15 +99,17 @@ export function EmptyState({
     title,
     description,
     children,
+    figure,
 }: {
     title: string;
     description?: string;
     children?: ReactNode;
+    figure?: 'siswa' | 'guru';
 }) {
     return (
         // col-span-full: di dalam grid dua kolom tetap selebar penuh, jadi karakter di tengah.
         <div className="col-span-full flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-4 py-6 text-center shadow-card">
-            <Character className="h-28 w-auto" />
+            <Character className="h-28 w-auto" figure={figure} />
             <p className="text-headline-sm">{title}</p>
             {description && (
                 <p className="text-sm font-medium text-muted-foreground">
@@ -136,14 +138,23 @@ export function dateRange(start: string, end: string): string {
 }
 
 /**
- * Ilustrasi tokoh sesuai pengguna (FR-UI-01): siswa untuk akun siswa, guru untuk guru,
- * tenaga kependidikan, dan pimpinan. Dua tokoh bila jenis kelamin tidak tercatat.
+ * Ilustrasi tokoh (FR-UI-01). Bawaan: tokoh siswa untuk akun siswa, tokoh guru untuk akun lain.
+ * Halaman panel yang membahas siswa memaksa tokoh siswa lewat figure="siswa".
+ * Dua tokoh bila jenis kelamin tidak tercatat.
  */
-export function Character({ className }: { className?: string }) {
+export function Character({
+    className,
+    figure,
+}: {
+    className?: string;
+    figure?: 'siswa' | 'guru';
+}) {
     const { gender, roles } = usePage().props.auth;
-    const student = roles.includes('siswa');
+    const student =
+        (figure ?? (roles.includes('siswa') ? 'siswa' : 'guru')) === 'siswa';
 
-    if (!gender) {
+    if (!gender || (student && !roles.includes('siswa'))) {
+        // Akun guru di halaman tentang siswa: tampilkan sepasang siswa, bukan wajah pengguna.
         return student ? (
             <StudentsIllustration className={className} />
         ) : (
