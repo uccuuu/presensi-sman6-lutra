@@ -109,4 +109,16 @@ class PeopleTest extends TestCase
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
         $this->actingAs($kepsek)->get(route('panel.students.index'))->assertForbidden();
     }
+
+    public function test_account_list_shows_devices_and_hides_super_admin()
+    {
+        $student = User::factory()->create(['name' => 'Andi Saputra'])->assignRole(Role::Siswa->value);
+        $student->devices()->create(['token_hash' => hash('sha256', 'a'), 'label' => 'Android · Chrome', 'last_used_at' => now()]);
+        User::factory()->withTwoFactor()->create(['name' => 'Andi Super'])->assignRole(Role::SuperAdmin->value);
+
+        $this->actingAs($this->admin)->get(route('panel.accounts.index', ['q' => 'andi']))
+            ->assertInertia(fn ($page) => $page->component('panel/accounts')
+                ->where('users.total', 1)
+                ->where('users.data.0.devices.0.label', 'Android · Chrome'));
+    }
 }

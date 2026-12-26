@@ -73,6 +73,36 @@ class PeopleController extends Controller
         ]);
     }
 
+    /** Akun dan perangkat (PA-10): cari akun, lihat perangkat terdaftar, atur batas, reset perangkat dan sandi. */
+    public function accounts(Request $request): Response
+    {
+        Gate::authorize('manage-accounts');
+        $search = $request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? null;
+
+        $users = User::query()
+            ->with(['roles:id,name', 'devices' => fn ($query) => $query->latest('last_used_at')])
+            ->whereDoesntHave('roles', fn ($query) => $query->where('name', Role::SuperAdmin->value))
+            ->when($search, fn ($query) => $query->where(fn ($query) => $query
+                ->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%")))
+            ->orderBy('name')
+            ->paginate(10)->withQueryString()
+            ->through(fn (User $user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'username' => $user->username,
+                'roles' => $user->roles->pluck('name'),
+                'is_active' => $user->is_active,
+                'device_limit' => $user->device_limit,
+                'devices' => $user->devices->map(fn ($device) => [
+                    'id' => $device->id,
+                    'label' => $device->label,
+                    'last_used_at' => $device->last_used_at?->toIso8601String(),
+                ]),
+            ]);
+
+        return Inertia::render('panel/accounts', ['users' => $users, 'filters' => ['q' => $search]]);
+    }
+
     public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse
     {
         Gate::authorize('manage-accounts');
