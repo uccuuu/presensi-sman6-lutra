@@ -3,6 +3,7 @@
 use App\Http\Controllers\CorrectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Panel\ActivityController;
+use App\Http\Controllers\Panel\ApprovalController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
 use App\Http\Controllers\Panel\ClassController;
 use App\Http\Controllers\Panel\PeopleController;
@@ -92,6 +93,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('pengajuan/{leave}/tolak', [LeaveRequestController::class, 'reject'])->name('leave-requests.reject');
     Route::get('pengajuan/{leave}/lampiran', [LeaveRequestController::class, 'attachment'])->name('leave-requests.attachment');
 
+    Route::get('panel/persetujuan', [ApprovalController::class, 'index'])->name('panel.approvals.index');
     Route::post('panel/kegiatan', [ActivityController::class, 'store'])->name('panel.activities.store');
     Route::put('panel/kegiatan/{activity}', [ActivityController::class, 'update'])->name('panel.activities.update');
     Route::put('panel/kegiatan/{activity}/anggota', [ActivityController::class, 'syncMembers'])->name('panel.activities.members');
