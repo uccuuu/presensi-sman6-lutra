@@ -6,6 +6,7 @@ import { index as students } from '@/routes/panel/students';
 /** short: label ringkas untuk rel ikon tablet dan navigasi bawah ponsel. */
 import { index as accounts } from '@/routes/panel/accounts';
 import { index as settings } from '@/routes/panel/settings';
+import { index as reports } from '@/routes/panel/reports';
 
 export type NavItem = {
     label: string;
@@ -63,6 +64,14 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             icon: 'settings',
         }),
         roles: ['admin'],
+    },
+    {
+        item: () => ({
+            label: 'Laporan',
+            href: reports.url(),
+            icon: 'bar_chart',
+        }),
+        roles: ['admin', 'kepala_sekolah'],
     },
 ];
 
