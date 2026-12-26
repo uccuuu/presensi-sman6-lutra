@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use NotificationChannels\WebPush\HasPushSubscriptions;
@@ -70,6 +72,22 @@ class User extends Authenticatable implements PasskeyUser
             'must_change_password' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Putus semua sesi akun ini (kecuali sesi $keep) dan batalkan cookie "ingat saya", mis. setelah sandi
+     * diganti atau direset, supaya orang yang sempat mencuri sandi atau sesi ikut keluar.
+     */
+    public function endSessions(?string $keep = null): void
+    {
+        $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))
+                ->where('user_id', $this->getKey())
+                ->when($keep, fn ($query) => $query->where('id', '!=', $keep))
+                ->delete();
+        }
     }
 
     /** @return HasMany<Device, $this> */

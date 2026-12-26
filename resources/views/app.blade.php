@@ -11,7 +11,7 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="apple-mobile-web-app-title" content="Presensi SMAN 6">
-        <style>html { background-color: #EBF0F8; }</style>
+        <style nonce="{{ Vite::cspNonce() }}">html { background-color: #EBF0F8; }</style>
 
         @include('partials.splash-head')
 
@@ -30,7 +30,7 @@
         <div id="splash" aria-hidden="true">
             <div class="splash-mark">
                 <img class="splash-logo" src="/images/logo-sekolah.png?v=2" width="512" height="536" alt="">
-                <script>
+                <script nonce="{{ Vite::cspNonce() }}">
                     (function (img) {
                         if (!window.__splashGo) return;
                         var ready = img.decode ? img.decode() : Promise.resolve();

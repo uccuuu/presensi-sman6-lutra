@@ -195,6 +195,7 @@ class PeopleController extends Controller
 
         [$password, $fields] = CreatePerson::passwordFor($user->hasRole(Role::Admin->value), $user->name);
         $user->forceFill($fields)->save();
+        $user->endSessions();
 
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi {$user->name} direset");
 
