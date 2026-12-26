@@ -117,7 +117,7 @@ class PeopleController extends Controller
 
         $users = User::query()
             ->with(['roles:id,name', 'devices' => fn ($query) => $query->latest('last_used_at')])
-            ->whereDoesntHave('roles', fn ($query) => $query->where('name', Role::SuperAdmin->value))
+            ->whereDoesntHave('roles', fn ($query) => $query->whereIn('name', $this->protectedRoles($request->user())))
             ->when($search, fn ($query) => $query->where(fn ($query) => $query
                 ->where('name', 'like', "%{$search}%")->orWhere('username', 'like', "%{$search}%")))
             ->orderBy('name')
@@ -155,6 +155,7 @@ class PeopleController extends Controller
     public function update(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-accounts');
+        $this->authorizeTarget($request, $user);
         $role = collect(self::KINDS)->first(fn (Role $role) => $user->hasRole($role->value)) ?? abort(404);
 
         $data = $request->validate($this->rules($role, $user));
@@ -176,7 +177,7 @@ class PeopleController extends Controller
     public function updateAccount(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-accounts');
-        abort_if($user->hasRole(Role::SuperAdmin->value) && ! $request->user()->hasRole(Role::SuperAdmin->value), 403);
+        $this->authorizeTarget($request, $user);
 
         $data = $request->validate([
             'is_active' => ['sometimes', 'boolean'],
@@ -208,6 +209,7 @@ class PeopleController extends Controller
     {
         Gate::authorize('manage-accounts');
         abort_if($user->hasRole(Role::SuperAdmin->value), 403);
+        $this->authorizeTarget($request, $user);
 
         $password = Str::password(10, symbols: false);
         $user->forceFill(['password' => $password, 'must_change_password' => true])->save();
@@ -220,6 +222,7 @@ class PeopleController extends Controller
     public function resetDevices(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-accounts');
+        $this->authorizeTarget($request, $user);
 
         $user->devices()->delete();
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Perangkat {$user->name} direset");
@@ -228,12 +231,31 @@ class PeopleController extends Controller
         return back();
     }
 
+    /**
+     * Akun pimpinan (Super Admin, Admin, Kepala Sekolah) hanya dikelola Super Admin (PA-18).
+     * Tanpa ini Admin bisa mereset sandi kepala sekolah lalu masuk sebagai dia, atau mencabut peran admin lain.
+     *
+     * @return list<string>
+     */
+    private function protectedRoles(User $actor): array
+    {
+        return $actor->hasRole(Role::SuperAdmin->value)
+            ? [Role::SuperAdmin->value]
+            : [Role::SuperAdmin->value, Role::Admin->value, Role::KepalaSekolah->value];
+    }
+
+    private function authorizeTarget(Request $request, User $user): void
+    {
+        abort_if($user->hasAnyRole($this->protectedRoles($request->user())), 403);
+    }
+
     /** @return list<string> */
     private function assignableRoles(User $actor): array
     {
-        $roles = [Role::KepalaSekolah, Role::Guru, Role::WaliKelas, Role::Pembina, Role::Pegawai, Role::Siswa];
+        $roles = [Role::Guru, Role::WaliKelas, Role::Pembina, Role::Pegawai, Role::Siswa];
         if ($actor->hasRole(Role::SuperAdmin->value)) {
             $roles[] = Role::Admin;
+            $roles[] = Role::KepalaSekolah;
         }
 
         return array_map(fn (Role $role) => $role->value, $roles);
