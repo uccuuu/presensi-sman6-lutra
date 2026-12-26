@@ -47,7 +47,10 @@ type Person = {
     editable: boolean;
 };
 
-const NOUN: Record<Kind, string> = { guru: 'guru', pegawai: 'pegawai' };
+const NOUN: Record<Kind, string> = {
+    guru: 'guru',
+    pegawai: 'tenaga kependidikan',
+};
 const genderLabel = (gender: Person['gender']) =>
     gender === 'L' ? 'Laki-laki' : gender === 'P' ? 'Perempuan' : '-';
 
@@ -59,7 +62,7 @@ function StatusChip({ active }: { active: boolean }) {
     );
 }
 
-/** Data guru dan pegawai (PA-07, FR-DATA-01). */
+/** Data guru dan tenaga kependidikan (PA-07, FR-DATA-01). Kunci internal tetap 'pegawai'. */
 export default function Staff({
     people,
     filters,
@@ -88,7 +91,7 @@ export default function Staff({
             : (person.position ?? 'Jabatan belum diisi');
 
     return (
-        <UserLayout title="Data guru dan pegawai" panel>
+        <UserLayout title="Data guru dan tenaga kependidikan" panel>
             <div
                 role="tablist"
                 aria-label="Jenis data"
@@ -108,7 +111,7 @@ export default function Staff({
                                 : 'text-muted-foreground hover:text-foreground',
                         )}
                     >
-                        {value === 'guru' ? 'Guru' : 'Pegawai'}
+                        {value === 'guru' ? 'Guru' : 'Tenaga kependidikan'}
                     </button>
                 ))}
             </div>
@@ -123,7 +126,7 @@ export default function Staff({
                             onSearch={(q) => go({ q })}
                         />
                     </div>
-                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex">
+                    <div className="flex flex-col gap-3 min-[380px]:grid min-[380px]:grid-cols-2 min-[600px]:flex">
                         <Button asChild variant="outline" className="min-h-12">
                             <Link
                                 href={importPage.url({
@@ -140,7 +143,7 @@ export default function Staff({
                             onClick={() => setAdding(true)}
                         >
                             <Icon name="add" />
-                            Tambah {NOUN[kind]}
+                            {kind === 'guru' ? 'Tambah guru' : 'Tambah tendik'}
                         </Button>
                     </div>
                 </div>
@@ -150,7 +153,7 @@ export default function Staff({
                 <EmptyState
                     title={
                         filters.q
-                            ? `${kind === 'guru' ? 'Guru' : 'Pegawai'} tidak ditemukan`
+                            ? `${kind === 'guru' ? 'Guru' : 'Tenaga kependidikan'} tidak ditemukan`
                             : `Belum ada data ${NOUN[kind]}`
                     }
                     description={

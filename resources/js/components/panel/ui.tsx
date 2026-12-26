@@ -311,7 +311,7 @@ export const ROLE_LABELS: Record<string, string> = {
     guru: 'Guru',
     wali_kelas: 'Wali kelas',
     pembina: 'Pembina',
-    pegawai: 'Pegawai',
+    pegawai: 'Tenaga kependidikan',
     siswa: 'Siswa',
 };
 
