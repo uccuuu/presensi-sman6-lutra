@@ -9,6 +9,7 @@ type Announcement = {
     id: number;
     title: string;
     body: string;
+    image: string | null;
     target_type: 'semua' | 'jenjang' | 'kelas' | 'kegiatan';
     created_at: string;
 };
@@ -60,9 +61,28 @@ export default function Announcements({
                                     )}
                                 </div>
                                 <h2 className="text-label-lg">{item.title}</h2>
-                                <p className="mt-1 text-base whitespace-pre-line">
+                                <p className="mt-1 text-base break-words whitespace-pre-line">
                                     {item.body}
                                 </p>
+                                {item.image && (
+                                    <a
+                                        href={item.image}
+                                        target="_blank"
+                                        rel="noopener"
+                                        className="mt-3 block w-fit rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    >
+                                        <img
+                                            src={item.image}
+                                            alt={`Gambar ${item.title}`}
+                                            loading="lazy"
+                                            decoding="async"
+                                            className="max-h-96 w-auto max-w-full rounded-md border border-border object-contain"
+                                        />
+                                        <span className="sr-only">
+                                            (buka ukuran penuh)
+                                        </span>
+                                    </a>
+                                )}
                             </div>
                         </article>
                     ))}

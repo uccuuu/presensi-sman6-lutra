@@ -4,6 +4,7 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\SchoolProfile;
 use App\Support\DailyStatusUpdater;
 use App\Support\OnSiteCheck;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -39,8 +40,11 @@ class AttendanceController extends Controller
         }
 
         $checkOutTime = $now->setTimeFromTimeString($schoolDay->check_out_at);
-        if ($data['type'] === 'masuk' && $now->gte($checkOutTime)) {
-            $fail('Absen masuk sudah ditutup karena jam pulang telah lewat.');
+        $checkInCloses = SchoolProfile::current()->checkInClosesAt($now->setTimeFromTimeString($schoolDay->check_in_at), $checkOutTime);
+        if ($data['type'] === 'masuk' && $now->gte($checkInCloses)) {
+            $fail($checkInCloses->eq($checkOutTime)
+                ? 'Absen masuk sudah ditutup karena jam pulang telah lewat.'
+                : 'Absen masuk sudah ditutup pukul '.$checkInCloses->format('H:i').'. Ajukan izin bila ada keperluan.');
         }
 
         if ($data['type'] === 'pulang' && $now->lt($checkOutTime) && ! $user->leaveRequests()->approvedOn($now->toDateString())->where('type', 'cepat_pulang')->exists()) {

@@ -13,7 +13,10 @@ use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Storage;
+use Intervention\Image\Laravel\Facades\Image;
 use Tests\TestCase;
 
 class JournalAnnouncementTest extends TestCase
@@ -103,5 +106,38 @@ class JournalAnnouncementTest extends TestCase
 
         $post($coach, 'kegiatan', $activity->id)->assertSessionHasNoErrors();
         $post($coach, 'kegiatan', $otherActivity->id)->assertForbidden();
+    }
+
+    public function test_announcement_image_is_reencoded_and_only_visible_to_its_recipients()
+    {
+        Storage::fake('local');
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+        $inClass = User::factory()->create()->assignRole(Role::Siswa->value);
+        $inClass->student()->create(['nisn' => '0070000001', 'gender' => 'L', 'school_class_id' => $this->classA->id]);
+        $otherClass = User::factory()->create()->assignRole(Role::Siswa->value);
+        $otherClass->student()->create(['nisn' => '0070000002', 'gender' => 'P', 'school_class_id' => $this->classB->id]);
+
+        $this->actingAs($admin)->post(route('announcements.store'), [
+            'target_type' => 'kelas', 'target_id' => $this->classA->id, 'title' => 'Jadwal ujian', 'body' => 'Lihat gambar',
+            'image' => UploadedFile::fake()->image('jadwal.png', 2400, 1200),
+        ])->assertSessionHasNoErrors();
+
+        $announcement = Announcement::firstOrFail();
+        Storage::disk('local')->assertExists($announcement->image_path);
+        $this->assertStringEndsWith('.webp', $announcement->image_path);
+        $image = Image::decode(Storage::disk('local')->get($announcement->image_path));
+        $this->assertSame([1600, 800], [$image->width(), $image->height()]);
+
+        $this->actingAs($inClass)->get(route('announcements.index'))->assertInertia(fn ($page) => $page->where('announcements.0.image', $announcement->image));
+        $this->actingAs($inClass)->get($announcement->image)->assertOk();
+        $this->actingAs($admin)->get($announcement->image)->assertOk();
+        $this->actingAs($otherClass)->get($announcement->image)->assertNotFound();
+
+        $this->actingAs($admin)->post(route('announcements.store'), [
+            'target_type' => 'semua', 'title' => 'X', 'body' => 'Y', 'image' => UploadedFile::fake()->create('virus.php', 10, 'application/x-php'),
+        ])->assertSessionHasErrors('image');
+
+        $this->actingAs($admin)->delete(route('announcements.destroy', $announcement));
+        Storage::disk('local')->assertMissing($announcement->image_path);
     }
 }

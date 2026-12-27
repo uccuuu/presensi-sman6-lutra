@@ -6,6 +6,7 @@ use App\Actions\BindDevice;
 use App\Enums\Role;
 use App\Models\AttendanceArea;
 use App\Models\CalendarEvent;
+use App\Models\SchoolProfile;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SchoolDaySeeder;
@@ -75,6 +76,31 @@ class AttendanceTest extends TestCase
         $status = $this->student->dailyStatuses()->firstOrFail();
         $this->assertSame('terlambat', $status->status);
         $this->assertSame(13, $status->late_minutes);
+    }
+
+    public function test_check_in_closes_after_the_late_tolerance()
+    {
+        SchoolProfile::create(['late_tolerance_minutes' => 15]); // jam masuk 07:30, ditutup 07:45
+
+        Carbon::setTestNow('2027-01-04 07:44:00');
+        $this->actingAs($this->student)->get(route('attendance.index'))
+            ->assertInertia(fn ($page) => $page->where('today.schoolDay.check_in_until', '07:45'));
+        $this->attend()->assertSessionHasNoErrors();
+        $this->assertSame(14, $this->student->dailyStatuses()->value('late_minutes'));
+
+        $this->student->attendances()->delete();
+        $this->student->dailyStatuses()->delete();
+        Carbon::setTestNow('2027-01-04 07:45:00');
+        $this->attend()->assertSessionHasErrors(['attendance' => 'Absen masuk sudah ditutup pukul 07:45. Ajukan izin bila ada keperluan.']);
+        $this->assertSame(0, $this->student->attendances()->count());
+    }
+
+    public function test_without_tolerance_check_in_stays_open_until_check_out()
+    {
+        Carbon::setTestNow('2027-01-04 13:00:00');
+        $this->actingAs($this->student)->get(route('attendance.index'))
+            ->assertInertia(fn ($page) => $page->where('today.schoolDay.check_in_until', '16:15'));
+        $this->attend()->assertSessionHasNoErrors();
     }
 
     public function test_check_in_outside_the_area_is_rejected()

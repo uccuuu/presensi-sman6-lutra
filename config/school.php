@@ -10,11 +10,5 @@ return [
 
     // Kartu pelajar (profil siswa). Logo sekolah: public/images/logo-sekolah.png.
     'card_title' => env('SCHOOL_CARD_TITLE', 'UPT SMAN 6 LUWU UTARA'),
-    'principal' => env('SCHOOL_PRINCIPAL'),
-    'principal_nip' => env('SCHOOL_PRINCIPAL_NIP'),
-    'card_date' => env('SCHOOL_CARD_DATE'), // tanggal terbit seperti tercetak, contoh: 09 Juli 2024
-
-    // Sisi belakang kartu. Isi persis seperti dokumen resmi sekolah.
-    'vision' => null,
-    'missions' => [],
+    // Visi, misi, dan kepala sekolah di kartu diisi admin di halaman Pengaturan.
 ];

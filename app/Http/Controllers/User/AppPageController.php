@@ -12,6 +12,7 @@ use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\PrayerWindow;
 use App\Models\Schedule;
+use App\Models\SchoolProfile;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
@@ -162,6 +163,7 @@ class AppPageController extends Controller
                 'id' => $a->id,
                 'title' => $a->title,
                 'body' => $a->body,
+                'image' => $a->image,
                 'target_type' => $a->target_type,
                 'created_at' => $a->created_at?->toIso8601String(),
             ]),
@@ -258,6 +260,7 @@ class AppPageController extends Controller
     private function studentCard(Student $student, User $user): array
     {
         $birth = array_filter([$student->birth_place, $student->birth_date?->format('d-m-Y')]);
+        $profile = SchoolProfile::current();
 
         return [
             'nis' => $student->nis,
@@ -273,11 +276,11 @@ class AppPageController extends Controller
                 'title' => config('school.card_title'),
                 'address' => $this->cardAddress(),
                 'place' => config('school.district'),
-                'date' => config('school.card_date') ?: null,
-                'principal' => config('school.principal') ?: null,
-                'principal_nip' => config('school.principal_nip') ?: null,
-                'vision' => config('school.vision'),
-                'missions' => config('school.missions'),
+                'date' => $profile->card_date?->translatedFormat('d F Y'),
+                'principal' => $profile->principal,
+                'principal_nip' => $profile->principal_nip,
+                'vision' => $profile->vision,
+                'missions' => $profile->missions ?? [],
             ],
         ];
     }
@@ -342,6 +345,9 @@ class AppPageController extends Controller
             'now' => $now->format('H:i'),
             'schoolDay' => $schoolDay ? [
                 'check_in' => substr($schoolDay->check_in_at, 0, 5),
+                'check_in_until' => SchoolProfile::current()
+                    ->checkInClosesAt($now->setTimeFromTimeString($schoolDay->check_in_at), $now->setTimeFromTimeString($schoolDay->check_out_at))
+                    ->format('H:i'),
                 'check_out' => substr($schoolDay->check_out_at, 0, 5),
             ] : null,
             'masuk' => $records->get('masuk')?->recorded_at->format('H:i'),
