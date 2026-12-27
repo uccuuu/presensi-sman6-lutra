@@ -30,12 +30,26 @@ const GROUPS: [Group, string][] = [
     ['kegiatan', 'Kehadiran kelas kegiatan'],
 ];
 
-/** Rekap dan laporan (PA-04, FR-REP-01 sampai FR-REP-04): pratinjau di layar, unduh PDF berkop atau Excel. */
+const DAILY_NOTE =
+    '% kehadiran = hari tanpa izin, sakit, dan alpa dibagi hari sekolah.';
+const PERCENT_NOTE: Record<string, string> = {
+    guru: DAILY_NOTE,
+    pegawai: DAILY_NOTE,
+    kelas: DAILY_NOTE,
+    sholat: '% sholat = hadir dibagi hadir + tidak sholat; berhalangan tidak dihitung.',
+    kegiatan: '% kehadiran = hadir dibagi jumlah sesi.',
+};
+
+type Summary = { label: string; value: string; tone: 'good' | 'warning' };
+
+/** Rekap dan laporan (PA-04, FR-REP-01 sampai FR-REP-04): ringkasan, pratinjau jumlah per orang, unduh Excel. */
 export default function Reports({
     filters,
     title,
     headings,
     rows,
+    totalRow,
+    summary,
     total,
     classes,
     activities,
@@ -44,6 +58,8 @@ export default function Reports({
     title: string | null;
     headings: string[];
     rows: (string | number | null)[][];
+    totalRow: (string | number | null)[] | null;
+    summary: Summary[] | null;
     total: number;
     classes: { id: number; name: string }[];
     activities: { id: number; name: string }[];
@@ -78,10 +94,16 @@ export default function Reports({
         const end = format(endOfMonth(start), 'yyyy-MM-dd');
         go({ from: `${month}-01`, to: end > today ? today : end });
     };
-    const download = (fileFormat: 'pdf' | 'xlsx') =>
+    // Kolom persentase selalu yang terakhir; di bawah 80% ditandai perlu perhatian.
+    const percentAt = headings.length - 1;
+    const cell = (value: string | number | null, i: number) =>
+        i === percentAt && typeof value === 'number'
+            ? `${String(value).replace('.', ',')}%`
+            : (value ?? '-');
+    const download = () =>
         attendance.url({
             query: Object.fromEntries(
-                Object.entries({ ...filters, format: fileFormat }).filter(
+                Object.entries({ ...filters, format: 'xlsx' }).filter(
                     ([, value]) => value,
                 ),
             ),
@@ -248,34 +270,44 @@ export default function Reports({
                                 {total} orang
                             </p>
                         </div>
-                        <div className="flex flex-col gap-3 min-[600px]:flex-row">
-                            <Button
-                                asChild
-                                variant="outline"
-                                className={cn(
-                                    'min-h-12',
-                                    !total && 'pointer-events-none opacity-50',
-                                )}
-                            >
-                                <a href={download('xlsx')}>
-                                    <Icon name="download" />
-                                    Unduh Excel
-                                </a>
-                            </Button>
-                            <Button
-                                asChild
-                                className={cn(
-                                    'min-h-12',
-                                    !total && 'pointer-events-none opacity-50',
-                                )}
-                            >
-                                <a href={download('pdf')}>
-                                    <Icon name="download" />
-                                    Unduh PDF berkop
-                                </a>
-                            </Button>
-                        </div>
+                        <Button
+                            asChild
+                            className={cn(
+                                'min-h-12',
+                                !total && 'pointer-events-none opacity-50',
+                            )}
+                        >
+                            <a href={download()}>
+                                <Icon name="download" />
+                                Unduh Excel
+                            </a>
+                        </Button>
                     </div>
+
+                    {summary && (
+                        <dl className="grid grid-cols-3 gap-2 min-[600px]:gap-3">
+                            {summary.map((item) => (
+                                <div
+                                    key={item.label}
+                                    className="rounded-lg border border-border bg-card p-3 shadow-card min-[600px]:p-4"
+                                >
+                                    <dt className="text-label-sm text-muted-foreground min-[600px]:text-label-md">
+                                        {item.label}
+                                    </dt>
+                                    <dd
+                                        className={cn(
+                                            'mt-1 text-headline-sm tabular-nums min-[600px]:text-headline-md',
+                                            item.tone === 'warning'
+                                                ? 'text-destructive'
+                                                : 'text-primary',
+                                        )}
+                                    >
+                                        {item.value}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    )}
 
                     {total === 0 ? (
                         <EmptyState
@@ -300,34 +332,46 @@ export default function Reports({
                                 </tr>
                             }
                             footer={
-                                total > rows.length ? (
-                                    <p className="border-t border-border px-4 py-3 text-sm font-medium text-muted-foreground">
-                                        Menampilkan {rows.length} dari {total}{' '}
-                                        baris. Unduh berkas untuk melihat
-                                        semuanya.
-                                    </p>
-                                ) : undefined
+                                <p className="border-t border-border px-4 py-3 text-sm font-medium text-muted-foreground">
+                                    {total > rows.length &&
+                                        `Menampilkan ${rows.length} dari ${total} baris; baris Jumlah dihitung dari semuanya. `}
+                                    {PERCENT_NOTE[filters.group]} Merah: di
+                                    bawah 80%.
+                                </p>
                             }
                         >
-                            {rows.map((row) => (
-                                <tr key={String(row[0])}>
-                                    {row.map((cell, i) => (
-                                        <td
-                                            key={i}
-                                            className={cn(
-                                                TD,
-                                                i === 1
-                                                    ? 'min-w-40 text-base font-medium'
-                                                    : 'whitespace-nowrap',
-                                                i > 2 &&
-                                                    'text-right tabular-nums',
-                                            )}
-                                        >
-                                            {cell ?? '-'}
-                                        </td>
-                                    ))}
-                                </tr>
-                            ))}
+                            {[...rows, ...(totalRow ? [totalRow] : [])].map(
+                                (row, r) => (
+                                    <tr
+                                        key={r}
+                                        className={cn(
+                                            r === rows.length &&
+                                                'bg-background font-semibold',
+                                        )}
+                                    >
+                                        {row.map((value, i) => (
+                                            <td
+                                                key={i}
+                                                className={cn(
+                                                    TD,
+                                                    i === 1
+                                                        ? 'min-w-40 text-base font-medium'
+                                                        : 'whitespace-nowrap',
+                                                    i > 2 &&
+                                                        'text-right tabular-nums',
+                                                    i === percentAt &&
+                                                        typeof value ===
+                                                            'number' &&
+                                                        value < 80 &&
+                                                        'font-semibold text-destructive',
+                                                )}
+                                            >
+                                                {cell(value, i)}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ),
+                            )}
                         </Table>
                     )}
                 </>
