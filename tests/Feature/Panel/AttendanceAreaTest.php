@@ -26,7 +26,7 @@ class AttendanceAreaTest extends TestCase
 
     private function userWith(Role $role): User
     {
-        return User::factory()->withTwoFactor()->create()->assignRole($role->value);
+        return User::factory()->create()->assignRole($role->value);
     }
 
     private function drawBase(User $user, array $overrides = [])

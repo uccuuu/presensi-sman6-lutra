@@ -8,6 +8,7 @@ use App\Models\DailyStatus;
 use App\Models\PrayerAttendance;
 use App\Models\PrayerWindow;
 use App\Models\SchoolClass;
+use App\Models\SchoolProfile;
 use App\Models\User;
 use App\Notifications\Reminder;
 use App\Support\SchoolCalendar;
@@ -43,7 +44,8 @@ class SendReminders extends Command
 
             if ($now->between($checkIn->subMinutes(self::CHECK_IN_LEAD_MINUTES), $checkIn) && $this->once("masuk:{$date}")) {
                 $this->send($this->attendees()->whereDoesntHave('attendances', fn ($q) => $q->whereDate('date', $date)->where('type', 'masuk')),
-                    'Jangan lupa absen masuk', 'Batas absen masuk hari ini pukul '.$checkIn->format('H:i').'.', '/presensi');
+                    'Jangan lupa absen masuk', 'Jam masuk pukul '.$checkIn->format('H:i').'. Absen masuk ditutup pukul '
+                        .SchoolProfile::current()->checkInClosesAt($checkIn, $checkOut)->format('H:i').'.', '/presensi');
             }
 
             if ($now->between($checkOut, $checkOut->addMinutes(self::DIGEST_DELAY_MINUTES)) && $this->once("pulang:{$date}")) {
@@ -73,13 +75,7 @@ class SendReminders extends Command
     /** @return Builder<User> */
     private function attendees(): Builder
     {
-        $date = today()->toDateString();
-
-        return User::role([Role::Guru->value, Role::WaliKelas->value, Role::Pegawai->value, Role::Siswa->value])
-            ->where('is_active', true)
-            ->whereDoesntHave('leaveRequests', fn ($q) => $q->where('status', 'disetujui')
-                ->whereIn('type', ['izin', 'sakit', 'dinas_luar'])
-                ->whereDate('starts_on', '<=', $date)->whereDate('ends_on', '>=', $date));
+        return User::role(Role::ATTENDEES)->where('is_active', true)->notOnLeave(today()->toDateString());
     }
 
     /** @param  Builder<User>  $recipients */
@@ -107,7 +103,7 @@ class SendReminders extends Command
                 $window->type === 'dzuhur' && $now->isFriday() => 'P',
                 default => null,
             };
-            $students = User::where('is_active', true)->whereHas('student', fn ($q) => $q->where('status', 'aktif')
+            $students = User::where('is_active', true)->notOnLeave($now->toDateString())->whereHas('student', fn ($q) => $q->praying()->where('status', 'aktif')
                 ->when($gender, fn ($q) => $q->where('gender', $gender)));
 
             $this->send($students, "Sholat {$labels[$window->type]} dibuka", 'Absen sholat sampai pukul '.substr($window->ends_at, 0, 5).'.', '/sholat');
@@ -132,7 +128,7 @@ class SendReminders extends Command
     private function homeroomDigest(string $date): void
     {
         SchoolClass::whereNotNull('homeroom_teacher_id')
-            ->whereHas('academicYear', fn ($q) => $q->where('is_active', true))
+            ->inActiveYear()
             ->with('homeroomTeacher.user')
             ->get()
             ->each(function (SchoolClass $class) use ($date) {

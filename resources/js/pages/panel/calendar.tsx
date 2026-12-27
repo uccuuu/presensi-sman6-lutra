@@ -13,9 +13,10 @@ import {
 } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
-import { ConfirmDialog } from '@/components/panel/ui';
+import { ConfirmDialog, DeleteButton } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -24,7 +25,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented } from '@/components/user/form';
 import { Chip, Panel, shortDate } from '@/components/user/ui';
@@ -94,7 +94,6 @@ export default function Calendar({
             <div className="flex justify-end">
                 <Button
                     type="button"
-                    className="min-h-12"
                     onClick={() => setAdding(format(new Date(), 'yyyy-MM-dd'))}
                 >
                     <Icon name="add" />
@@ -110,7 +109,7 @@ export default function Calendar({
                             <Button
                                 asChild
                                 variant="outline"
-                                className="min-h-12 px-3 min-[600px]:px-4"
+                                className="px-3 min-[600px]:px-4"
                             >
                                 <Link
                                     href={monthLink(-1)}
@@ -129,7 +128,7 @@ export default function Calendar({
                             <Button
                                 asChild
                                 variant="outline"
-                                className="min-h-12 px-3 min-[600px]:px-4"
+                                className="px-3 min-[600px]:px-4"
                             >
                                 <Link
                                     href={monthLink(1)}
@@ -170,7 +169,8 @@ export default function Calendar({
                                         inMonth
                                             ? 'border-border bg-card hover:border-primary'
                                             : 'cursor-default border-transparent bg-background',
-                                        isToday(day) &&
+                                        inMonth &&
+                                            isToday(day) &&
                                             'border-2 border-primary bg-accent',
                                     )}
                                 >
@@ -189,7 +189,7 @@ export default function Calendar({
                                                 <span
                                                     key={item.id}
                                                     className={cn(
-                                                        'truncate rounded-xs px-1 text-[0.6875rem] leading-4 font-semibold',
+                                                        'truncate rounded-xs px-1 text-xs leading-4 font-semibold',
                                                         TYPES[item.type][2],
                                                     )}
                                                 >
@@ -231,16 +231,10 @@ export default function Calendar({
                                             {event.description}
                                         </p>
                                     </div>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        className="size-12 shrink-0 text-destructive"
-                                        aria-label={`Hapus ${event.description}`}
+                                    <DeleteButton
+                                        label={`Hapus ${event.description}`}
                                         onClick={() => setRemoving(event)}
-                                    >
-                                        <Icon name="delete" />
-                                    </Button>
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -301,8 +295,7 @@ function EventForm({ date, onDone }: { date: string; onDone: () => void }) {
         >
             {({ processing, errors }) => (
                 <>
-                    <div className="grid gap-2">
-                        <Label htmlFor="date">Tanggal</Label>
+                    <Field id="date" label="Tanggal" error={errors.date}>
                         <Input
                             id="date"
                             name="date"
@@ -310,8 +303,7 @@ function EventForm({ date, onDone }: { date: string; onDone: () => void }) {
                             defaultValue={date}
                             required
                         />
-                        <InputError message={errors.date} />
-                    </div>
+                    </Field>
                     <div className="grid gap-2">
                         <span className="text-sm leading-none font-medium">
                             Jenis
@@ -328,8 +320,11 @@ function EventForm({ date, onDone }: { date: string; onDone: () => void }) {
                         />
                         <InputError message={errors.type} />
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="description">Keterangan</Label>
+                    <Field
+                        id="description"
+                        label="Keterangan"
+                        error={errors.description}
+                    >
                         <Input
                             id="description"
                             name="description"
@@ -337,9 +332,8 @@ function EventForm({ date, onDone }: { date: string; onDone: () => void }) {
                             required
                             placeholder="Contoh: Hari Raya Natal"
                         />
-                        <InputError message={errors.description} />
-                    </div>
-                    <Button disabled={processing} className="min-h-12">
+                    </Field>
+                    <Button disabled={processing}>
                         {processing && <Spinner />}
                         Simpan agenda
                     </Button>

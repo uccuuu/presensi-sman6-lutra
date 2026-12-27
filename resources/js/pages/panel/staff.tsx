@@ -1,16 +1,22 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
+import { AccountSection } from '@/components/panel/account-section';
+import type { AccountDevice } from '@/components/panel/account-section';
+import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
+import type { ImportColumn } from '@/components/panel/import-dialog';
 import {
+    ActiveChip,
     CredentialsDialog,
     EditButton,
     Pagination,
     SearchInput,
-    Table,
     TD,
     TH,
+    Table,
+    Toolbar,
 } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
@@ -21,14 +27,12 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented } from '@/components/user/form';
-import { Chip, EmptyState, Panel } from '@/components/user/ui';
+import { EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { update as updateAccount } from '@/routes/panel/accounts';
-import { index as importPage } from '@/routes/panel/import';
 import {
     store as storePerson,
     update as updatePerson,
@@ -44,30 +48,32 @@ type Person = {
     homeroom: string | null;
     position: string | null;
     is_active: boolean;
+    editable: boolean;
+    device_limit: number;
+    has_initial_password: boolean;
+    devices: AccountDevice[];
 };
 
-const NOUN: Record<Kind, string> = { guru: 'guru', pegawai: 'pegawai' };
+const NOUN: Record<Kind, string> = {
+    guru: 'guru',
+    pegawai: 'tenaga kependidikan',
+};
 const genderLabel = (gender: Person['gender']) =>
     gender === 'L' ? 'Laki-laki' : gender === 'P' ? 'Perempuan' : '-';
 
-function StatusChip({ active }: { active: boolean }) {
-    return active ? (
-        <Chip tone="hadir" icon="check_circle" label="Aktif" />
-    ) : (
-        <Chip tone="netral" icon="schedule" label="Nonaktif" />
-    );
-}
-
-/** Data guru dan pegawai (PA-07, FR-DATA-01). */
+/** Data guru dan tenaga kependidikan (PA-07, FR-DATA-01). Kunci internal tetap 'pegawai'. */
 export default function Staff({
     people,
     filters,
+    importColumns,
 }: {
     people: Paginated<Person>;
     filters: { jenis: Kind; q: string | null };
+    importColumns: ImportColumn[];
 }) {
     const kind = filters.jenis;
     const [adding, setAdding] = useState(false);
+    const [importing, setImporting] = useState(false);
     const [editing, setEditing] = useState<Person | null>(null);
     const go = (changes: Partial<{ jenis: Kind; q: string | null }>) =>
         router.get(
@@ -81,13 +87,16 @@ export default function Staff({
         );
     const detail = (person: Person) =>
         kind === 'guru'
-            ? person.homeroom
-                ? `Wali kelas ${person.homeroom}`
-                : genderLabel(person.gender)
-            : (person.position ?? 'Jabatan belum diisi');
+            ? [
+                  person.position,
+                  person.homeroom && `Wali kelas ${person.homeroom}`,
+              ]
+                  .filter(Boolean)
+                  .join(' · ') || genderLabel(person.gender)
+            : (person.position ?? '-');
 
     return (
-        <UserLayout title="Data guru dan pegawai" panel>
+        <UserLayout title="Data guru dan tenaga kependidikan" panel>
             <div
                 role="tablist"
                 aria-label="Jenis data"
@@ -107,14 +116,15 @@ export default function Staff({
                                 : 'text-muted-foreground hover:text-foreground',
                         )}
                     >
-                        {value === 'guru' ? 'Guru' : 'Pegawai'}
+                        {value === 'guru' ? 'Guru' : 'Tenaga kependidikan'}
                     </button>
                 ))}
             </div>
 
             <Panel>
-                <div className="flex flex-col gap-3 min-[840px]:flex-row min-[840px]:items-center">
-                    <div className="flex-1">
+                {/* Cari, unduh templat, impor, dan tambah sejajar seperti Data siswa. */}
+                <div className="flex flex-col gap-3 min-[840px]:flex-row min-[840px]:flex-wrap min-[840px]:items-center">
+                    <div className="flex min-w-0 min-[840px]:min-w-[14rem] min-[840px]:flex-1">
                         <SearchInput
                             key={kind}
                             value={filters.q ?? ''}
@@ -122,26 +132,25 @@ export default function Staff({
                             onSearch={(q) => go({ q })}
                         />
                     </div>
-                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex">
-                        <Button asChild variant="outline" className="min-h-12">
-                            <Link
-                                href={importPage.url({
-                                    query: { jenis: kind },
-                                })}
-                            >
-                                <Icon name="upload_file" />
-                                Impor Excel
-                            </Link>
+                    <Toolbar>
+                        <TemplateButton kind={kind} />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setImporting(true)}
+                        >
+                            <Icon name="upload_file" />
+                            Impor Excel
                         </Button>
                         <Button
                             type="button"
-                            className="min-h-12"
+                            className="min-[380px]:col-span-2"
                             onClick={() => setAdding(true)}
                         >
                             <Icon name="add" />
-                            Tambah {NOUN[kind]}
+                            {kind === 'guru' ? 'Tambah guru' : 'Tambah tendik'}
                         </Button>
-                    </div>
+                    </Toolbar>
                 </div>
             </Panel>
 
@@ -149,7 +158,7 @@ export default function Staff({
                 <EmptyState
                     title={
                         filters.q
-                            ? `${kind === 'guru' ? 'Guru' : 'Pegawai'} tidak ditemukan`
+                            ? `${kind === 'guru' ? 'Guru' : 'Tenaga kependidikan'} tidak ditemukan`
                             : `Belum ada data ${NOUN[kind]}`
                     }
                     description={
@@ -177,13 +186,15 @@ export default function Staff({
                                         {detail(person)}
                                     </p>
                                     <div className="mt-2">
-                                        <StatusChip active={person.is_active} />
+                                        <ActiveChip active={person.is_active} />
                                     </div>
                                 </div>
-                                <EditButton
-                                    label={`Ubah ${person.name}`}
-                                    onClick={() => setEditing(person)}
-                                />
+                                {person.editable && (
+                                    <EditButton
+                                        label={`Ubah ${person.name}`}
+                                        onClick={() => setEditing(person)}
+                                    />
+                                )}
                             </li>
                         ))}
                         <li className="overflow-hidden rounded-lg border border-border bg-card shadow-card">
@@ -204,9 +215,10 @@ export default function Staff({
                                 >
                                     Jenis kelamin
                                 </th>
-                                <th className={TH}>
-                                    {kind === 'guru' ? 'Wali kelas' : 'Jabatan'}
-                                </th>
+                                <th className={TH}>Jabatan</th>
+                                {kind === 'guru' && (
+                                    <th className={TH}>Wali kelas</th>
+                                )}
                                 <th className={TH}>Status</th>
                                 <th className={cn(TH, 'text-right')}>
                                     <span className="sr-only">Aksi</span>
@@ -231,19 +243,26 @@ export default function Staff({
                                 >
                                     {genderLabel(person.gender)}
                                 </td>
+                                <td className={TD}>{person.position || '-'}</td>
+                                {kind === 'guru' && (
+                                    <td className={TD}>
+                                        {person.homeroom || '-'}
+                                    </td>
+                                )}
                                 <td className={TD}>
-                                    {(kind === 'guru'
-                                        ? person.homeroom
-                                        : person.position) || '-'}
-                                </td>
-                                <td className={TD}>
-                                    <StatusChip active={person.is_active} />
+                                    <ActiveChip active={person.is_active} />
                                 </td>
                                 <td className={cn(TD, 'py-1 text-right')}>
-                                    <EditButton
-                                        label={`Ubah ${person.name}`}
-                                        onClick={() => setEditing(person)}
-                                    />
+                                    {person.editable ? (
+                                        <EditButton
+                                            label={`Ubah ${person.name}`}
+                                            onClick={() => setEditing(person)}
+                                        />
+                                    ) : (
+                                        <span className="text-sm font-medium text-muted-foreground">
+                                            Diatur Super Admin
+                                        </span>
+                                    )}
                                 </td>
                             </tr>
                         ))}
@@ -279,10 +298,7 @@ export default function Staff({
                                     />
                                 </Field>
                                 <PersonFields kind={kind} errors={errors} />
-                                <Button
-                                    disabled={processing}
-                                    className="min-h-12"
-                                >
+                                <Button disabled={processing}>
                                     {processing && <Spinner />}
                                     Simpan
                                 </Button>
@@ -300,37 +316,37 @@ export default function Staff({
                     <DialogTitle>Ubah data {NOUN[kind]}</DialogTitle>
                     <DialogDescription>NIP {editing?.nip}</DialogDescription>
                     {editing && (
-                        <EditPerson
-                            kind={kind}
-                            person={editing}
-                            onDone={() => setEditing(null)}
-                        />
+                        <>
+                            <EditPerson
+                                kind={kind}
+                                person={editing}
+                                onDone={() => setEditing(null)}
+                            />
+                            <AccountSection
+                                userId={editing.user_id}
+                                name={editing.name}
+                                deviceLimit={editing.device_limit}
+                                hasInitialPassword={
+                                    editing.has_initial_password
+                                }
+                                devices={editing.devices}
+                                formId="edit-person"
+                                onDeleted={() => setEditing(null)}
+                            />
+                        </>
                     )}
                 </DialogContent>
             </Dialog>
 
+            <ImportDialog
+                key={kind}
+                kind={kind}
+                columns={importColumns}
+                open={importing}
+                onClose={() => setImporting(false)}
+            />
             <CredentialsDialog />
         </UserLayout>
-    );
-}
-
-function Field({
-    id,
-    label,
-    error,
-    children,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
     );
 }
 
@@ -343,7 +359,7 @@ function PersonFields({
     errors: Record<string, string | undefined>;
     person?: Person;
 }) {
-    const [gender, setGender] = useState<'L' | 'P' | ''>(person?.gender ?? '');
+    const [gender, setGender] = useState<'L' | 'P'>(person?.gender ?? 'L');
 
     return (
         <>
@@ -356,10 +372,10 @@ function PersonFields({
                     required
                 />
             </Field>
-            {kind === 'guru' ? (
+            {kind === 'guru' && (
                 <div className="grid gap-2">
                     <span className="text-sm leading-none font-medium">
-                        Jenis kelamin (opsional)
+                        Jenis kelamin
                     </span>
                     <Segmented
                         name="gender"
@@ -373,21 +389,27 @@ function PersonFields({
                     />
                     <InputError message={errors.gender} />
                 </div>
-            ) : (
-                <Field
-                    id="position"
-                    label="Jabatan (opsional)"
-                    error={errors.position}
-                >
-                    <Input
-                        id="position"
-                        name="position"
-                        defaultValue={person?.position ?? ''}
-                        maxLength={100}
-                        placeholder="Contoh: Tata usaha"
-                    />
-                </Field>
             )}
+            <Field
+                id="position"
+                label="Jabatan (opsional)"
+                error={errors.position}
+            >
+                <Input
+                    id="position"
+                    name="position"
+                    defaultValue={person?.position ?? ''}
+                    maxLength={100}
+                    placeholder={
+                        kind === 'guru'
+                            ? 'Contoh: Wakasek kurikulum'
+                            : 'Contoh: Tata usaha'
+                    }
+                />
+                <p className="text-sm font-medium text-muted-foreground">
+                    Kosongkan bila tidak ada; tampil sebagai "-".
+                </p>
+            </Field>
         </>
     );
 }
@@ -408,6 +430,7 @@ function EditPerson({
     return (
         <Form
             {...updatePerson.form(person.user_id)}
+            id="edit-person"
             options={{ preserveScroll: true }}
             onSuccess={() =>
                 (active === '1') === person.is_active
@@ -420,7 +443,7 @@ function EditPerson({
             }
             className="flex flex-col gap-4"
         >
-            {({ processing, errors }) => (
+            {({ errors }) => (
                 <>
                     <PersonFields kind={kind} errors={errors} person={person} />
                     <div className="grid gap-2">
@@ -442,10 +465,6 @@ function EditPerson({
                             presensinya tetap tersimpan.
                         </p>
                     </div>
-                    <Button disabled={processing} className="min-h-12">
-                        {processing && <Spinner />}
-                        Simpan perubahan
-                    </Button>
                 </>
             )}
         </Form>

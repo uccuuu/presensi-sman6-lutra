@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { EmptyState } from '@/components/user/ui';
+import { DAYS, EmptyState } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { attendance as classAttendance } from '@/routes/classes';
@@ -18,8 +18,6 @@ type Item = {
     teacher: string;
     class: string;
 };
-
-const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
 /** Jadwal pelajaran per hari (PU-10). Guru melihat jadwal mengajarnya. */
 export default function Schedule({

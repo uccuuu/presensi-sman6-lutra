@@ -3,6 +3,7 @@
 namespace Tests\Feature\User;
 
 use App\Enums\Role;
+use App\Models\CalendarEvent;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SchoolDaySeeder;
@@ -56,5 +57,26 @@ class MarkAbsencesTest extends TestCase
         $this->artisan('presensi:tandai-alpa')->assertSuccessful();
 
         $this->assertDatabaseCount('daily_statuses', 0);
+    }
+
+    public function test_a_holiday_marked_afterwards_clears_automatic_absences_and_removing_it_restores_them()
+    {
+        Carbon::setTestNow('2027-01-04 17:00:00');
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+        $student = User::factory()->create()->assignRole(Role::Siswa->value);
+        $corrected = User::factory()->create()->assignRole(Role::Siswa->value);
+        $corrected->dailyStatuses()->create(['date' => '2027-01-04', 'status' => 'alpa', 'source' => 'koreksi']);
+        $this->artisan('presensi:tandai-alpa');
+        $this->assertSame('alpa', $student->dailyStatuses()->value('status'));
+
+        Carbon::setTestNow('2027-01-05 08:00:00');
+        $this->actingAs($admin)->post(route('panel.calendar.store'), ['date' => '2027-01-04', 'type' => 'libur', 'description' => 'Banjir'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(0, $student->dailyStatuses()->count());
+        $this->assertSame(1, $corrected->dailyStatuses()->count());
+
+        $this->actingAs($admin)->delete(route('panel.calendar.destroy', CalendarEvent::firstOrFail()));
+        $this->assertSame(['2027-01-04' => 'alpa'], $student->dailyStatuses()->get()
+            ->mapWithKeys(fn ($status) => [$status->date->toDateString() => $status->status])->all());
     }
 }

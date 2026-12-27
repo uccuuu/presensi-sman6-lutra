@@ -8,7 +8,6 @@ use App\Models\Teacher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 
 /** Jurnal mengajar per pertemuan, tanpa persetujuan (FR-JRN-01). */
 class JournalController extends Controller
@@ -61,8 +60,6 @@ class JournalController extends Controller
 
     private function saved(string $message): RedirectResponse
     {
-        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
-
-        return back();
+        return $this->success($message);
     }
 }

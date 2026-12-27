@@ -14,6 +14,12 @@ class AcademicYear extends Model
         return ['starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d', 'is_active' => 'boolean'];
     }
 
+    /** Tahun ajaran yang sedang berjalan; paling banyak satu. */
+    public static function active(): ?self
+    {
+        return self::where('is_active', true)->first();
+    }
+
     /** @return HasMany<SchoolClass, $this> */
     public function classes(): HasMany
     {

@@ -1,15 +1,17 @@
 import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import InputError from '@/components/input-error';
 import {
+    ActiveChip,
     ConfirmDialog,
     CredentialsDialog,
-    Table,
+    FormActions,
     TD,
     TH,
+    Table,
 } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,10 +27,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented } from '@/components/user/form';
-import { Chip } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import {
@@ -44,7 +44,6 @@ type Account = {
     name: string;
     username: string;
     role: RoleName;
-    two_factor: boolean;
     is_active: boolean;
 };
 type Action = 'role' | 'password' | 'devices' | 'active';
@@ -54,9 +53,6 @@ const ROLES: Record<RoleName, [string, IconName]> = {
     admin: ['Admin', 'badge'],
     kepala_sekolah: ['Kepala Sekolah', 'person'],
 };
-// Verifikasi dua langkah hanya wajib untuk Admin dan Super Admin.
-const needsTwoFactor = (role: RoleName) => role !== 'kepala_sekolah';
-
 function RoleChip({ role }: { role: RoleName }) {
     return (
         <span
@@ -70,26 +66,6 @@ function RoleChip({ role }: { role: RoleName }) {
             <Icon name={ROLES[role][1]} className="text-base" />
             {ROLES[role][0]}
         </span>
-    );
-}
-
-function TwoFactorChip({ account }: { account: Account }) {
-    if (account.two_factor) {
-        return <Chip tone="hadir" icon="check_circle" label="Aktif" />;
-    }
-
-    return needsTwoFactor(account.role) ? (
-        <Chip tone="perhatian" icon="schedule" label="Belum aktif" />
-    ) : (
-        <Chip tone="netral" label="Tidak wajib" />
-    );
-}
-
-function ActiveChip({ active }: { active: boolean }) {
-    return active ? (
-        <Chip tone="hadir" icon="check_circle" label="Aktif" />
-    ) : (
-        <Chip tone="netral" icon="schedule" label="Nonaktif" />
     );
 }
 
@@ -154,15 +130,9 @@ export default function Admins({ users }: { users: Account[] }) {
 
     return (
         <UserLayout title="Akun admin dan kepala sekolah" panel>
-            <p className="flex items-start gap-3 rounded-lg bg-accent p-4 text-sm font-medium text-primary">
-                <Icon name="error" className="text-xl" />
-                Admin dan Super Admin wajib mengaktifkan verifikasi dua langkah
-                sebelum memakai aplikasi.
-            </p>
-
             <Button
                 type="button"
-                className="min-h-12 min-[840px]:self-end"
+                className="min-[840px]:self-end"
                 onClick={() => setAdding(true)}
             >
                 <Icon name="add" />
@@ -186,10 +156,6 @@ export default function Admins({ users }: { users: Account[] }) {
                                 <RoleChip role={account.role} />
                                 <ActiveChip active={account.is_active} />
                             </div>
-                            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
-                                Verifikasi 2 langkah
-                                <TwoFactorChip account={account} />
-                            </p>
                             {account.role === 'super_admin' && (
                                 <p className="mt-2 text-sm font-medium text-muted-foreground">
                                     Tidak bisa diubah dari panel
@@ -208,7 +174,6 @@ export default function Admins({ users }: { users: Account[] }) {
                         <th className={TH}>Nama</th>
                         <th className={TH}>Username</th>
                         <th className={TH}>Peran</th>
-                        <th className={TH}>Verifikasi 2 langkah</th>
                         <th className={TH}>Status</th>
                         <th className={cn(TH, 'text-right')}>
                             <span className="sr-only">Aksi</span>
@@ -226,9 +191,6 @@ export default function Admins({ users }: { users: Account[] }) {
                         </td>
                         <td className={TD}>
                             <RoleChip role={account.role} />
-                        </td>
-                        <td className={TD}>
-                            <TwoFactorChip account={account} />
                         </td>
                         <td className={TD}>
                             <ActiveChip active={account.is_active} />
@@ -285,23 +247,10 @@ export default function Admins({ users }: { users: Account[] }) {
                                     />
                                 </Field>
                                 <RoleField error={errors.role} />
-                                <div className="grid grid-cols-2 gap-3">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="min-h-12"
-                                        onClick={() => setAdding(false)}
-                                    >
-                                        Batal
-                                    </Button>
-                                    <Button
-                                        disabled={processing}
-                                        className="min-h-12"
-                                    >
-                                        {processing && <Spinner />}
-                                        Simpan
-                                    </Button>
-                                </div>
+                                <FormActions
+                                    processing={processing}
+                                    onCancel={() => setAdding(false)}
+                                />
                             </>
                         )}
                     </Form>
@@ -331,10 +280,7 @@ export default function Admins({ users }: { users: Account[] }) {
                                         error={errors.role}
                                         initial={target.account.role}
                                     />
-                                    <Button
-                                        disabled={processing}
-                                        className="min-h-12"
-                                    >
+                                    <Button disabled={processing}>
                                         {processing && <Spinner />}
                                         Simpan peran
                                     </Button>
@@ -391,26 +337,6 @@ export default function Admins({ users }: { users: Account[] }) {
 
             <CredentialsDialog />
         </UserLayout>
-    );
-}
-
-function Field({
-    id,
-    label,
-    error,
-    children,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
     );
 }
 

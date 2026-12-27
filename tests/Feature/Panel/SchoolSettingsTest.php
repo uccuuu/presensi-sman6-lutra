@@ -6,9 +6,13 @@ use App\Enums\Role;
 use App\Models\CalendarEvent;
 use App\Models\PrayerWindow;
 use App\Models\SchoolDay;
+use App\Models\SchoolProfile;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Intervention\Image\Laravel\Facades\Image;
 use Tests\TestCase;
 
 class SchoolSettingsTest extends TestCase
@@ -21,7 +25,7 @@ class SchoolSettingsTest extends TestCase
     {
         parent::setUp();
         $this->seed(RoleSeeder::class);
-        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
     }
 
     public function test_admin_sets_school_days_and_hours()
@@ -72,7 +76,7 @@ class SchoolSettingsTest extends TestCase
     public function test_only_admin_changes_settings()
     {
         foreach ([Role::KepalaSekolah, Role::Guru, Role::SuperAdmin] as $role) {
-            $user = User::factory()->withTwoFactor()->create()->assignRole($role->value);
+            $user = User::factory()->create()->assignRole($role->value);
             $this->actingAs($user)->post(route('panel.calendar.store'), ['date' => '2027-01-05', 'type' => 'libur', 'description' => 'x'])->assertForbidden();
         }
     }
@@ -99,5 +103,77 @@ class SchoolSettingsTest extends TestCase
                 ->where('month', '2027-01')
                 ->has('events', 1)
                 ->where('events.0.date', '2027-01-15'));
+    }
+
+    public function test_admin_sets_late_tolerance_with_school_days()
+    {
+        $days = collect(range(1, 7))->map(fn ($day) => ['day' => $day, 'is_active' => $day <= 5, 'check_in_at' => '07:30', 'check_out_at' => '16:15'])->all();
+
+        $this->actingAs($this->admin)->put(route('panel.settings.school-days'), ['days' => $days, 'late_tolerance_minutes' => 15])->assertSessionHasNoErrors();
+        $this->assertSame(15, SchoolProfile::current()->late_tolerance_minutes);
+        $this->actingAs($this->admin)->get(route('panel.settings.index'))->assertInertia(fn ($page) => $page->where('lateTolerance', 15));
+
+        $this->actingAs($this->admin)->put(route('panel.settings.school-days'), ['days' => $days, 'late_tolerance_minutes' => 999])->assertSessionHasErrors('late_tolerance_minutes');
+        $this->actingAs($this->admin)->put(route('panel.settings.school-days'), ['days' => $days, 'late_tolerance_minutes' => null])->assertSessionHasNoErrors();
+        $this->assertNull(SchoolProfile::current()->late_tolerance_minutes);
+    }
+
+    public function test_admin_fills_the_student_card_and_empty_missions_are_dropped()
+    {
+        $this->actingAs($this->admin)->put(route('panel.settings.card'), [
+            'vision' => 'Unggul dalam prestasi', 'missions' => ['Misi satu', '  ', 'Misi dua'],
+            'principal' => 'Drs. Muhammad Arif, M.Pd.', 'principal_nip' => '196805121994031007', 'card_date' => '2024-07-09',
+        ])->assertSessionHasNoErrors();
+
+        $profile = SchoolProfile::current();
+        $this->assertSame(['Misi satu', 'Misi dua'], $profile->missions);
+        $this->assertSame('196805121994031007', $profile->principal_nip);
+        $this->assertDatabaseHas('activity_log', ['description' => 'Isi kartu pelajar diperbarui']);
+
+        $this->actingAs($this->admin)->put(route('panel.settings.card'), ['missions' => [], 'principal_nip' => 'abc'])->assertSessionHasErrors('principal_nip');
+
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $this->actingAs($kepsek)->put(route('panel.settings.card'), ['missions' => []])->assertForbidden();
+    }
+
+    public function test_admin_uploads_signature_and_stamp_that_only_students_and_admins_can_load()
+    {
+        Storage::fake('local');
+        $student = User::factory()->create()->assignRole(Role::Siswa->value);
+        $teacher = User::factory()->create()->assignRole(Role::Guru->value);
+
+        // PNG transparan 900 px dengan satu coretan tinta.
+        $canvas = imagecreatetruecolor(900, 300);
+        imagesavealpha($canvas, true);
+        imagefill($canvas, 0, 0, (int) imagecolorallocatealpha($canvas, 0, 0, 0, 127));
+        imagefilledrectangle($canvas, 300, 100, 600, 200, (int) imagecolorallocate($canvas, 10, 20, 120));
+        ob_start();
+        imagepng($canvas);
+        $png = (string) ob_get_clean();
+
+        $upload = fn (string $kind) => $this->actingAs($this->admin)
+            ->post(route('panel.settings.card-image.store', $kind), ['image' => UploadedFile::fake()->createWithContent("$kind.png", $png)]);
+        $upload('ttd')->assertSessionHasNoErrors();
+        $upload('stempel')->assertSessionHasNoErrors();
+
+        $profile = SchoolProfile::current();
+        $stored = Image::decode(Storage::disk('local')->get((string) $profile->signature_path));
+        $this->assertSame([480, 160], [$stored->width(), $stored->height()]);
+        $this->assertTrue($stored->colorAt(2, 2)->isTransparent());
+
+        $url = (string) $profile->signatureBlock()['signature'];
+        $this->actingAs($student)->get($url)->assertOk();
+        $this->actingAs($teacher)->get($url)->assertNotFound();
+        $this->actingAs($student)->post(route('panel.settings.card-image.store', 'ttd'))->assertForbidden();
+        $this->actingAs($student)->delete(route('panel.settings.card-image.destroy', 'ttd'))->assertForbidden();
+
+        $this->actingAs($this->admin)->post(route('panel.settings.card-image.store', 'ttd'), ['image' => UploadedFile::fake()->image('ttd.jpg')])
+            ->assertSessionHasErrors('image');
+
+        $this->actingAs($this->admin)->delete(route('panel.settings.card-image.destroy', 'ttd'))->assertSessionHasNoErrors();
+        Storage::disk('local')->assertMissing((string) $profile->signature_path);
+        $this->assertNull(SchoolProfile::current()->signature_path);
+        $this->assertNotNull(SchoolProfile::current()->stamp_path);
+        $this->assertDatabaseHas('activity_log', ['description' => 'Tanda tangan kartu pelajar dihapus']);
     }
 }

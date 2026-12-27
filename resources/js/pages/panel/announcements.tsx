@@ -1,9 +1,11 @@
 import { Form } from '@inertiajs/react';
-import { format, parseISO } from 'date-fns';
-import { id } from 'date-fns/locale';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
+import { ImagePicker } from '@/components/image-picker';
 import InputError from '@/components/input-error';
+import { SentAnnouncements } from '@/components/sent-announcements';
+import type { Sent } from '@/components/sent-announcements';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -15,7 +17,6 @@ import { store } from '@/routes/announcements';
 
 type Target = { id: number; name: string; count: number };
 type TargetType = 'semua' | 'jenjang' | 'kelas' | 'kegiatan';
-type Sent = { id: number; title: string; target: string; date: string | null };
 
 const TYPE_LABELS: Record<TargetType, string> = {
     semua: 'Semua',
@@ -55,10 +56,13 @@ export default function Announcements({
     const chosen = options.find((item) => item.id === targetId) ?? options[0];
     const [title, setTitle] = useState('');
     const [body, setBody] = useState('');
+    const [image, setImage] = useState<File | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
     const count = type === 'semua' ? everyone : (chosen?.count ?? 0);
     const reset = () => {
         setTitle('');
         setBody('');
+        setImage(null);
     };
 
     if (!schoolWide && activities.length === 0) {
@@ -88,6 +92,7 @@ export default function Announcements({
                         <Form
                             {...store.form()}
                             onSuccess={reset}
+                            transform={(data) => ({ ...data, image })}
                             className="flex flex-col gap-4"
                         >
                             {({ processing, errors }) => (
@@ -121,10 +126,11 @@ export default function Announcements({
                                     )}
 
                                     {type !== 'semua' && (
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="target_id">
-                                                {TYPE_LABELS[type]}
-                                            </Label>
+                                        <Field
+                                            id="target_id"
+                                            label={TYPE_LABELS[type]}
+                                            error={errors.target_id}
+                                        >
                                             {options.length > 0 ? (
                                                 <Select
                                                     id="target_id"
@@ -157,10 +163,7 @@ export default function Announcements({
                                                     pada tahun ajaran aktif.
                                                 </p>
                                             )}
-                                            <InputError
-                                                message={errors.target_id}
-                                            />
-                                        </div>
+                                        </Field>
                                     )}
 
                                     <div className="grid gap-2">
@@ -207,6 +210,22 @@ export default function Announcements({
                                         />
                                         <InputError message={errors.body} />
                                     </div>
+
+                                    <ImagePicker
+                                        value={image}
+                                        onChange={(file) => {
+                                            if (preview) {
+                                                URL.revokeObjectURL(preview);
+                                            }
+                                            setImage(file);
+                                            setPreview(
+                                                file
+                                                    ? URL.createObjectURL(file)
+                                                    : null,
+                                            );
+                                        }}
+                                        error={errors.image}
+                                    />
 
                                     <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
                                         <Icon
@@ -260,46 +279,19 @@ export default function Announcements({
                                     {body ||
                                         'Isi pengumuman akan muncul di sini dalam dua baris.'}
                                 </p>
+                                {image && preview && (
+                                    <img
+                                        src={preview}
+                                        alt=""
+                                        className="mt-2 max-h-40 w-auto max-w-full rounded-md object-contain"
+                                    />
+                                )}
                             </div>
                         </div>
                     </Panel>
                 </div>
 
-                <section className="flex flex-col gap-3">
-                    <h2 className="text-headline-sm">Pengumuman terkirim</h2>
-                    {sent.length === 0 ? (
-                        <p className="text-sm font-medium text-muted-foreground">
-                            Belum ada pengumuman yang Anda kirim.
-                        </p>
-                    ) : (
-                        <ul className="grid gap-3 min-[840px]:grid-cols-2 min-[1100px]:grid-cols-3">
-                            {sent.map((item) => (
-                                <li
-                                    key={item.id}
-                                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
-                                >
-                                    <p className="text-label-lg break-words">
-                                        {item.title}
-                                    </p>
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="truncate rounded-sm bg-accent px-2 py-1 text-label-sm text-primary">
-                                            {item.target}
-                                        </span>
-                                        {item.date && (
-                                            <span className="shrink-0 text-sm font-medium text-muted-foreground">
-                                                {format(
-                                                    parseISO(item.date),
-                                                    'd MMM yyyy',
-                                                    { locale: id },
-                                                )}
-                                            </span>
-                                        )}
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
+                <SentAnnouncements sent={sent} />
             </div>
         </UserLayout>
     );

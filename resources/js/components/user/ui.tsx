@@ -1,12 +1,14 @@
 import { format, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
 import type { ReactNode } from 'react';
+import { usePage } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
-import { usePage } from '@inertiajs/react';
 import {
     StudentFigure,
     StudentsIllustration,
+    TeacherFigure,
+    TeachersIllustration,
 } from '@/components/school-illustration';
 import { cn } from '@/lib/utils';
 
@@ -97,15 +99,17 @@ export function EmptyState({
     title,
     description,
     children,
+    figure,
 }: {
     title: string;
     description?: string;
     children?: ReactNode;
+    figure?: 'siswa' | 'guru';
 }) {
     return (
         // col-span-full: di dalam grid dua kolom tetap selebar penuh, jadi karakter di tengah.
         <div className="col-span-full flex flex-col items-center gap-2 rounded-lg border border-border bg-card px-4 py-6 text-center shadow-card">
-            <Character className="h-28 w-auto" />
+            <Character className="h-28 w-auto" figure={figure} />
             <p className="text-headline-sm">{title}</p>
             {description && (
                 <p className="text-sm font-medium text-muted-foreground">
@@ -116,6 +120,16 @@ export function EmptyState({
         </div>
     );
 }
+
+export const LEAVE_LABELS = {
+    izin: 'Izin',
+    sakit: 'Sakit',
+    cepat_pulang: 'Cepat pulang',
+    dinas_luar: 'Dinas luar',
+};
+
+/** Hari pelajaran; indeks 0 = Senin (ISO 1). */
+export const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
 /** "Senin, 14 Desember 2026" */
 export function longDate(date: string): string {
@@ -133,14 +147,35 @@ export function dateRange(start: string, end: string): string {
         : `${format(parseISO(start), 'd MMM', { locale: id })} – ${format(parseISO(end), 'd MMM yyyy', { locale: id })}`;
 }
 
-/** Ilustrasi tokoh sesuai jenis kelamin pengguna; dua tokoh bila jenis kelamin tidak tercatat (FR-UI-01). */
-export function Character({ className }: { className?: string }) {
-    const gender = usePage().props.auth.gender;
+/**
+ * Ilustrasi tokoh (FR-UI-01). Bawaan: tokoh siswa untuk akun siswa, tokoh guru untuk akun lain.
+ * Halaman panel yang membahas siswa memaksa tokoh siswa lewat figure="siswa".
+ * Dua tokoh bila jenis kelamin tidak tercatat.
+ */
+export function Character({
+    className,
+    figure,
+}: {
+    className?: string;
+    figure?: 'siswa' | 'guru';
+}) {
+    const { gender, roles } = usePage().props.auth;
+    const student =
+        (figure ?? (roles.includes('siswa') ? 'siswa' : 'guru')) === 'siswa';
 
-    return gender ? (
+    if (!gender || (student && !roles.includes('siswa'))) {
+        // Akun guru di halaman tentang siswa: tampilkan sepasang siswa, bukan wajah pengguna.
+        return student ? (
+            <StudentsIllustration className={className} />
+        ) : (
+            <TeachersIllustration className={className} />
+        );
+    }
+
+    return student ? (
         <StudentFigure gender={gender} className={className} />
     ) : (
-        <StudentsIllustration className={className} />
+        <TeacherFigure gender={gender} className={className} />
     );
 }
 
