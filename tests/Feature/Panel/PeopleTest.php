@@ -35,7 +35,7 @@ class PeopleTest extends TestCase
         $user = User::where('username', '0071234567')->firstOrFail();
         $this->assertTrue($user->hasRole(Role::Siswa->value));
         $this->assertFalse($user->must_change_password);
-        $this->assertMatchesRegularExpression('/^andi\d{2}$/', (string) $user->initial_password);
+        $this->assertMatchesRegularExpression('/^saputr\d{2}$/', (string) $user->initial_password);
         $this->assertTrue(Hash::check((string) $user->initial_password, $user->password));
         $this->assertSame('0071234567', $user->student?->nisn);
 
@@ -71,7 +71,7 @@ class PeopleTest extends TestCase
         $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
         $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X IPA 1', 'grade' => 10]);
 
-        $this->actingAs($this->admin)->put(route('panel.people.update', $user), ['name' => 'Cici Amelia', 'gender' => 'P', 'school_class_id' => $class->id])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put(route('panel.people.update', $user), ['name' => 'Cici Amelia', 'identifier' => '0070000001', 'gender' => 'P', 'school_class_id' => $class->id])->assertSessionHasNoErrors();
         $this->assertSame($class->id, $user->student()->value('school_class_id'));
 
         $this->actingAs($this->admin)->put(route('panel.accounts.update', $user), ['student_status' => 'lulus'])->assertSessionHasNoErrors();
@@ -136,6 +136,42 @@ class PeopleTest extends TestCase
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
         $kepsek->forceFill(['initial_password' => 'kepa11'])->save();
         $this->actingAs($this->admin)->post(route('panel.accounts.show-password', $kepsek))->assertForbidden();
+    }
+
+    public function test_admin_corrects_nisn_and_username_follows()
+    {
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => 'Cici', 'identifier' => '0070000001', 'gender' => 'P']);
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => 'Dedi', 'identifier' => '0070000002', 'gender' => 'L']);
+        $cici = User::where('username', '0070000001')->firstOrFail();
+
+        $this->actingAs($this->admin)->put(route('panel.people.update', $cici), ['name' => 'Cici', 'identifier' => '0070000009', 'gender' => 'P'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('0070000009', $cici->fresh()?->username);
+        $this->assertSame('0070000009', $cici->student?->fresh()?->nisn);
+
+        $this->actingAs($this->admin)->put(route('panel.people.update', $cici), ['name' => 'Cici', 'identifier' => '0070000002', 'gender' => 'P'])
+            ->assertSessionHasErrors('identifier');
+    }
+
+    public function test_admin_deletes_an_account_without_history_only()
+    {
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => 'Cici', 'identifier' => '0070000001', 'gender' => 'P']);
+        $cici = User::where('username', '0070000001')->firstOrFail();
+        $cici->devices()->create(['token_hash' => hash('sha256', 'a'), 'last_used_at' => now()]);
+
+        $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $cici))->assertRedirect();
+        $this->assertModelMissing($cici);
+        $this->assertDatabaseMissing('students', ['nisn' => '0070000001']);
+
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => 'Dedi', 'identifier' => '0070000002', 'gender' => 'L']);
+        $dedi = User::where('username', '0070000002')->firstOrFail();
+        $dedi->leaveRequests()->create(['type' => 'sakit', 'starts_on' => '2027-01-07', 'ends_on' => '2027-01-07', 'reason' => 'Demam', 'status' => 'menunggu']);
+
+        $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $dedi))->assertSessionHas('inertia.flash_data.toast.type', 'error');
+        $this->assertModelExists($dedi);
+
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $kepsek))->assertForbidden();
     }
 
     public function test_admin_cannot_touch_super_admin_or_grant_admin()

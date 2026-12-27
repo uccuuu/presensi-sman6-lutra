@@ -11,8 +11,10 @@ use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -138,9 +140,10 @@ class PeopleController extends Controller
         $role = collect(self::KINDS)->first(fn (Role $role) => $user->hasRole($role->value)) ?? abort(404);
 
         $data = $request->validate($this->rules($role, $user));
-        $user->update(['name' => $data['name']]);
+        // NISN siswa boleh dikoreksi; username login ikut berubah agar tetap sama dengan NISN.
+        $user->update(['name' => $data['name'], ...(isset($data['identifier']) ? ['username' => strtolower($data['identifier'])] : [])]);
         match ($role) {
-            Role::Siswa => $user->student?->update(['gender' => $data['gender'], 'school_class_id' => $data['school_class_id'] ?? null]),
+            Role::Siswa => $user->student?->update(['nisn' => $data['identifier'], 'gender' => $data['gender'], 'school_class_id' => $data['school_class_id'] ?? null]),
             Role::Pegawai => $user->staff?->update(['position' => $data['position'] ?? null]),
             Role::Pembina => null,
             default => $user->teacher?->update(['gender' => $data['gender'], 'position' => $data['position'] ?? null]),
@@ -190,8 +193,10 @@ class PeopleController extends Controller
         abort_if($user->hasRole(Role::SuperAdmin->value), 403);
         $this->authorizeTarget($request, $user);
 
-        [$password, $fields] = CreatePerson::passwordFor($user->hasRole(Role::Admin->value), $user->name);
+        $role = collect(Role::cases())->first(fn (Role $role) => $user->hasRole($role->value)) ?? Role::Guru;
+        [$password, $fields] = CreatePerson::passwordFor($role, $user->name);
         $user->forceFill($fields)->save();
+        $user->endSessions();
 
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi {$user->name} direset");
 
@@ -226,6 +231,36 @@ class PeopleController extends Controller
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi awal {$user->name} dilihat");
 
         return $this->withCredentials($user, $user->initial_password, 'Sandi awal ditampilkan.');
+    }
+
+    /**
+     * Hapus akun beserta datanya. Akun yang sudah punya riwayat (presensi, izin, jurnal, keputusan kenaikan)
+     * ditolak oleh foreign key, supaya riwayat resmi tidak hilang; untuk itu ubah status menjadi Pindah atau Keluar.
+     */
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('manage-accounts');
+        $this->authorizeTarget($request, $user);
+        abort_if($user->is($request->user()) || $user->hasRole(Role::SuperAdmin->value), 403);
+
+        try {
+            DB::transaction(function () use ($user) {
+                $user->student?->delete();
+                $user->teacher?->delete();
+                $user->staff?->delete();
+                $user->syncRoles([]);
+                $user->delete();
+            });
+        } catch (QueryException) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Akun sudah punya riwayat presensi atau izin, jadi tidak bisa dihapus. Ubah statusnya menjadi Pindah atau Keluar.']);
+
+            return back();
+        }
+
+        activity('akun')->causedBy($request->user())->log("Akun {$user->name} ({$user->username}) dihapus");
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Akun dihapus.']);
+
+        return back();
     }
 
     /** Cabut akses satu perangkat; perangkat harus milik akun di alamat agar tidak bisa menghapus milik akun lain. */
@@ -310,8 +345,13 @@ class PeopleController extends Controller
 
         return array_filter([
             'name' => ['required', 'string', 'max:150'],
-            // NIP/NISN menjadi username dan tidak diubah setelah dibuat.
-            'identifier' => $user ? null : [...$identifier, Rule::unique('users', 'username')],
+            // NIP/NISN menjadi username; hanya NISN siswa yang boleh dikoreksi setelah dibuat.
+            'identifier' => match (true) {
+                $user === null => [...$identifier, Rule::unique('users', 'username')],
+                $role === Role::Siswa => ['required', 'string', 'max:20', 'alpha_num',
+                    Rule::unique('students', 'nisn')->ignore($user->student?->id), Rule::unique('users', 'username')->ignore($user->id)],
+                default => null,
+            },
             'gender' => in_array($role, [Role::Siswa, Role::Guru], true) ? ['required', 'in:L,P'] : null,
             'school_class_id' => $role === Role::Siswa ? ['nullable', 'integer', 'exists:school_classes,id'] : null,
             'position' => in_array($role, [Role::Pegawai, Role::Guru], true) ? ['nullable', 'string', 'max:100'] : null,
