@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -16,6 +17,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -79,6 +81,19 @@ class User extends Authenticatable
     protected function notOnLeave(Builder $query, string $date): void
     {
         $query->whereDoesntHave('leaveRequests', fn ($q) => $q->approvedOn($date)->whereIn('type', ['izin', 'sakit', 'dinas_luar']));
+    }
+
+    /**
+     * Sekolah hanya punya satu kepala sekolah aktif; akun lama dinonaktifkan dulu sebelum menambah atau mengaktifkan yang baru.
+     * shortcut: tanpa kunci baris, dua admin yang menyimpan pada detik yang sama bisa lolos; cukup untuk satu sekolah.
+     */
+    public static function ensureNoActivePrincipal(?self $except = null): void
+    {
+        $taken = self::role(Role::KepalaSekolah->value)->where('is_active', true)
+            ->when($except, fn ($query) => $query->whereKeyNot($except->id))->exists();
+        if ($taken) {
+            throw ValidationException::withMessages(['role' => 'Sudah ada akun kepala sekolah yang aktif. Nonaktifkan akun lama terlebih dahulu.']);
+        }
     }
 
     /** Kunci penghitung salah sandi per akun; dihapus saat login berhasil atau sandi direset admin. */

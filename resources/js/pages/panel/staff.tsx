@@ -392,7 +392,7 @@ function PersonFields({
             )}
             <Field
                 id="position"
-                label="Jabatan (opsional)"
+                label={kind === 'guru' ? 'Jabatan' : 'Jabatan (opsional)'}
                 error={errors.position}
             >
                 <Input
@@ -400,15 +400,18 @@ function PersonFields({
                     name="position"
                     defaultValue={person?.position ?? ''}
                     maxLength={100}
+                    required={kind === 'guru'}
                     placeholder={
                         kind === 'guru'
-                            ? 'Contoh: Wakasek kurikulum'
+                            ? 'Contoh: Guru mata pelajaran'
                             : 'Contoh: Tata usaha'
                     }
                 />
-                <p className="text-sm font-medium text-muted-foreground">
-                    Kosongkan bila tidak ada; tampil sebagai "-".
-                </p>
+                {kind !== 'guru' && (
+                    <p className="text-sm font-medium text-muted-foreground">
+                        Kosongkan bila tidak ada; tampil sebagai "-".
+                    </p>
+                )}
             </Field>
         </>
     );

@@ -139,7 +139,7 @@ class PeopleImportController extends Controller
                 Rule::unique('users', 'username'),
                 Rule::unique(['siswa' => 'students', 'guru' => 'teachers', 'pegawai' => 'staff'][$kind], $identifierColumn)],
             'rows.*.jenis_kelamin' => in_array($kind, ['siswa', 'guru'], true) ? ['required', 'in:L,P'] : ['nullable', 'in:L,P'],
-            'rows.*.jabatan' => ['nullable', 'string', 'max:100'],
+            'rows.*.jabatan' => [$kind === 'guru' ? 'required' : 'nullable', 'string', 'max:100'],
             'rows.*.nis' => ['nullable', 'alpha_num', 'max:30', 'distinct', Rule::unique('students', 'nis')],
             'rows.*.tempat_lahir' => ['nullable', 'string', 'max:100'],
             'rows.*.tanggal_lahir' => ['nullable', 'date_format:Y-m-d', 'before:today'],

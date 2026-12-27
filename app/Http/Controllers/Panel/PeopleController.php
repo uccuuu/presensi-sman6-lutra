@@ -176,9 +176,13 @@ class PeopleController extends Controller
             'roles.*' => [Rule::in($this->assignableRoles($request->user()))],
         ]);
 
+        if (($data['is_active'] ?? false) && ! $user->is_active && $user->hasRole(Role::KepalaSekolah->value)) {
+            User::ensureNoActivePrincipal($user);
+        }
+
         if (isset($data['roles'])) {
-            // Super Admin tidak dapat diberikan atau dicabut lewat panel.
-            $keep = $user->hasRole(Role::SuperAdmin->value) ? [Role::SuperAdmin->value] : [];
+            // Peran yang tidak bisa diberikan pengubah (Super Admin, Admin, Kepala Sekolah) tetap dipertahankan.
+            $keep = $user->getRoleNames()->diff($this->assignableRoles($request->user()))->all();
             $user->syncRoles([...$keep, ...$data['roles']]);
         }
 
@@ -307,8 +311,8 @@ class PeopleController extends Controller
     }
 
     /**
-     * Akun pimpinan (Super Admin, Admin, Kepala Sekolah) hanya dikelola Super Admin (PA-18).
-     * Tanpa ini Admin bisa mereset sandi kepala sekolah lalu masuk sebagai dia, atau mencabut peran admin lain.
+     * Akun Super Admin dan Admin hanya dikelola Super Admin (PA-18), supaya Admin tidak bisa mereset sandi admin lain
+     * lalu masuk sebagai dia. Kepala sekolah dikelola Admin; tiap reset sandi dan perangkatnya tercatat di Riwayat aktivitas.
      *
      * @return list<string>
      */
@@ -316,7 +320,7 @@ class PeopleController extends Controller
     {
         return $actor->hasRole(Role::SuperAdmin->value)
             ? [Role::SuperAdmin->value]
-            : [Role::SuperAdmin->value, Role::Admin->value, Role::KepalaSekolah->value];
+            : [Role::SuperAdmin->value, Role::Admin->value];
     }
 
     private function authorizeTarget(Request $request, User $user): void
@@ -365,7 +369,11 @@ class PeopleController extends Controller
             },
             'gender' => in_array($role, [Role::Siswa, Role::Guru], true) ? ['required', 'in:L,P'] : null,
             'school_class_id' => $role === Role::Siswa ? ['nullable', 'integer', 'exists:school_classes,id'] : null,
-            'position' => in_array($role, [Role::Pegawai, Role::Guru], true) ? ['nullable', 'string', 'max:100'] : null,
+            'position' => match ($role) {
+                Role::Guru => ['required', 'string', 'max:100'],
+                Role::Pegawai => ['nullable', 'string', 'max:100'],
+                default => null,
+            },
             // Biodata kartu pelajar: sama dengan kolom templat impor siswa.
             ...($role === Role::Siswa ? [
                 'nis' => ['nullable', 'alpha_num', 'max:30', Rule::unique('students', 'nis')->ignore($user?->student?->id)],

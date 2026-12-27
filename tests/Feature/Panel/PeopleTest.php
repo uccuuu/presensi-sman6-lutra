@@ -44,15 +44,15 @@ class PeopleTest extends TestCase
 
     public function test_identifier_must_be_unique()
     {
-        $data = ['name' => 'Budi', 'identifier' => '19800101', 'gender' => 'L'];
+        $data = ['name' => 'Budi', 'identifier' => '19800101', 'gender' => 'L', 'position' => 'Guru mata pelajaran'];
         $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), $data)->assertSessionHasNoErrors();
         $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), $data)->assertSessionHasErrors('identifier');
     }
 
-    public function test_teacher_needs_gender_and_may_have_a_position()
+    public function test_teacher_needs_gender_and_position()
     {
         $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Rina', 'identifier' => '19800102'])
-            ->assertSessionHasErrors('gender');
+            ->assertSessionHasErrors(['gender', 'position']);
 
         $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Rina', 'identifier' => '19800102', 'gender' => 'P', 'position' => 'Wakasek kurikulum'])
             ->assertSessionHasNoErrors();
@@ -60,8 +60,8 @@ class PeopleTest extends TestCase
         $this->assertSame('Wakasek kurikulum', $user->teacher?->position);
 
         $this->actingAs($this->admin)->put(route('panel.people.update', $user), ['name' => 'Rina', 'gender' => 'P', 'position' => ''])
-            ->assertSessionHasNoErrors();
-        $this->assertNull($user->teacher?->fresh()?->position);
+            ->assertSessionHasErrors('position');
+        $this->assertSame('Wakasek kurikulum', $user->teacher?->fresh()?->position);
     }
 
     public function test_admin_edits_a_student_and_archives_on_graduation()
@@ -133,9 +133,11 @@ class PeopleTest extends TestCase
 
         $this->actingAs($this->admin)->post(route('panel.accounts.show-password', $user))->assertSessionHas('inertia.flash_data.toast.type', 'error');
 
+        // Sandi kepala sekolah acak dan tidak disimpan, jadi tidak bisa dilihat lagi.
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
-        $kepsek->forceFill(['initial_password' => 'kepa11'])->save();
-        $this->actingAs($this->admin)->post(route('panel.accounts.show-password', $kepsek))->assertForbidden();
+        $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $kepsek));
+        $this->assertNull($kepsek->fresh()?->getRawOriginal('initial_password'));
+        $this->actingAs($this->admin)->post(route('panel.accounts.show-password', $kepsek))->assertSessionHas('inertia.flash_data.toast.type', 'error');
     }
 
     public function test_admin_corrects_nisn_and_username_follows()
@@ -170,13 +172,13 @@ class PeopleTest extends TestCase
         $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $dedi))->assertSessionHas('inertia.flash_data.toast.type', 'error');
         $this->assertModelExists($dedi);
 
-        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
-        $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $kepsek))->assertForbidden();
+        $otherAdmin = User::factory()->create()->assignRole(Role::Admin->value);
+        $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $otherAdmin))->assertForbidden();
     }
 
     public function test_homeroom_teacher_cannot_be_deleted()
     {
-        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Rina', 'identifier' => '19800102', 'gender' => 'P']);
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Rina', 'identifier' => '19800102', 'gender' => 'P', 'position' => 'Guru mata pelajaran']);
         $rina = User::where('username', '19800102')->firstOrFail();
         $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
         SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $rina->teacher?->id]);
@@ -184,7 +186,7 @@ class PeopleTest extends TestCase
         $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $rina))->assertSessionHas('inertia.flash_data.toast.type', 'error');
         $this->assertModelExists($rina);
 
-        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Budi', 'identifier' => '19800103', 'gender' => 'L']);
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Budi', 'identifier' => '19800103', 'gender' => 'L', 'position' => 'Guru mata pelajaran']);
         $budi = User::where('username', '19800103')->firstOrFail();
         $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $budi))->assertSessionHas('inertia.flash_data.toast.type', 'success');
         $this->assertModelMissing($budi);
@@ -203,30 +205,29 @@ class PeopleTest extends TestCase
         $this->assertTrue($guru->fresh()?->hasAllRoles(['guru', 'wali_kelas', 'admin']));
     }
 
-    public function test_admin_cannot_take_over_or_demote_leader_accounts()
+    public function test_admin_manages_the_principal_but_not_other_admins()
     {
         $kepsek = User::factory()->create(['name' => 'Kepsek'])->assignRole(Role::KepalaSekolah->value, Role::Guru->value);
         $kepsek->teacher()->create(['nip' => '197001011995011001']);
         $otherAdmin = User::factory()->create()->assignRole(Role::Admin->value);
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
 
-        foreach ([$kepsek, $otherAdmin] as $leader) {
-            $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $leader))->assertForbidden();
-            $this->actingAs($this->admin)->delete(route('panel.accounts.reset-devices', $leader))->assertForbidden();
-            $this->actingAs($this->admin)->put(route('panel.accounts.update', $leader), ['is_active' => false])->assertForbidden();
-            $this->actingAs($this->admin)->put(route('panel.accounts.update', $leader), ['roles' => ['guru']])->assertForbidden();
-        }
-        $this->actingAs($this->admin)->put(route('panel.people.update', $kepsek), ['name' => 'Diganti'])->assertForbidden();
+        $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $otherAdmin))->assertForbidden();
+        $this->actingAs($this->admin)->delete(route('panel.accounts.reset-devices', $otherAdmin))->assertForbidden();
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $otherAdmin), ['is_active' => false])->assertForbidden();
         $this->actingAs($this->admin)->put(route('panel.accounts.update', $guru), ['roles' => ['kepala_sekolah']])->assertSessionHasErrors('roles.0');
         $this->actingAs($this->admin)->put(route('panel.accounts.update', $this->admin), ['roles' => ['kepala_sekolah']])->assertForbidden();
-        $this->assertTrue($kepsek->fresh()?->hasRole(Role::KepalaSekolah->value));
         $this->assertTrue($otherAdmin->fresh()?->is_active);
 
-        $this->actingAs($this->admin)->get(route('panel.staff.index', ['q' => 'Kepsek']))
-            ->assertInertia(fn ($page) => $page->where('people.data.0.editable', false));
+        // Kepala sekolah: sandi baru wajib diganti dan perannya tidak hilang saat peran guru diubah.
+        $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $kepsek))->assertSessionHasNoErrors();
+        $this->assertTrue($kepsek->fresh()?->must_change_password);
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $kepsek), ['roles' => ['guru', 'wali_kelas']])->assertSessionHasNoErrors();
+        $this->assertTrue($kepsek->fresh()?->hasAllRoles(['kepala_sekolah', 'guru', 'wali_kelas']));
+        $this->assertDatabaseHas('activity_log', ['description' => 'Sandi Kepsek direset']);
 
-        $super = User::factory()->create()->assignRole(Role::SuperAdmin->value);
-        $this->actingAs($super)->put(route('panel.accounts.reset-password', $kepsek))->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->get(route('panel.staff.index', ['q' => 'Kepsek']))
+            ->assertInertia(fn ($page) => $page->where('people.data.0.editable', true));
     }
 
     public function test_only_admins_manage_accounts()

@@ -127,11 +127,12 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
     },
     {
         item: () => ({
-            label: 'Akun admin',
+            label: 'Akun pimpinan',
+            short: 'Pimpinan',
             href: adminsIndex.url(),
             icon: 'manage_accounts',
         }),
-        roles: ['super_admin'],
+        roles: ['super_admin', 'admin'],
     },
     {
         item: () => ({

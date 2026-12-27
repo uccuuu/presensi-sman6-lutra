@@ -20,11 +20,12 @@ function describeRules(rules: string): string {
 /** Formulir ganti kata sandi untuk login pertama, profil pengguna, dan akun panel. */
 export function PasswordForm({
     rules,
-    currentLabel = 'Kata sandi sekarang',
+    askCurrent = true,
     autoFocus = false,
 }: {
     rules: string;
-    currentLabel?: string;
+    /** Login pertama tidak meminta sandi lama lagi. */
+    askCurrent?: boolean;
     autoFocus?: boolean;
 }) {
     const { auth } = usePage().props;
@@ -48,20 +49,22 @@ export function PasswordForm({
                         readOnly
                         hidden
                     />
-                    <Field
-                        id="current_password"
-                        label={currentLabel}
-                        error={errors.current_password}
-                    >
-                        <PasswordInput
+                    {askCurrent && (
+                        <Field
                             id="current_password"
-                            name="current_password"
-                            autoComplete="current-password"
-                            autoFocus={autoFocus}
-                            required
-                            aria-invalid={!!errors.current_password}
-                        />
-                    </Field>
+                            label="Kata sandi sekarang"
+                            error={errors.current_password}
+                        >
+                            <PasswordInput
+                                id="current_password"
+                                name="current_password"
+                                autoComplete="current-password"
+                                autoFocus={autoFocus}
+                                required
+                                aria-invalid={!!errors.current_password}
+                            />
+                        </Field>
+                    )}
                     <Field
                         id="password"
                         label="Kata sandi baru"
@@ -71,6 +74,7 @@ export function PasswordForm({
                             id="password"
                             name="password"
                             autoComplete="new-password"
+                            autoFocus={autoFocus && !askCurrent}
                             passwordrules={rules}
                             aria-describedby="password-note"
                             aria-invalid={!!errors.password}
