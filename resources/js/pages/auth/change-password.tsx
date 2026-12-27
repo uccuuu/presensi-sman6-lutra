@@ -9,11 +9,7 @@ export default function ChangePassword({
     return (
         <>
             <Head title="Buat kata sandi baru" />
-            <PasswordForm
-                rules={passwordRules}
-                currentLabel="Kata sandi dari sekolah"
-                autoFocus
-            />
+            <PasswordForm rules={passwordRules} askCurrent={false} autoFocus />
         </>
     );
 }

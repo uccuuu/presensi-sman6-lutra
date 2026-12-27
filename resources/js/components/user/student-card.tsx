@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { StudentFigure } from '@/components/school-illustration';
 import { SchoolLogo } from '@/components/school-logo';
-import type { StudentCard as Card } from '@/types/app';
+import type { SignatureBlock as Block, StudentCard as Card } from '@/types/app';
 
 // Kartu pelajar fisik UPT SMAN 6 Luwu Utara. Semua ukuran dalam cqw agar
 // tata letaknya sama seperti kartu cetak di lebar layar berapa pun.
@@ -34,7 +34,41 @@ function Sheen() {
     );
 }
 
-// Satu baris teks yang ukurannya mengecil merata bila tidak muat di lebar perangkat, bukan dipotong "...".
+// Satu baris teks mengecil (skala --fit, paling besar 1) agar muat di lebar kotaknya, bukan dipotong "...".
+// ResizeObserver jalan setelah tata letak dan sebelum dilukis, jadi tidak berkedip, tidak merender ulang, dan ikut
+// bereaksi saat teks, lebar kotak, atau font Arimo berubah.
+function useFit<Box extends HTMLElement>() {
+    const box = useRef<Box>(null);
+    const line = useRef<HTMLSpanElement>(null);
+
+    useLayoutEffect(() => {
+        const outer = box.current;
+        const inner = line.current;
+
+        if (!outer || !inner) {
+            return;
+        }
+
+        let scale = 1;
+        const observer = new ResizeObserver(() => {
+            // Lebar alami = lebar sekarang dibagi skala sekarang; 0 berarti kartu sedang disembunyikan.
+            const natural = inner.scrollWidth / scale;
+
+            if (natural > 0) {
+                // Cadangan 2% untuk pembulatan piksel dan garis tebal huruf (text-stroke).
+                scale = Math.min(1, (outer.clientWidth * 0.98) / natural);
+                inner.style.setProperty('--fit', String(scale));
+            }
+        });
+        observer.observe(outer);
+        observer.observe(inner);
+
+        return () => observer.disconnect();
+    }, []);
+
+    return { box, line };
+}
+
 function FitLine({
     children,
     className,
@@ -44,37 +78,7 @@ function FitLine({
     className: string;
     size: number;
 }) {
-    const box = useRef<HTMLParagraphElement>(null);
-    const text = useRef<HTMLSpanElement>(null);
-    const [scale, setScale] = useState(1);
-
-    useLayoutEffect(() => {
-        let current = 1;
-        const fit = () => {
-            if (box.current && text.current) {
-                // Lebar alami = lebar sekarang dibagi skala sekarang.
-                const natural = text.current.scrollWidth / current;
-                // Cadangan 2% untuk pembulatan piksel dan garis tebal huruf (text-stroke).
-                current = Math.min(
-                    1,
-                    (box.current.clientWidth * 0.98) / natural,
-                );
-                setScale(current);
-            }
-        };
-        fit();
-        // Hitung ulang saat lebar kotak berubah, saat lebar teks berubah (font Arimo baru selesai
-        // dimuat di HP), dan setelah semua font siap.
-        const observer = new ResizeObserver(fit);
-        [box.current, text.current].forEach((el) => el && observer.observe(el));
-        let alive = true;
-        void document.fonts?.ready.then(() => alive && fit());
-
-        return () => {
-            alive = false;
-            observer.disconnect();
-        };
-    }, [children]);
+    const { box, line } = useFit<HTMLParagraphElement>();
 
     return (
         <p
@@ -82,7 +86,10 @@ function FitLine({
             className={`flex items-end overflow-hidden whitespace-nowrap ${className}`}
             style={{ height: `${size}cqw` }}
         >
-            <span ref={text} style={{ fontSize: `${size * scale}cqw` }}>
+            <span
+                ref={line}
+                style={{ fontSize: `calc(${size}cqw * var(--fit, 1))` }}
+            >
                 {children}
             </span>
         </p>
@@ -92,46 +99,59 @@ function FitLine({
 // Isian biodata satu baris: huruf mengecil bila isinya panjang (nama, tempat lahir),
 // agar tinggi biodata tetap dan tidak menabrak blok tanda tangan di bawahnya.
 function FitCell({ children }: { children: string }) {
-    const box = useRef<HTMLSpanElement>(null);
-    const text = useRef<HTMLSpanElement>(null);
-    const [scale, setScale] = useState(1);
-
-    useLayoutEffect(() => {
-        let current = 1;
-        const fit = () => {
-            if (box.current && text.current) {
-                const natural = text.current.scrollWidth / current;
-                current = Math.min(
-                    1,
-                    (box.current.clientWidth * 0.98) / natural,
-                );
-                setScale(current);
-            }
-        };
-        fit();
-        // Hitung ulang saat lebar kotak berubah, saat lebar teks berubah (font Arimo baru selesai
-        // dimuat di HP), dan setelah semua font siap.
-        const observer = new ResizeObserver(fit);
-        [box.current, text.current].forEach((el) => el && observer.observe(el));
-        let alive = true;
-        void document.fonts?.ready.then(() => alive && fit());
-
-        return () => {
-            alive = false;
-            observer.disconnect();
-        };
-    }, [children]);
+    const { box, line } = useFit<HTMLSpanElement>();
 
     return (
         <span ref={box} className="block overflow-hidden whitespace-nowrap">
             <span
-                ref={text}
+                ref={line}
                 className="inline-block"
-                style={{ fontSize: `${scale}em` }}
+                style={{ fontSize: 'calc(1em * var(--fit, 1))' }}
             >
                 {children}
             </span>
         </span>
+    );
+}
+
+/**
+ * Blok tanda tangan kepala sekolah; ukurannya dalam cqw, jadi pratinjau di Pengaturan sama persis dengan kartunya.
+ * Seperti surat dinas, stempel menutupi bagian kiri tanda tangan dan keduanya boleh menyentuh nama di bawahnya.
+ */
+export function SignatureBlock({ block }: { block: Block }) {
+    return (
+        <div
+            style={ARIAL}
+            className="relative w-max max-w-full text-[2.6cqw] leading-[1.1] font-bold tracking-[-0.01em] text-[#151515]"
+        >
+            {/* Tempat-tanggal dan jabatan 2,3cqw; nama dan NIP tetap 2,6cqw. Ruang tanda tangan/stempel 4,4cqw. */}
+            <p className="text-[2.3cqw] whitespace-nowrap">
+                {block.place}, {block.date ?? '.................'}
+            </p>
+            <p className="text-[2.3cqw]">Kepala Sekolah</p>
+            <p className="mt-[4.4cqw] truncate underline underline-offset-[0.35cqw]">
+                {block.principal ?? '......................................'}
+            </p>
+            <p className="truncate">
+                NIP. {block.principal_nip ?? '..............................'}
+            </p>
+            {block.signature && (
+                <img
+                    src={block.signature}
+                    alt="Tanda tangan kepala sekolah"
+                    draggable={false}
+                    className="absolute bottom-[4.2cqw] left-[4.5cqw] h-[7.6cqw] w-[20cqw] object-contain object-left"
+                />
+            )}
+            {block.stamp && (
+                <img
+                    src={block.stamp}
+                    alt="Stempel sekolah"
+                    draggable={false}
+                    className="absolute bottom-[2.6cqw] left-[-3.4cqw] size-[10.6cqw] object-contain"
+                />
+            )}
+        </div>
     );
 }
 
@@ -245,21 +265,8 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                 {/* Dipaku ke tepi bawah dan kanan kartu, selebar baris terpanjang: di kanan seperti kartu cetak,
                     dan hanya bergeser ke kiri bila tanggalnya panjang (mis. September). Biodata paling tinggi
                     (alamat dua baris) berakhir tepat di atasnya; NIP 0,9cqw dari tepi bawah. */}
-                <div className="absolute right-0 bottom-0 w-max max-w-full text-[2.6cqw] leading-[1.1] font-bold tracking-[-0.01em]">
-                    {/* Tempat-tanggal dan jabatan 2,3cqw; nama dan NIP tetap 2,6cqw. Ruang tanda tangan/stempel 4,4cqw. */}
-                    <p className="text-[2.3cqw] whitespace-nowrap">
-                        {school.place}, {school.date ?? '.................'}
-                    </p>
-                    <p className="text-[2.3cqw]">Kepala Sekolah</p>
-                    <p className="mt-[4.4cqw] truncate underline underline-offset-[0.35cqw]">
-                        {school.principal ??
-                            '......................................'}
-                    </p>
-                    <p className="truncate">
-                        NIP.{' '}
-                        {school.principal_nip ??
-                            '..............................'}
-                    </p>
+                <div className="absolute right-0 bottom-0 max-w-full">
+                    <SignatureBlock block={school} />
                 </div>
             </div>
             <Sheen />

@@ -41,6 +41,7 @@ class SchoolSettingsController extends Controller
                 'principal_nip' => $profile->principal_nip ?? '',
                 'card_date' => $profile->card_date?->toDateString() ?? '',
             ],
+            'signatureBlock' => $profile->signatureBlock(),
             'days' => collect(range(1, 7))->map(fn (int $day) => [
                 'day' => $day,
                 'is_active' => (bool) ($days[$day]->is_active ?? $day <= 5),

@@ -65,7 +65,7 @@ class PeopleSheet
                 ['nama', 'Nama', true, 'Nama lengkap beserta gelar', 'Drs. Muhammad Arif, M.Pd.'],
                 ['nip', 'NIP', true, 'NIP atau NUPTK, tidak boleh sama. Menjadi username. Ketik dengan tanda petik di depan', '197905102005011003'],
                 ['jenis_kelamin', 'Jenis Kelamin', true, 'Pilih Laki-laki atau Perempuan', 'Laki-laki'],
-                ['jabatan', 'Jabatan', false, 'Jabatan tambahan, kosongkan bila tidak ada', 'Wakasek kurikulum'],
+                ['jabatan', 'Jabatan', true, 'Contoh: Guru mata pelajaran, Wakasek kurikulum, Kepala laboratorium', 'Guru mata pelajaran'],
                 ['wali_kelas', 'Wali Kelas', false, 'Pilih kelas yang diwalikan, kosongkan bila bukan wali kelas', 'X-1'],
             ],
         };

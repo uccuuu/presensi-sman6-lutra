@@ -133,7 +133,8 @@ export function ProfilePhoto({
                 </p>
             )}
             <p className="text-sm text-muted-foreground">
-                Foto profil hanya terlihat oleh Anda, guru, dan admin sekolah.
+                Foto profil hanya terlihat oleh Anda, guru, pembina kegiatan,
+                dan admin sekolah.
             </p>
         </section>
     );

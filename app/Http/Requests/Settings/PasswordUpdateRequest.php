@@ -11,7 +11,8 @@ class PasswordUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'string', 'current_password'],
+            // Login pertama: sandi dari sekolah baru saja dipakai masuk, jadi tidak diminta lagi.
+            'current_password' => $this->user()?->must_change_password ? [] : ['required', 'string', 'current_password'],
             'password' => ['required', 'string', Password::default(), 'confirmed'],
         ];
     }
