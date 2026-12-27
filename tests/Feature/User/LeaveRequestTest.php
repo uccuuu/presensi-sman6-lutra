@@ -62,7 +62,9 @@ class LeaveRequestTest extends TestCase
         $leave = LeaveRequest::firstOrFail();
         $this->assertSame('menunggu', $leave->status);
         Storage::disk('local')->assertExists($leave->attachment_path);
-        Notification::assertSentTo($this->homeroom, LeaveRequestUpdate::class);
+        Notification::assertSentTo($this->homeroom, LeaveRequestUpdate::class,
+            fn (LeaveRequestUpdate $notification) => $notification->toArray($this->homeroom)['url'] === '/kelas/pengajuan'
+                && $notification->toArray($this->student)['url'] === '/pengajuan');
     }
 
     public function test_student_must_attach_a_letter_for_sick_leave()

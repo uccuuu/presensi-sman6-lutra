@@ -1,11 +1,12 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { format, isToday, isYesterday, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { Icon } from '@/components/icon';
 import { EmptyState } from '@/components/user/ui';
+import { ATTENDING_ROLES } from '@/layouts/panel-nav';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
-import { beranda } from '@/routes';
+import { dashboard } from '@/routes';
 
 type Notification = {
     id: string;
@@ -22,6 +23,7 @@ export default function Notifications({
 }: {
     notifications: Notification[];
 }) {
+    const { roles } = usePage().props.auth;
     const groups: [string, Notification[]][] = [
         [
             'Hari ini',
@@ -42,7 +44,13 @@ export default function Notifications({
     ];
 
     return (
-        <UserLayout title="Notifikasi" back={beranda.url()} width="narrow">
+        <UserLayout
+            title="Notifikasi"
+            back={dashboard.url()}
+            width="narrow"
+            // Admin dan pembina luar tidak punya menu absen, jadi menunya tetap menu panel.
+            panel={!roles.some((role) => ATTENDING_ROLES.includes(role))}
+        >
             {notifications.length === 0 ? (
                 <EmptyState
                     title="Belum ada notifikasi"

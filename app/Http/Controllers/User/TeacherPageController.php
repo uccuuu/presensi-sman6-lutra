@@ -16,6 +16,7 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Support\AnnouncementFeed;
 use App\Support\AttendanceReport;
 use App\Support\ClassAccess;
 use Carbon\CarbonImmutable;
@@ -216,7 +217,10 @@ class TeacherPageController extends Controller
     {
         $class = $this->homeroomClass($request);
 
-        return Inertia::render('teacher/class-announcement', ['class' => ['id' => $class->id, 'name' => $class->name]]);
+        return Inertia::render('teacher/class-announcement', [
+            'class' => ['id' => $class->id, 'name' => $class->name],
+            'sent' => AnnouncementFeed::sentBy($request->user() ?? abort(403)),
+        ]);
     }
 
     /** Konfirmasi kenaikan kelas oleh wali kelas (FR-DATA-03). */

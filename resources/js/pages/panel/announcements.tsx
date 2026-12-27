@@ -1,11 +1,11 @@
 import { Form } from '@inertiajs/react';
-import { format, parseISO } from 'date-fns';
-import { id } from 'date-fns/locale';
 import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import { ImagePicker } from '@/components/image-picker';
 import InputError from '@/components/input-error';
+import { SentAnnouncements } from '@/components/sent-announcements';
+import type { Sent } from '@/components/sent-announcements';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,13 +17,6 @@ import { store } from '@/routes/announcements';
 
 type Target = { id: number; name: string; count: number };
 type TargetType = 'semua' | 'jenjang' | 'kelas' | 'kegiatan';
-type Sent = {
-    id: number;
-    title: string;
-    image: string | null;
-    target: string;
-    date: string | null;
-};
 
 const TYPE_LABELS: Record<TargetType, string> = {
     semua: 'Semua',
@@ -298,48 +291,7 @@ export default function Announcements({
                     </Panel>
                 </div>
 
-                <section className="flex flex-col gap-3">
-                    <h2 className="text-headline-sm">Pengumuman terkirim</h2>
-                    {sent.length === 0 ? (
-                        <p className="text-sm font-medium text-muted-foreground">
-                            Belum ada pengumuman yang Anda kirim.
-                        </p>
-                    ) : (
-                        <ul className="grid gap-3 min-[840px]:grid-cols-2 min-[1100px]:grid-cols-3">
-                            {sent.map((item) => (
-                                <li
-                                    key={item.id}
-                                    className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card"
-                                >
-                                    <p className="flex items-start gap-2 text-label-lg break-words">
-                                        {item.image && (
-                                            <Icon
-                                                name="photo_camera"
-                                                className="text-xl text-primary"
-                                                aria-label="Dengan gambar"
-                                            />
-                                        )}
-                                        {item.title}
-                                    </p>
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="truncate rounded-sm bg-accent px-2 py-1 text-label-sm text-primary">
-                                            {item.target}
-                                        </span>
-                                        {item.date && (
-                                            <span className="shrink-0 text-sm font-medium text-muted-foreground">
-                                                {format(
-                                                    parseISO(item.date),
-                                                    'd MMM yyyy',
-                                                    { locale: id },
-                                                )}
-                                            </span>
-                                        )}
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
+                <SentAnnouncements sent={sent} />
             </div>
         </UserLayout>
     );
