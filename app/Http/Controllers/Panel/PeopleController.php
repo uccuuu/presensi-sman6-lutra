@@ -193,7 +193,8 @@ class PeopleController extends Controller
         abort_if($user->hasRole(Role::SuperAdmin->value), 403);
         $this->authorizeTarget($request, $user);
 
-        [$password, $fields] = CreatePerson::passwordFor($user->hasRole(Role::Admin->value), $user->name);
+        $role = collect(Role::cases())->first(fn (Role $role) => $user->hasRole($role->value)) ?? Role::Guru;
+        [$password, $fields] = CreatePerson::passwordFor($role, $user->name);
         $user->forceFill($fields)->save();
         $user->endSessions();
 
