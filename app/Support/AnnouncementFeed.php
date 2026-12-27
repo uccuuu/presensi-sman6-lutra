@@ -6,9 +6,26 @@ use App\Models\Announcement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
-/** Pengumuman yang ditujukan ke pengguna: semua, jenjang/kelasnya, atau kegiatan yang diikutinya. */
+/** Pengumuman untuk penerima dan pengirimnya. Penerima: semua, jenjang/kelasnya, atau kegiatan yang diikutinya. */
 class AnnouncementFeed
 {
+    /**
+     * Enam pengumuman terakhir kiriman pengguna, untuk dilihat lagi atau dihapus.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function sentBy(User $user): array
+    {
+        return Announcement::where('author_id', $user->id)->latest()->limit(6)->get()
+            ->map(fn (Announcement $announcement) => [
+                'id' => $announcement->id,
+                'title' => $announcement->title,
+                'image' => $announcement->image,
+                'target' => $announcement->targetLabel(),
+                'date' => $announcement->created_at?->toDateString(),
+            ])->all();
+    }
+
     /** @return Builder<Announcement> */
     public static function for(User $user): Builder
     {

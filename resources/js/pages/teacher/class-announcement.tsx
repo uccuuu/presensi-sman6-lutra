@@ -4,6 +4,8 @@ import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import { ImagePicker } from '@/components/image-picker';
 import InputError from '@/components/input-error';
+import { SentAnnouncements } from '@/components/sent-announcements';
+import type { Sent } from '@/components/sent-announcements';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
@@ -15,8 +17,10 @@ import { store } from '@/routes/announcements';
 /** Pengumuman wali kelas ke seluruh siswa perwaliannya (PU-21, FR-ANN-02). */
 export default function ClassAnnouncement({
     class: schoolClass,
+    sent,
 }: {
     class: { id: number; name: string };
+    sent: Sent[];
 }) {
     const [image, setImage] = useState<File | null>(null);
 
@@ -96,6 +100,7 @@ export default function ClassAnnouncement({
                     </>
                 )}
             </Form>
+            <SentAnnouncements sent={sent} />
         </UserLayout>
     );
 }

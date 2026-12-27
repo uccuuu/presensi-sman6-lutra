@@ -88,7 +88,7 @@ export function ImagePicker({
                 <Button
                     type="button"
                     variant="outline"
-                    className="self-start max-[599px]:w-full"
+                    className="justify-self-start max-[599px]:w-full"
                     disabled={busy}
                     onClick={() => input.current?.click()}
                 >

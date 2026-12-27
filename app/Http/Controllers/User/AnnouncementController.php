@@ -13,6 +13,7 @@ use App\Support\AnnouncementFeed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -66,9 +67,11 @@ class AnnouncementController extends Controller
         if ($announcement->image_path) {
             Storage::disk('local')->delete($announcement->image_path);
         }
+        // Kabar yang sudah masuk ke halaman Notifikasi penerima ikut ditarik.
+        DatabaseNotification::where('type', NewAnnouncement::class)->where('data->announcement_id', $announcement->id)->delete();
         activity('pengumuman')->causedBy($user)->log("Pengumuman \"{$announcement->title}\" dihapus");
 
-        return back();
+        return $this->success('Pengumuman dihapus.');
     }
 
     /** Gambar untuk penerima, pengirim, serta admin dan kepala sekolah; selain itu 404 agar tidak bisa ditebak. */

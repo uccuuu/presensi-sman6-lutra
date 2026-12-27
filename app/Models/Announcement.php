@@ -31,6 +31,17 @@ class Announcement extends Model
             : null);
     }
 
+    /** Nama penerima, mis. "Kelas 10" atau "Kelas X-1". */
+    public function targetLabel(): string
+    {
+        return match ($this->target_type) {
+            'semua' => 'Semua',
+            'jenjang' => "Kelas {$this->target_id}",
+            'kelas' => 'Kelas '.(SchoolClass::find($this->target_id)->name ?? '-'),
+            default => Activity::find($this->target_id)->name ?? 'Kelas kegiatan',
+        };
+    }
+
     /** @return BelongsTo<User, $this> */
     public function author(): BelongsTo
     {

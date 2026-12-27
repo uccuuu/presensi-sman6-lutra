@@ -477,7 +477,7 @@ function Progress({
             <ConfirmDialog
                 open={confirm === 'process'}
                 title="Proses kenaikan kelas sekarang?"
-                description={`Siswa dipindah ke kelas tujuan, siswa lulus, pindah, dan keluar diarsipkan, lalu tahun ajaran ${period.to_year} menjadi aktif. Langkah ini tidak bisa dibatalkan.`}
+                description={`Siswa dipindah ke kelas tujuan, siswa lulus, pindah, dan keluar diarsipkan, lalu tahun ajaran ${period.to_year} menjadi aktif. Unduh dulu rekap per kelas tahun ini di Laporan, karena setelah ini rekap mengikuti kelas baru. Langkah ini tidak bisa dibatalkan.`}
                 confirm="Proses"
                 onCancel={() => setConfirm(null)}
                 onConfirm={() => router.post(processPeriod.url(), {}, options)}
