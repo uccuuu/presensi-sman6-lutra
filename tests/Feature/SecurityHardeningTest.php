@@ -198,4 +198,9 @@ class SecurityHardeningTest extends TestCase
             }
         }
     }
+
+    public function test_error_pages_are_in_indonesian()
+    {
+        $this->get('/tidak-ada')->assertNotFound()->assertSee('Halaman tidak ditemukan')->assertDontSee('Not Found');
+    }
 }

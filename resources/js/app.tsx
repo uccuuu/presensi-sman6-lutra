@@ -2,6 +2,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { Toaster } from '@/components/ui/sonner';
 import AuthLayout from '@/layouts/auth-layout';
 import '@/lib/back'; // daftarkan pelacak tombol kembali sebelum halaman pertama dirender
+import '@/lib/request-errors';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Presensi SMAN 6 Luwu Utara';
 
