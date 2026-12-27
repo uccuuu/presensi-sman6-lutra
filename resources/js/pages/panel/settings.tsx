@@ -1,20 +1,34 @@
-import { router } from '@inertiajs/react';
+import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { DeleteButton } from '@/components/panel/ui';
 import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/user/form';
 import { Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
-import { prayerWindows, schoolDays } from '@/routes/panel/settings';
+import {
+    card as cardRoute,
+    prayerWindows,
+    schoolDays,
+} from '@/routes/panel/settings';
 
 type Day = {
     day: number;
     is_active: boolean;
     check_in_at: string;
     check_out_at: string;
+};
+type CardProps = {
+    vision: string;
+    missions: string[];
+    principal: string;
+    principal_nip: string;
+    card_date: string;
 };
 type Window = {
     type: 'dhuha' | 'dzuhur' | 'jumat' | 'ashar';
@@ -39,9 +53,17 @@ const PRAYER_NAMES: Record<Window['type'], string> = {
     ashar: 'Ashar',
 };
 
-/** Pengaturan hari, jam sekolah, dan waktu sholat (PA-12, FR-DATA-04). */
-export default function Settings(props: { days: Day[]; windows: Window[] }) {
+/** Pengaturan hari, jam sekolah, toleransi terlambat, waktu sholat, dan isi kartu pelajar (PA-12, FR-DATA-04). */
+export default function Settings(props: {
+    days: Day[];
+    windows: Window[];
+    lateTolerance: number | null;
+    card: CardProps;
+}) {
     const [days, setDays] = useState(props.days);
+    const [tolerance, setTolerance] = useState(
+        props.lateTolerance === null ? '' : String(props.lateTolerance),
+    );
     const [windows, setWindows] = useState(props.windows);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, setSaving] = useState(false);
@@ -76,7 +98,10 @@ export default function Settings(props: { days: Day[]; windows: Window[] }) {
         );
         router.put(
             schoolDays.url(),
-            { days: payload },
+            {
+                days: payload,
+                late_tolerance_minutes: tolerance === '' ? null : tolerance,
+            },
             {
                 preserveScroll: true,
                 preserveState: true,
@@ -156,6 +181,50 @@ export default function Settings(props: { days: Day[]; windows: Window[] }) {
                         </li>
                     ))}
                 </ul>
+                <div className="mt-4 grid gap-2 border-t border-border pt-4 min-[600px]:grid-cols-[1fr_14rem] min-[600px]:items-center">
+                    <div>
+                        <label
+                            htmlFor="late_tolerance_minutes"
+                            className="text-label-lg"
+                        >
+                            Toleransi terlambat
+                        </label>
+                        <p
+                            id="tolerance-note"
+                            className="text-sm font-medium text-muted-foreground"
+                        >
+                            {tolerance === ''
+                                ? 'Kosong: absen masuk dibuka sampai jam pulang.'
+                                : `Absen masuk ditutup ${tolerance} menit setelah jam masuk. Yang datang dalam rentang ini tercatat terlambat.`}
+                        </p>
+                    </div>
+                    <div className="relative">
+                        <Input
+                            id="late_tolerance_minutes"
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={240}
+                            placeholder="Tidak dibatasi"
+                            value={tolerance}
+                            aria-describedby="tolerance-note"
+                            aria-invalid={
+                                shown.late_tolerance_minutes ? true : undefined
+                            }
+                            onChange={(event) =>
+                                setTolerance(event.target.value)
+                            }
+                            className="h-12 pr-16"
+                        />
+                        <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm font-medium text-muted-foreground">
+                            menit
+                        </span>
+                    </div>
+                    <InputError
+                        message={shown.late_tolerance_minutes}
+                        className="min-[600px]:col-span-2"
+                    />
+                </div>
             </Panel>
 
             <Panel title="Waktu sholat">
@@ -209,8 +278,10 @@ export default function Settings(props: { days: Day[]; windows: Window[] }) {
                 className="self-end"
             >
                 {saving ? <Spinner /> : <Icon name="check" />}
-                Simpan pengaturan
+                Simpan jam sekolah dan sholat
             </Button>
+
+            <CardSettings card={props.card} />
         </UserLayout>
     );
 }
@@ -241,5 +312,151 @@ function TimeField({
             />
             <InputError message={error} />
         </label>
+    );
+}
+
+/** Isi kartu pelajar siswa: tanda tangan kepala sekolah di depan, visi dan misi di belakang. */
+function CardSettings({ card }: { card: CardProps }) {
+    const [missions, setMissions] = useState(card.missions);
+
+    return (
+        <Panel title="Kartu pelajar">
+            <p className="-mt-1 mb-4 text-sm font-medium text-muted-foreground">
+                Tampil di kartu pelajar pada Beranda siswa. Bagian yang kosong
+                tercetak sebagai titik-titik.
+            </p>
+            <Form
+                {...cardRoute.form()}
+                options={{ preserveScroll: true }}
+                transform={(data) => ({ ...data, missions })}
+                className="flex flex-col gap-4"
+            >
+                {({ processing, errors }) => (
+                    <>
+                        <div className="grid gap-4 min-[840px]:grid-cols-3">
+                            <Field
+                                id="principal"
+                                label="Nama kepala sekolah"
+                                error={errors.principal}
+                            >
+                                <Input
+                                    id="principal"
+                                    name="principal"
+                                    defaultValue={card.principal}
+                                    maxLength={150}
+                                    placeholder="Contoh: Drs. Muhammad Arif, M.Pd."
+                                />
+                            </Field>
+                            <Field
+                                id="principal_nip"
+                                label="NIP kepala sekolah"
+                                error={errors.principal_nip}
+                            >
+                                <Input
+                                    id="principal_nip"
+                                    name="principal_nip"
+                                    defaultValue={card.principal_nip}
+                                    inputMode="numeric"
+                                    maxLength={30}
+                                    placeholder="Contoh: 196805121994031007"
+                                />
+                            </Field>
+                            <Field
+                                id="card_date"
+                                label="Tanggal terbit kartu"
+                                error={errors.card_date}
+                            >
+                                <Input
+                                    id="card_date"
+                                    name="card_date"
+                                    type="date"
+                                    defaultValue={card.card_date}
+                                />
+                            </Field>
+                        </div>
+                        <Field id="vision" label="Visi" error={errors.vision}>
+                            <Textarea
+                                id="vision"
+                                name="vision"
+                                rows={3}
+                                maxLength={500}
+                                defaultValue={card.vision}
+                                placeholder="Tulis visi sekolah persis seperti dokumen resmi"
+                            />
+                        </Field>
+                        <fieldset className="flex flex-col gap-2">
+                            <legend className="mb-2 text-sm leading-none font-medium">
+                                Misi
+                            </legend>
+                            {missions.map((mission, i) => (
+                                <div key={i} className="flex items-start gap-2">
+                                    <span className="mt-3 w-6 shrink-0 text-label-md text-muted-foreground tabular-nums">
+                                        {i + 1}.
+                                    </span>
+                                    <div className="flex-1">
+                                        <Textarea
+                                            aria-label={`Misi ${i + 1}`}
+                                            rows={2}
+                                            maxLength={300}
+                                            value={mission}
+                                            aria-invalid={
+                                                errors[`missions.${i}`]
+                                                    ? true
+                                                    : undefined
+                                            }
+                                            onChange={(event) =>
+                                                setMissions((list) =>
+                                                    list.map((item, j) =>
+                                                        i === j
+                                                            ? event.target.value
+                                                            : item,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                        <InputError
+                                            message={errors[`missions.${i}`]}
+                                        />
+                                    </div>
+                                    {missions.length > 1 && (
+                                        <DeleteButton
+                                            label={`Hapus misi ${i + 1}`}
+                                            onClick={() =>
+                                                setMissions((list) =>
+                                                    list.filter(
+                                                        (_, j) => j !== i,
+                                                    ),
+                                                )
+                                            }
+                                        />
+                                    )}
+                                </div>
+                            ))}
+                            <InputError message={errors.missions} />
+                            {missions.length < 10 && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="self-start max-[599px]:w-full"
+                                    onClick={() =>
+                                        setMissions((list) => [...list, ''])
+                                    }
+                                >
+                                    <Icon name="add" />
+                                    Tambah misi
+                                </Button>
+                            )}
+                        </fieldset>
+                        <Button
+                            disabled={processing}
+                            className="self-end max-[599px]:w-full"
+                        >
+                            {processing ? <Spinner /> : <Icon name="check" />}
+                            Simpan isi kartu
+                        </Button>
+                    </>
+                )}
+            </Form>
+        </Panel>
     );
 }
