@@ -161,14 +161,6 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
     },
     {
         item: () => ({
-            label: 'Pengumuman',
-            href: announcementsPanel.url(),
-            icon: 'campaign',
-        }),
-        roles: ['admin', 'kepala_sekolah', 'pembina'],
-    },
-    {
-        item: () => ({
             label: 'Riwayat aktivitas',
             short: 'Riwayat',
             href: activityLog.url(),
