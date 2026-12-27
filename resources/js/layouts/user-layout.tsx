@@ -55,7 +55,7 @@ const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin', 'pembina'];
 
 /** Menu sesuai peran (PU-03): siswa dan pegawai melihat Riwayat, guru Jurnal, wali kelas Kelas. */
 function useNav() {
-    const roles = usePage().props.auth.roles;
+    const { roles, prays } = usePage().props.auth;
     const isStudent = roles.includes('siswa');
     const isTeacher = roles.includes('guru');
     const isHomeroom = roles.includes('wali_kelas');
@@ -76,9 +76,13 @@ function useNav() {
         { label: 'Beranda', href: beranda.url(), icon: 'home' },
         { label: 'Jadwal', href: schedule.url(), icon: 'calendar_month' },
         { label: 'Riwayat', href: history.url(), icon: 'history' },
-        ...(isStudent
+        ...(prays
             ? ([
                   { label: 'Sholat', href: prayers.url(), icon: 'mosque' },
+              ] as NavItem[])
+            : []),
+        ...(isStudent
+            ? ([
                   { label: 'Kegiatan', href: activities.url(), icon: 'groups' },
               ] as NavItem[])
             : []),

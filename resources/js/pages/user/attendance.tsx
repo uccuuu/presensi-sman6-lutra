@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage, usePoll } from '@inertiajs/react';
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
@@ -38,21 +38,32 @@ export default function Attendance({
     const masukClosed = day !== null && !today.masuk && !canMasuk;
     const canPulang =
         day !== null && !today.pulang && (pastCheckOut || today.earlyLeave);
-    const [kind, setKind] = useState<Kind | null>(
-        canMasuk ? 'masuk' : canPulang ? 'pulang' : null,
-    );
-    const [capturing, setCapturing] = useState(false);
-    const label = kind === 'pulang' ? 'Absen Pulang' : 'Absen Masuk';
+    // Pilihan pengguna berlaku selama jenis itu masih terbuka; tanpa pilihan, masuk didahulukan.
+    const [picked, setPicked] = useState<Kind | null>(null);
+    const kind =
+        picked === 'pulang' && canPulang
+            ? 'pulang'
+            : canMasuk
+              ? 'masuk'
+              : canPulang
+                ? 'pulang'
+                : null;
+    const [capturing, setCapturing] = useState<Kind | null>(null);
+    const { prays } = usePage().props.auth;
+    // Jam buka dan tutup dihitung server; diperbarui selama halaman terbuka.
+    usePoll(60_000, { only: ['today'], onNetworkError: () => false });
 
-    if (capturing && kind) {
+    if (capturing) {
+        const label = capturing === 'pulang' ? 'Absen Pulang' : 'Absen Masuk';
+
         return (
             <UserLayout title={label} width="narrow">
                 <OnSiteCapture
                     title={label}
                     area={area}
                     url={store.url()}
-                    data={{ type: kind }}
-                    onCancel={() => setCapturing(false)}
+                    data={{ type: capturing }}
+                    onCancel={() => setCapturing(null)}
                     onDone={() => router.visit(beranda.url())}
                 />
             </UserLayout>
@@ -131,7 +142,7 @@ export default function Attendance({
                         status={today.masuk ? today.status : null}
                         disabled={!canMasuk}
                         selected={kind === 'masuk'}
-                        onSelect={() => setKind('masuk')}
+                        onSelect={() => setPicked('masuk')}
                     />
                     <Option
                         icon="logout"
@@ -148,9 +159,9 @@ export default function Attendance({
                         done={today.pulang !== null}
                         disabled={!canPulang}
                         selected={kind === 'pulang'}
-                        onSelect={() => setKind('pulang')}
+                        onSelect={() => setPicked('pulang')}
                     />
-                    {isStudent && (
+                    {prays && (
                         <LinkRow
                             href={prayers.url()}
                             icon="mosque"
@@ -177,11 +188,10 @@ export default function Attendance({
                 </div>
             </section>
 
-            {(canMasuk || canPulang) && (
+            {kind && (
                 <Button
                     className="w-full md:ml-auto md:w-auto md:min-w-64"
-                    disabled={!kind}
-                    onClick={() => setCapturing(true)}
+                    onClick={() => setCapturing(kind)}
                 >
                     <Icon name="map" />
                     Lanjut ke peta

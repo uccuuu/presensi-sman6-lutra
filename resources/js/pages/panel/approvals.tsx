@@ -6,7 +6,7 @@ import type {
 import UserLayout from '@/layouts/user-layout';
 import { index } from '@/routes/panel/approvals';
 
-/** Persetujuan pengajuan guru dan pegawai (PA-15, FR-REQ-03). */
+/** Persetujuan pengajuan guru, pegawai, dan siswa tanpa wali kelas (PA-15, FR-REQ-03). */
 export default function Approvals({
     status,
     requests,
@@ -17,8 +17,8 @@ export default function Approvals({
     return (
         <UserLayout title="Persetujuan pengajuan" panel>
             <p className="-mt-2 text-sm font-medium text-muted-foreground">
-                Izin, sakit, dinas luar, dan cepat pulang dari guru dan tenaga
-                kependidikan.
+                Izin, sakit, dinas luar, dan cepat pulang dari guru, tenaga
+                kependidikan, dan siswa yang kelasnya belum punya wali kelas.
             </p>
             <ApprovalTabs
                 status={status}

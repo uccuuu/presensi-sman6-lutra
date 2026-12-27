@@ -141,23 +141,23 @@ Tabel 3.3.1 Penentuan status harian:
 
 ### 3.5 Presensi sholat
 
-| ID         | Kebutuhan                                                                                                              | Prioritas | Kode         |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------- | --------- | ------------ |
-| FR-PRAY-01 | Siswa dapat absen Dhuha, Dzuhur, dan Ashar hanya dalam rentang waktu yang diatur admin, di dalam area, dengan swafoto. | W         | BE-17, PU-05 |
-| FR-PRAY-02 | Pada hari Jumat, siswa laki-laki absen Jumat sebagai ganti Dzuhur.                                                     | W         | BE-17        |
-| FR-PRAY-03 | Siswi dapat memilih Berhalangan sebagai ganti absen sholat. Pilihan ini tidak tampil untuk siswa laki-laki.            | W         | BE-17        |
-| FR-PRAY-04 | Siswa laki-laki yang tidak absen dalam rentang waktu mendapat tanda Tidak sholat setelah rentang berakhir.             | W         | BE-17        |
-| FR-PRAY-05 | Tanda Tidak sholat dan data berhalangan hanya dapat dilihat oleh siswa yang bersangkutan, wali kelasnya, dan admin.    | W         | BE-18        |
+| ID         | Kebutuhan                                                                                                                                                                                  | Prioritas | Kode         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------ |
+| FR-PRAY-01 | Siswa dapat absen Dhuha, Dzuhur, dan Ashar hanya dalam rentang waktu yang diatur admin, di dalam area, dengan swafoto.                                                                     | W         | BE-17, PU-05 |
+| FR-PRAY-02 | Pada hari Jumat, siswa laki-laki absen Jumat sebagai ganti Dzuhur.                                                                                                                         | W         | BE-17        |
+| FR-PRAY-03 | Siswi dapat memilih Berhalangan sebagai ganti absen sholat. Pilihan ini tidak tampil untuk siswa laki-laki.                                                                                | W         | BE-17        |
+| FR-PRAY-04 | Siswa laki-laki yang tidak absen dalam rentang waktu mendapat tanda Tidak sholat setelah rentang berakhir, kecuali yang izin atau sakit. Presensi sholat hanya untuk siswa beragama Islam. | W         | BE-17        |
+| FR-PRAY-05 | Tanda Tidak sholat dan data berhalangan hanya dapat dilihat oleh siswa yang bersangkutan, wali kelasnya, dan admin.                                                                        | W         | BE-18        |
 
 ### 3.6 Pengajuan dan persetujuan
 
-| ID        | Kebutuhan                                                                                       | Prioritas | Kode         |
-| --------- | ----------------------------------------------------------------------------------------------- | --------- | ------------ |
-| FR-REQ-01 | Siswa mengajukan izin atau sakit dengan foto surat bertanda tangan orang tua, dan cepat pulang. | W         | BE-16, PU-09 |
-| FR-REQ-02 | Guru dan pegawai mengajukan izin, sakit, dinas luar, dan cepat pulang dengan lampiran.          | W         | BE-16, PU-09 |
-| FR-REQ-03 | Pengajuan siswa disetujui wali kelas; pengajuan guru dan pegawai disetujui admin.               | W         | BE-16        |
-| FR-REQ-04 | Pengajuan berstatus Menunggu, Disetujui, atau Ditolak. Penolakan wajib menyertakan alasan.      | W         | BE-16        |
-| FR-REQ-05 | Pengajuan yang disetujui mengubah status harian pada tanggal terkait.                           | W         | BE-12, BE-16 |
+| ID        | Kebutuhan                                                                                                                      | Prioritas | Kode         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------ |
+| FR-REQ-01 | Siswa mengajukan izin atau sakit dengan foto surat bertanda tangan orang tua, dan cepat pulang.                                | W         | BE-16, PU-09 |
+| FR-REQ-02 | Guru dan pegawai mengajukan izin, sakit, dinas luar, dan cepat pulang dengan lampiran.                                         | W         | BE-16, PU-09 |
+| FR-REQ-03 | Pengajuan siswa disetujui wali kelas; pengajuan guru, pegawai, dan siswa yang kelasnya belum punya wali kelas disetujui admin. | W         | BE-16        |
+| FR-REQ-04 | Pengajuan berstatus Menunggu, Disetujui, atau Ditolak. Penolakan wajib menyertakan alasan.                                     | W         | BE-16        |
+| FR-REQ-05 | Pengajuan yang disetujui mengubah status harian pada tanggal terkait.                                                          | W         | BE-12, BE-16 |
 
 ### 3.7 Koreksi presensi
 
