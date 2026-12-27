@@ -80,7 +80,7 @@ export default function Profile() {
                     >
                         <Icon name="lock" className="text-primary" />
                         <span className="flex-1 text-label-lg">
-                            Kata sandi dan passkey
+                            Ganti kata sandi
                         </span>
                         <Icon
                             name="chevron_right"

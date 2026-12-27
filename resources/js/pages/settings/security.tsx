@@ -2,8 +2,6 @@ import { Form, usePage } from '@inertiajs/react';
 import { useRef } from 'react';
 import SecurityController from '@/actions/App/Http/Controllers/Settings/SecurityController';
 import InputError from '@/components/input-error';
-import type { Props as ManagePasskeysProps } from '@/components/manage-passkeys';
-import ManagePasskeys from '@/components/manage-passkeys';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
@@ -15,9 +13,9 @@ import { edit as profile } from '@/routes/profile';
 // oxfmt-ignore
 type Props = {
     passwordRules: string;
-} & ManagePasskeysProps;
+};
 
-/** Keamanan akun panel: ganti kata sandi dan kelola passkey. */
+/** Keamanan akun panel: ganti kata sandi. */
 export default function Security(props: Props) {
     const { auth } = usePage().props;
     const passwordInput = useRef<HTMLInputElement>(null);
@@ -115,10 +113,6 @@ export default function Security(props: Props) {
                         )}
                     </Form>
                 </Panel>
-                <ManagePasskeys
-                    canManagePasskeys={props.canManagePasskeys}
-                    passkeys={props.passkeys}
-                />
             </div>
         </UserLayout>
     );
