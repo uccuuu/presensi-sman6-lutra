@@ -13,7 +13,7 @@ use Intervention\Image\Format;
 use Intervention\Image\Laravel\Facades\Image;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Foto profil pilihan pengguna sendiri; siswa hanya bisa melihat fotonya sendiri, guru dan pengelola melihat semua. */
+/** Foto profil: siswa dan tenaga kependidikan hanya melihat fotonya sendiri, pembina anggota kegiatannya, guru dan pengelola semua. */
 class ProfilePhotoController extends Controller
 {
     public function update(Request $request): RedirectResponse
@@ -54,7 +54,10 @@ class ProfilePhotoController extends Controller
 
     public function show(Request $request, User $user): StreamedResponse
     {
-        abort_if($request->user()?->hasRole(Role::Siswa->value) && ! $user->is($request->user()), 403);
+        $viewer = $request->user() ?? abort(403);
+        abort_unless($user->is($viewer)
+            || $viewer->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value, Role::KepalaSekolah->value, Role::Guru->value, Role::WaliKelas->value])
+            || $user->student?->activities()->where('coach_id', $viewer->id)->exists(), 403);
 
         // URL memuat versi (?v=), jadi aman disimpan lama di cache peramban pengguna.
         return $this->privateFile($user->avatar_path, 'private, max-age=604800, immutable');
