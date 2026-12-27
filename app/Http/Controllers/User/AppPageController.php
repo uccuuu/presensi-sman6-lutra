@@ -275,7 +275,7 @@ class AppPageController extends Controller
                 'title' => config('school.card_title'),
                 'address' => $this->cardAddress(),
                 'place' => config('school.district'),
-                'date' => $profile->card_date?->locale('id')->translatedFormat('d F Y'),
+                'date' => $profile->card_date?->translatedFormat('d F Y'),
                 'principal' => $profile->principal,
                 'principal_nip' => $profile->principal_nip,
                 'vision' => $profile->vision,
