@@ -168,15 +168,6 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
         }),
         roles: ['admin', 'super_admin'],
     },
-    {
-        item: () => ({
-            label: 'Akun dan perangkat',
-            short: 'Akun',
-            href: accounts.url(),
-            icon: 'manage_accounts',
-        }),
-        roles: ['admin', 'super_admin'],
-    },
 ];
 
 const ROLE_LABELS: [Role, string][] = [
