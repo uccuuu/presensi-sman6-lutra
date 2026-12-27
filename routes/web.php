@@ -8,6 +8,7 @@ use App\Http\Controllers\Panel\AdminAccountController;
 use App\Http\Controllers\Panel\AnnouncementController as PanelAnnouncementController;
 use App\Http\Controllers\Panel\ApprovalController;
 use App\Http\Controllers\Panel\AttendanceAreaController;
+use App\Http\Controllers\Panel\CardImageController;
 use App\Http\Controllers\Panel\ClassController;
 use App\Http\Controllers\Panel\JournalController as PanelJournalController;
 use App\Http\Controllers\Panel\MyActivityController;
@@ -150,6 +151,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('panel/pengaturan', [SchoolSettingsController::class, 'index'])->name('panel.settings.index');
     Route::put('panel/pengaturan/hari-sekolah', [SchoolSettingsController::class, 'updateSchoolDays'])->name('panel.settings.school-days');
     Route::put('panel/pengaturan/kartu-pelajar', [SchoolSettingsController::class, 'updateCard'])->name('panel.settings.card');
+    Route::post('panel/pengaturan/kartu-pelajar/{part}', [CardImageController::class, 'store'])->whereIn('part', ['ttd', 'stempel'])->middleware('throttle:10,1')->name('panel.settings.card-image.store');
+    Route::delete('panel/pengaturan/kartu-pelajar/{part}', [CardImageController::class, 'destroy'])->whereIn('part', ['ttd', 'stempel'])->name('panel.settings.card-image.destroy');
+    Route::get('kartu-pelajar/{part}', [CardImageController::class, 'show'])->whereIn('part', ['ttd', 'stempel'])->name('school-card.image');
     Route::put('panel/pengaturan/waktu-sholat', [SchoolSettingsController::class, 'updatePrayerWindows'])->name('panel.settings.prayer-windows');
     Route::get('panel/kalender', [SchoolSettingsController::class, 'calendar'])->name('panel.calendar.index');
     Route::post('panel/kalender', [SchoolSettingsController::class, 'storeCalendarEvent'])->name('panel.calendar.store');

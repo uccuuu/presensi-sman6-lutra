@@ -173,7 +173,7 @@ class SecurityHardeningTest extends TestCase
         $teacher = User::factory()->create()->teacher()->create(['nip' => '1']);
         $period = PromotionPeriod::create(['from_year_id' => $year->id, 'to_year_id' => $year->id, 'opened_by' => $teacher->user_id]);
         $parameters = [
-            'user' => $teacher->user_id, 'class' => $class->id, 'year' => $year->id, 'kind' => 'siswa', 'device' => 1,
+            'user' => $teacher->user_id, 'class' => $class->id, 'year' => $year->id, 'kind' => 'siswa', 'part' => 'ttd', 'device' => 1,
             'activity' => Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler'])->id,
             'event' => CalendarEvent::create(['date' => '2027-01-01', 'type' => 'libur', 'description' => 'Libur'])->id,
             'schedule' => $class->schedules()->create(['teacher_id' => $teacher->id, 'subject_id' => Subject::create(['name' => 'Fisika'])->id, 'day' => 1, 'period' => 1, 'starts_at' => '07:30', 'ends_at' => '08:15'])->id,

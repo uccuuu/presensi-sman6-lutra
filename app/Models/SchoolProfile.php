@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $principal
  * @property string|null $principal_nip
  * @property CarbonImmutable|null $card_date
+ * @property string|null $signature_path
+ * @property string|null $stamp_path
  * @property int|null $late_tolerance_minutes
  */
 #[Fillable(['vision', 'missions', 'principal', 'principal_nip', 'card_date', 'late_tolerance_minutes'])]
@@ -31,6 +33,27 @@ class SchoolProfile extends Model
     public static function current(): self
     {
         return self::first() ?? new self;
+    }
+
+    /**
+     * Blok tanda tangan di sisi depan kartu pelajar.
+     *
+     * @return array<string, string|null>
+     */
+    public function signatureBlock(): array
+    {
+        $image = fn (string $part, ?string $path): ?string => $path
+            ? route('school-card.image', ['part' => $part, 'v' => substr(md5($path), 0, 8)], false)
+            : null;
+
+        return [
+            'place' => config('school.district'),
+            'date' => $this->card_date?->translatedFormat('d F Y'),
+            'principal' => $this->principal,
+            'principal_nip' => $this->principal_nip,
+            'signature' => $image('ttd', $this->signature_path),
+            'stamp' => $image('stempel', $this->stamp_path),
+        ];
     }
 
     /** Batas akhir absen masuk hari ini: jam masuk + toleransi, paling lambat jam pulang. */
