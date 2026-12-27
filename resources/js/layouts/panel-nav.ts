@@ -168,14 +168,6 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
         }),
         roles: ['admin', 'super_admin'],
     },
-    {
-        item: () => ({
-            label: 'Pengaturan',
-            href: settings.url(),
-            icon: 'settings',
-        }),
-        roles: ['admin'],
-    },
 ];
 
 const ROLE_LABELS: [Role, string][] = [
