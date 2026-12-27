@@ -13,6 +13,9 @@ import { edit as security } from '@/routes/security';
 /** Akun saya untuk pengguna panel (admin, kepala sekolah, pembina): nama, email, dan tautan keamanan. */
 export default function Profile() {
     const { auth } = usePage().props;
+    const canRename = (auth.roles as string[]).some((role) =>
+        ['admin', 'super_admin'].includes(role),
+    );
 
     return (
         <UserLayout title="Akun saya" panel>
@@ -32,9 +35,16 @@ export default function Profile() {
                                         name="name"
                                         defaultValue={auth.user.name}
                                         required
+                                        readOnly={!canRename}
                                         autoComplete="name"
                                         aria-invalid={!!errors.name}
                                     />
+                                    {!canRename && (
+                                        <p className="text-sm font-medium text-muted-foreground">
+                                            Nama hanya bisa diubah admin.
+                                            Hubungi admin bila ada salah tulis.
+                                        </p>
+                                    )}
                                     <InputError message={errors.name} />
                                 </div>
                                 <div className="grid gap-2">

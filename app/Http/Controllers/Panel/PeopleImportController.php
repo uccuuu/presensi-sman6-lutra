@@ -119,7 +119,8 @@ class PeopleImportController extends Controller
         $identifierColumn = $kind === 'siswa' ? 'nisn' : 'nip';
 
         $rows = SimpleExcelReader::create((string) $file?->getRealPath(), $type)
-            ->formatHeadersUsing(fn (string $header) => Str::of($header)->trim()->lower()->replace(' ', '_')->toString())
+            // "Kabupaten/Kota" menjadi kunci kabupaten.
+            ->formatHeadersUsing(fn (string $header) => Str::of($header)->before('/')->trim()->lower()->replace(' ', '_')->toString())
             ->take(self::MAX_ROWS + 1)
             ->getRows()
             ->map(fn (array $row) => array_map(fn ($value) => is_string($value) ? trim($value) : $value, $row))
@@ -162,6 +163,9 @@ class PeopleImportController extends Controller
             'rows.*.tanggal_lahir' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             'rows.*.agama' => ['nullable', Rule::in(self::RELIGIONS)],
             'rows.*.alamat' => ['nullable', 'string', 'max:255'],
+            'rows.*.kecamatan' => ['nullable', 'string', 'max:100'],
+            'rows.*.kabupaten' => ['nullable', 'string', 'max:100'],
+            'rows.*.provinsi' => ['nullable', 'string', 'max:100'],
             'rows.*.wali_kelas' => ['nullable', 'distinct', Rule::in($openHomerooms)],
         ], [
             'rows.*.tanggal_lahir.date_format' => 'Tanggal lahir harus sel tanggal Excel atau berformat 14/05/2009.',
@@ -172,7 +176,7 @@ class PeopleImportController extends Controller
             'rows.*.nama' => 'nama', "rows.*.{$identifierColumn}" => Str::upper($identifierColumn),
             'rows.*.jenis_kelamin' => 'jenis kelamin (Laki-laki/Perempuan)', 'rows.*.jabatan' => 'jabatan',
             'rows.*.nis' => 'NIS', 'rows.*.tempat_lahir' => 'tempat lahir', 'rows.*.tanggal_lahir' => 'tanggal lahir',
-            'rows.*.agama' => 'agama ('.implode(', ', self::RELIGIONS).')', 'rows.*.alamat' => 'alamat', 'rows.*.wali_kelas' => 'wali kelas',
+            'rows.*.agama' => 'agama ('.implode(', ', self::RELIGIONS).')', 'rows.*.alamat' => 'alamat', 'rows.*.kecamatan' => 'kecamatan', 'rows.*.kabupaten' => 'kabupaten/kota', 'rows.*.provinsi' => 'provinsi', 'rows.*.wali_kelas' => 'wali kelas',
         ]);
 
         // Kumpulkan alasan per baris; nomor baris mengikuti Excel (baris 1 adalah judul kolom).
@@ -206,6 +210,9 @@ class PeopleImportController extends Controller
                 'birth_date' => $row['tanggal_lahir'] ?? null,
                 'religion' => $row['agama'] ?? null,
                 'address' => ($row['alamat'] ?? '') ?: null,
+                'district' => ($row['kecamatan'] ?? '') ?: null,
+                'regency' => ($row['kabupaten'] ?? '') ?: null,
+                'province' => ($row['provinsi'] ?? '') ?: null,
             ]);
             if (($row['wali_kelas'] ?? '') !== '' && $user->teacher) {
                 $user->assignRole(Role::WaliKelas->value);
@@ -336,7 +343,10 @@ class PeopleImportController extends Controller
                 ['tempat_lahir', 'Tempat Lahir', false, 'Kota atau kabupaten tempat lahir', 'Masamba'],
                 ['tanggal_lahir', 'Tanggal Lahir', false, 'Tanggal yang benar, hari/bulan/tahun', '14/05/2009'],
                 ['agama', 'Agama', false, 'Pilih salah satu: '.implode(', ', self::RELIGIONS), 'Islam'],
-                ['alamat', 'Alamat', false, 'Alamat tempat tinggal, untuk kartu pelajar', 'Jl. Poros Masamba, Desa Baloli'],
+                ['alamat', 'Alamat', false, 'Jalan, dusun, dan desa/kelurahan', 'Jl. Poros Masamba, Desa Baloli'],
+                ['kecamatan', 'Kecamatan', false, 'Kecamatan tempat tinggal; kartu pelajar menampilkan alamat sampai sini', 'Masamba'],
+                ['kabupaten', 'Kabupaten/Kota', false, 'Kabupaten atau kota', 'Luwu Utara'],
+                ['provinsi', 'Provinsi', false, 'Provinsi', 'Sulawesi Selatan'],
             ],
             'pegawai' => [
                 ['nama', 'Nama', true, 'Nama lengkap beserta gelar', 'Siti Aminah, S.E.'],

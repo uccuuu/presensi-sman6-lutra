@@ -14,6 +14,7 @@ use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -50,6 +51,8 @@ class PeopleController extends Controller
                 'nisn' => $student->nisn,
                 'name' => $student->user->name ?? '',
                 'gender' => $student->gender,
+                ...$student->only(self::STUDENT_CARD_FIELDS),
+                'birth_date' => $student->birth_date?->toDateString(),
                 'class_id' => $student->school_class_id,
                 'class' => $student->schoolClass->name ?? null,
                 'status' => $student->status,
@@ -74,6 +77,7 @@ class PeopleController extends Controller
                 ->sortBy('name')->values(),
             'canManageClasses' => $request->user()->can('manage-school'),
             'importColumns' => PeopleImportController::columns('siswa'),
+            'religions' => PeopleImportController::RELIGIONS,
         ]);
     }
 
@@ -143,7 +147,8 @@ class PeopleController extends Controller
         // NISN siswa boleh dikoreksi; username login ikut berubah agar tetap sama dengan NISN.
         $user->update(['name' => $data['name'], ...(isset($data['identifier']) ? ['username' => strtolower($data['identifier'])] : [])]);
         match ($role) {
-            Role::Siswa => $user->student?->update(['nisn' => $data['identifier'], 'gender' => $data['gender'], 'school_class_id' => $data['school_class_id'] ?? null]),
+            Role::Siswa => $user->student?->update(['nisn' => $data['identifier'], 'gender' => $data['gender'], 'school_class_id' => $data['school_class_id'] ?? null,
+                ...Arr::only($data, self::STUDENT_CARD_FIELDS)]),
             Role::Pegawai => $user->staff?->update(['position' => $data['position'] ?? null]),
             Role::Pembina => null,
             default => $user->teacher?->update(['gender' => $data['gender'], 'position' => $data['position'] ?? null]),
@@ -339,6 +344,9 @@ class PeopleController extends Controller
         return back();
     }
 
+    /** Kolom biodata siswa yang tampil di kartu pelajar. */
+    private const STUDENT_CARD_FIELDS = ['nis', 'birth_place', 'birth_date', 'religion', 'address', 'district', 'regency', 'province'];
+
     /** @return array<string, mixed> */
     private function rules(Role $role, ?User $user = null): array
     {
@@ -361,6 +369,17 @@ class PeopleController extends Controller
             'gender' => in_array($role, [Role::Siswa, Role::Guru], true) ? ['required', 'in:L,P'] : null,
             'school_class_id' => $role === Role::Siswa ? ['nullable', 'integer', 'exists:school_classes,id'] : null,
             'position' => in_array($role, [Role::Pegawai, Role::Guru], true) ? ['nullable', 'string', 'max:100'] : null,
+            // Biodata kartu pelajar: sama dengan kolom templat impor siswa.
+            ...($role === Role::Siswa ? [
+                'nis' => ['nullable', 'alpha_num', 'max:30', Rule::unique('students', 'nis')->ignore($user?->student?->id)],
+                'birth_place' => ['nullable', 'string', 'max:100'],
+                'birth_date' => ['nullable', 'date', 'before:today', 'after:1940-01-01'],
+                'religion' => ['nullable', Rule::in(PeopleImportController::RELIGIONS)],
+                'address' => ['nullable', 'string', 'max:255'],
+                'district' => ['nullable', 'string', 'max:100'],
+                'regency' => ['nullable', 'string', 'max:100'],
+                'province' => ['nullable', 'string', 'max:100'],
+            ] : []),
         ]);
     }
 }

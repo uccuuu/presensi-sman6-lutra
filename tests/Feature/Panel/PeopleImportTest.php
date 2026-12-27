@@ -114,12 +114,13 @@ class PeopleImportTest extends TestCase
     public function test_full_gender_words_registered_rows_and_duplicate_nis()
     {
         $first = [
-            ['Nama' => 'Andi Saputra', 'NISN' => '0071234567', 'NIS' => '2024001', 'Jenis Kelamin' => 'Laki-laki'],
+            ['Nama' => 'Andi Saputra', 'NISN' => '0071234567', 'NIS' => '2024001', 'Jenis Kelamin' => 'Laki-laki', 'Alamat' => 'Desa Baloli', 'Kecamatan' => 'Masamba', 'Kabupaten/Kota' => 'Luwu Utara', 'Provinsi' => 'Sulawesi Selatan'],
             ['Nama' => 'Cici', 'NISN' => '0071234569', 'NIS' => '2024002', 'Jenis Kelamin' => 'perempuan'],
         ];
         $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx($first)])
             ->assertOk()->assertHeader('X-Import-Saved', '2');
         $this->assertDatabaseHas('students', ['nisn' => '0071234569', 'gender' => 'P']);
+        $this->assertDatabaseHas('students', ['nisn' => '0071234567', 'district' => 'Masamba', 'regency' => 'Luwu Utara', 'province' => 'Sulawesi Selatan']);
 
         // Berkas yang sama diunggah lagi dengan satu baris baru: hanya baris baru yang masuk.
         $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([...$first,
@@ -156,17 +157,17 @@ class PeopleImportTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('panel.import.template', 'siswa'))->assertOk();
         $path = $response->baseResponse->getFile()->getPathname();
         $this->assertSame(
-            ['Nama', 'NISN', 'NIS', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Alamat'],
+            ['Nama', 'NISN', 'NIS', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Alamat', 'Kecamatan', 'Kabupaten/Kota', 'Provinsi'],
             SimpleExcelReader::create($path, 'xlsx')->getHeaders(),
         );
-        $this->assertCount(8, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->getRows()->all());
+        $this->assertCount(11, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->getRows()->all());
 
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.import.template', 'siswa'))->assertForbidden();
         $this->actingAs($this->admin)->get(route('panel.staff.index', ['jenis' => 'pegawai']))
             ->assertInertia(fn ($page) => $page->component('panel/staff')->where('importColumns.1.key', 'nip')->where('importColumns.1.required', true)->has('importColumns', 3));
         $this->actingAs($this->admin)->get(route('panel.students.index'))
-            ->assertInertia(fn ($page) => $page->has('importColumns', 8)->where('importColumns.0.label', 'Nama'));
+            ->assertInertia(fn ($page) => $page->has('importColumns', 11)->where('importColumns.0.label', 'Nama'));
     }
 
     public function test_student_biodata_is_imported_with_readable_headers_and_dates()
