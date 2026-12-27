@@ -12,6 +12,10 @@ import {
     TH,
 } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
+import { AccountSection } from '@/components/panel/account-section';
+import type { AccountDevice } from '@/components/panel/account-section';
+import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
+import type { ImportColumn } from '@/components/panel/import-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -31,11 +35,11 @@ import {
     store as storeClass,
     update as updateClass,
 } from '@/routes/panel/classes';
-import { index as importPage } from '@/routes/panel/import';
 import {
     store as storePerson,
     update as updatePerson,
 } from '@/routes/panel/people';
+import { index as promotions } from '@/routes/panel/promotions';
 import { index } from '@/routes/panel/students';
 import { activate, store as storeYear } from '@/routes/panel/years';
 
@@ -46,7 +50,10 @@ type Student = {
     gender: 'L' | 'P' | null;
     class_id: number | null;
     class: string | null;
-    status: 'aktif' | 'lulus' | 'pindah';
+    status: 'aktif' | 'lulus' | 'pindah' | 'keluar';
+    device_limit: number;
+    has_initial_password: boolean;
+    devices: AccountDevice[];
 };
 
 type SchoolClass = {
@@ -66,7 +73,11 @@ type Props = {
     classes: SchoolClass[];
     teachers: { id: number; name: string }[];
     canManageClasses: boolean;
+    importColumns: ImportColumn[];
 };
+
+/** Membuka dialog impor; kelas tujuan terisi bila dibuka dari baris kelas. */
+type OpenImport = (classId: number | null) => void;
 
 const STATUS: Record<
     Student['status'],
@@ -75,11 +86,14 @@ const STATUS: Record<
     aktif: ['Aktif', 'hadir'],
     lulus: ['Lulus', 'keterangan'],
     pindah: ['Pindah', 'perhatian'],
+    keluar: ['Keluar', 'perhatian'],
 };
 
 /** Data siswa dan kelas (PA-08, FR-DATA-01 sampai FR-DATA-03). */
 export default function Students(props: Props) {
     const [tab, setTab] = useState<'siswa' | 'kelas'>('siswa');
+    // undefined = tertutup; null = tanpa kelas; angka = kelas tujuan.
+    const [importing, setImporting] = useState<number | null | undefined>();
 
     return (
         <UserLayout title="Data siswa dan kelas" panel>
@@ -114,16 +128,31 @@ export default function Students(props: Props) {
                 </div>
             )}
             {tab === 'siswa' ? (
-                <StudentsTab {...props} />
+                <StudentsTab {...props} onImport={setImporting} />
             ) : (
-                <ClassesTab {...props} />
+                <ClassesTab {...props} onImport={setImporting} />
             )}
+            <ImportDialog
+                key={importing ?? 'none'}
+                kind="siswa"
+                columns={props.importColumns}
+                classes={props.classes}
+                classId={importing ?? null}
+                open={importing !== undefined}
+                onClose={() => setImporting(undefined)}
+            />
             <CredentialsDialog />
         </UserLayout>
     );
 }
 
-function StudentsTab({ students, filters, classes }: Props) {
+function StudentsTab({
+    students,
+    filters,
+    classes,
+    canManageClasses,
+    onImport,
+}: Props & { onImport: OpenImport }) {
     const [editing, setEditing] = useState<Student | null>(null);
     const [adding, setAdding] = useState(false);
     const go = useCallback(
@@ -143,8 +172,9 @@ function StudentsTab({ students, filters, classes }: Props) {
     return (
         <>
             <Panel>
-                <div className="flex flex-col gap-3 min-[1100px]:flex-row min-[1100px]:items-center">
-                    <div className="flex flex-1 flex-col gap-3 min-[600px]:flex-row">
+                {/* Cari, saring, unduh templat, impor, dan tambah dalam satu baris bila muat. */}
+                <div className="flex flex-col gap-3 min-[840px]:flex-row min-[840px]:flex-wrap min-[840px]:items-center">
+                    <div className="flex min-w-0 flex-col gap-3 min-[600px]:flex-row min-[840px]:min-w-[24rem] min-[840px]:flex-1">
                         <SearchInput
                             value={filters.q ?? ''}
                             placeholder="Cari NISN atau nama siswa"
@@ -169,17 +199,29 @@ function StudentsTab({ students, filters, classes }: Props) {
                             ))}
                         </Select>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex">
-                        <Button asChild variant="outline" className="min-h-12">
-                            <Link
-                                href={importPage.url({
-                                    query: { jenis: 'siswa' },
-                                })}
-                            >
-                                <Icon name="upload_file" />
-                                Impor Excel
-                            </Link>
+                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex min-[600px]:flex-wrap">
+                        <TemplateButton kind="siswa" />
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="min-h-12"
+                            onClick={() => onImport(filters.kelas ?? null)}
+                        >
+                            <Icon name="upload_file" />
+                            Impor Excel
                         </Button>
+                        {canManageClasses && (
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="min-h-12"
+                            >
+                                <Link href={promotions.url()}>
+                                    <Icon name="school" />
+                                    Kenaikan kelas
+                                </Link>
+                            </Button>
+                        )}
                         <Button
                             type="button"
                             className="min-h-12"
@@ -194,6 +236,7 @@ function StudentsTab({ students, filters, classes }: Props) {
 
             {students.total === 0 ? (
                 <EmptyState
+                    figure="siswa"
                     title={
                         filters.q || filters.kelas
                             ? 'Siswa tidak ditemukan'
@@ -314,8 +357,7 @@ function StudentsTab({ students, filters, classes }: Props) {
                 <DialogContent>
                     <DialogTitle>Tambah siswa</DialogTitle>
                     <DialogDescription>
-                        NISN menjadi username dan tidak bisa diubah setelah
-                        disimpan.
+                        NISN menjadi username untuk masuk.
                     </DialogDescription>
                     <Form
                         {...storePerson.form('siswa')}
@@ -362,11 +404,24 @@ function StudentsTab({ students, filters, classes }: Props) {
                     <DialogTitle>Ubah data siswa</DialogTitle>
                     <DialogDescription>NISN {editing?.nisn}</DialogDescription>
                     {editing && (
-                        <EditStudent
-                            student={editing}
-                            classes={classes}
-                            onDone={() => setEditing(null)}
-                        />
+                        <>
+                            <EditStudent
+                                student={editing}
+                                classes={classes}
+                                onDone={() => setEditing(null)}
+                            />
+                            <AccountSection
+                                userId={editing.user_id}
+                                name={editing.name}
+                                deviceLimit={editing.device_limit}
+                                hasInitialPassword={
+                                    editing.has_initial_password
+                                }
+                                devices={editing.devices}
+                                formId="edit-student"
+                                onDeleted={() => setEditing(null)}
+                            />
+                        </>
                     )}
                 </DialogContent>
             </Dialog>
@@ -468,6 +523,7 @@ function EditStudent({
     return (
         <Form
             {...updatePerson.form(student.user_id)}
+            id="edit-student"
             options={{ preserveScroll: true }}
             onSuccess={() =>
                 status === student.status
@@ -480,8 +536,22 @@ function EditStudent({
             }
             className="flex flex-col gap-4"
         >
-            {({ processing, errors }) => (
+            {({ errors }) => (
                 <>
+                    <Field id="nisn" label="NISN" error={errors.identifier}>
+                        <Input
+                            id="nisn"
+                            name="identifier"
+                            defaultValue={student.nisn}
+                            inputMode="numeric"
+                            maxLength={20}
+                            required
+                        />
+                        <p className="text-sm font-medium text-muted-foreground">
+                            NISN juga username masuk; mengubahnya mengubah
+                            username siswa.
+                        </p>
+                    </Field>
                     <StudentFields
                         classes={classes}
                         errors={errors}
@@ -495,28 +565,32 @@ function EditStudent({
                             name="status_view"
                             value={status}
                             onChange={setStatus}
+                            columns={4}
                             options={[
                                 ['aktif', 'Aktif'],
                                 ['lulus', 'Lulus'],
                                 ['pindah', 'Pindah'],
+                                ['keluar', 'Keluar'],
                             ]}
                         />
                         <p className="text-sm font-medium text-muted-foreground">
-                            Siswa lulus atau pindah tidak bisa masuk lagi,
-                            tetapi riwayatnya tetap tersimpan.
+                            Siswa lulus, pindah, atau keluar tidak bisa masuk
+                            lagi, tetapi riwayatnya tetap tersimpan.
                         </p>
                     </div>
-                    <Button disabled={processing} className="min-h-12">
-                        {processing && <Spinner />}
-                        Simpan perubahan
-                    </Button>
                 </>
             )}
         </Form>
     );
 }
 
-function ClassesTab({ year, years, classes, teachers }: Props) {
+function ClassesTab({
+    year,
+    years,
+    classes,
+    teachers,
+    onImport,
+}: Props & { onImport: OpenImport }) {
     const [editing, setEditing] = useState<SchoolClass | 'new' | null>(null);
     const [addingYear, setAddingYear] = useState(false);
 
@@ -575,6 +649,7 @@ function ClassesTab({ year, years, classes, teachers }: Props) {
 
             {classes.length === 0 ? (
                 <EmptyState
+                    figure="siswa"
                     title="Belum ada kelas"
                     description={
                         year
@@ -587,7 +662,14 @@ function ClassesTab({ year, years, classes, teachers }: Props) {
                     head={
                         <tr>
                             <th className={TH}>Kelas</th>
-                            <th className={TH}>Tingkat</th>
+                            <th
+                                className={cn(
+                                    TH,
+                                    'hidden min-[600px]:table-cell',
+                                )}
+                            >
+                                Tingkat
+                            </th>
                             <th className={TH}>Wali kelas</th>
                             <th className={cn(TH, 'text-right')}>Siswa</th>
                             <th className={cn(TH, 'text-right')}>
@@ -601,7 +683,14 @@ function ClassesTab({ year, years, classes, teachers }: Props) {
                             <td className={cn(TD, 'text-base font-medium')}>
                                 {schoolClass.name}
                             </td>
-                            <td className={TD}>{schoolClass.grade}</td>
+                            <td
+                                className={cn(
+                                    TD,
+                                    'hidden min-[600px]:table-cell',
+                                )}
+                            >
+                                {schoolClass.grade}
+                            </td>
                             <td className={TD}>
                                 {schoolClass.homeroom ?? '-'}
                             </td>
@@ -609,10 +698,24 @@ function ClassesTab({ year, years, classes, teachers }: Props) {
                                 {schoolClass.students_count}
                             </td>
                             <td className={cn(TD, 'py-1 text-right')}>
-                                <EditButton
-                                    label={`Ubah kelas ${schoolClass.name}`}
-                                    onClick={() => setEditing(schoolClass)}
-                                />
+                                <div className="-mr-2 flex items-center justify-end min-[840px]:mr-0 min-[840px]:gap-1">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className="min-h-12 min-w-12 px-0 text-primary min-[840px]:px-4"
+                                        aria-label={`Impor siswa kelas ${schoolClass.name}`}
+                                        onClick={() => onImport(schoolClass.id)}
+                                    >
+                                        <Icon name="upload_file" />
+                                        <span className="hidden min-[840px]:inline">
+                                            Impor siswa
+                                        </span>
+                                    </Button>
+                                    <EditButton
+                                        label={`Ubah kelas ${schoolClass.name}`}
+                                        onClick={() => setEditing(schoolClass)}
+                                    />
+                                </div>
                             </td>
                         </tr>
                     ))}

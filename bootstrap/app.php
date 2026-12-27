@@ -1,8 +1,9 @@
 <?php
 
 use App\Http\Middleware\EnsurePasswordIsChanged;
-use App\Http\Middleware\EnsureTwoFactorForAdmins;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -19,10 +20,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['sidebar_state']);
 
         $middleware->web(append: [
+            SecurityHeaders::class,
+            EnsureUserIsActive::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
             EnsurePasswordIsChanged::class,
-            EnsureTwoFactorForAdmins::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

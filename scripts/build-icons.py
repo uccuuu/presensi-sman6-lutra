@@ -1,5 +1,5 @@
 """
-Subset Material Symbols Rounded (wght 500, FILL 0, GRAD 0, opsz 24) to the icons the app uses.
+Subset Material Symbols Rounded (wght 400-500, FILL 0-1, opsz 20-24 variabel; GRAD 0) to the icons the app uses.
 
 The full variable font is 5 MB; the subset is a few KB. Icons are addressed by codepoint
 (resources/js/components/icon-codepoints.ts), not by ligature, so the font carries no letters.
@@ -21,9 +21,9 @@ ICONS = sorted({
     'school', 'badge', 'fact_check', 'check', 'close', 'edit', 'download', 'upload_file', 'bar_chart',
     'dashboard', 'settings', 'event', 'manage_accounts', 'smartphone', 'manage_history', 'search',
     'filter_list', 'arrow_back', 'refresh', 'visibility', 'visibility_off', 'help', 'menu',
-    'power_settings_new', 'swap_horiz', 'add', 'delete', 'chevron_right',
+    'power_settings_new', 'swap_horiz', 'add', 'delete', 'person_remove', 'chevron_right', 'draw', 'undo', 'more_vert',
     # status dan dialog
-    'check_circle', 'cancel', 'error', 'schedule', 'do_not_disturb_on', 'assignment', 'logout', 'lock',
+    'check_circle', 'cancel', 'error', 'schedule', 'do_not_disturb_on', 'assignment', 'logout', 'lock', 'passkey',
 })
 
 # Nama ikon yang glyph-nya di font bernama lain.
@@ -39,7 +39,9 @@ missing = [name for name in ICONS if name not in codepoints]
 if missing:
     raise SystemExit(f'Ikon tidak ada di font: {missing}')
 
-font = instantiateVariableFont(font, {'FILL': 0, 'GRAD': 0, 'opsz': 24, 'wght': 500})
+# Sumbu wght (400 sampai 500), FILL (0 sampai 1), dan opsz (20 sampai 24) tetap variabel: ketebalan diatur per lebar layar
+# dan ikon menu aktif terisi lewat CSS. GRAD dikunci 0.
+font = instantiateVariableFont(font, {'GRAD': 0, 'opsz': (20, 24), 'wght': (400, 500), 'FILL': (0, 1)})
 options = Options()
 options.flavor = 'woff2'
 options.layout_features = []

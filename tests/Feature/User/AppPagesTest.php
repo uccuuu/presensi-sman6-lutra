@@ -124,7 +124,7 @@ class AppPagesTest extends TestCase
 
     public function test_admins_cannot_open_attendee_pages()
     {
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $this->actingAs($admin)->get(route('beranda'))->assertForbidden();
     }
 }

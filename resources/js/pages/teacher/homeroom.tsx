@@ -9,6 +9,7 @@ import {
     announcement,
     approvals,
     correction,
+    promotion as homeroomPromotion,
     recap,
     selfies,
 } from '@/routes/homeroom';
@@ -24,6 +25,7 @@ type Props = {
         tidak_sholat: number;
     };
     pending: number;
+    promotion: { submitted: boolean } | null;
 };
 
 /** Hub wali kelas: ringkasan hari ini dan pintu ke pengelolaan kelas. */
@@ -32,6 +34,7 @@ export default function Homeroom({
     date,
     summary,
     pending,
+    promotion,
 }: Props) {
     const stats: [string, number, IconName, string][] = [
         ['Hadir', summary.hadir, 'check_circle', 'text-on-status-hadir'],
@@ -138,8 +141,30 @@ export default function Homeroom({
                         href={announcement.url()}
                         icon="campaign"
                         label="Pengumuman kelas"
-                        last
+                        last={!promotion}
                     />
+                    {promotion && (
+                        <Row
+                            href={homeroomPromotion.url()}
+                            icon="school"
+                            label="Kenaikan kelas"
+                            extra={
+                                <Chip
+                                    tone={
+                                        promotion.submitted
+                                            ? 'hadir'
+                                            : 'perhatian'
+                                    }
+                                    label={
+                                        promotion.submitted
+                                            ? 'Terkirim'
+                                            : 'Perlu dikonfirmasi'
+                                    }
+                                />
+                            }
+                            last
+                        />
+                    )}
                 </nav>
             </div>
         </UserLayout>
