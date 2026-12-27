@@ -28,7 +28,7 @@ class ClassController extends Controller
     public function schedules(Request $request): Response
     {
         Gate::authorize('manage-school');
-        $year = AcademicYear::where('is_active', true)->first();
+        $year = AcademicYear::active();
         $classes = $year ? SchoolClass::where('academic_year_id', $year->id)->orderBy('grade')->orderBy('name')->get(['id', 'name']) : collect();
         $class = $classes->firstWhere('id', $request->integer('kelas')) ?? $classes->first();
 
@@ -85,7 +85,7 @@ class ClassController extends Controller
     {
         Gate::authorize('manage-school');
 
-        $year = AcademicYear::where('is_active', true)->first();
+        $year = AcademicYear::active();
         if (! $year) {
             return back()->withErrors(['name' => 'Aktifkan tahun ajaran terlebih dahulu.']);
         }
@@ -166,8 +166,7 @@ class ClassController extends Controller
     private function saved(Request $request, string $description): RedirectResponse
     {
         activity('kelas')->causedBy($request->user())->log($description);
-        Inertia::flash('toast', ['type' => 'success', 'message' => $description.'.']);
 
-        return back();
+        return $this->success($description.'.');
     }
 }

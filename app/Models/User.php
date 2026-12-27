@@ -41,11 +41,6 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasPushSubscriptions, HasRoles, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     /** @var list<string> */
     protected $appends = ['avatar'];
 
@@ -61,6 +56,7 @@ class User extends Authenticatable
             : null);
     }
 
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [

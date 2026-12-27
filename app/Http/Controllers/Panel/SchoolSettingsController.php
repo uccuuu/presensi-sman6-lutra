@@ -126,8 +126,7 @@ class SchoolSettingsController extends Controller
     private function saved(Request $request, string $description, array $changes): RedirectResponse
     {
         activity('pengaturan')->causedBy($request->user())->withProperties($changes)->log($description);
-        Inertia::flash('toast', ['type' => 'success', 'message' => $description.'.']);
 
-        return back();
+        return $this->success($description.'.');
     }
 }

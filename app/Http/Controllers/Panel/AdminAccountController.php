@@ -52,9 +52,8 @@ class AdminAccountController extends Controller
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Akun {$data['role']} {$user->name} dibuat");
 
         Inertia::flash('credentials', ['username' => $user->username, 'password' => $password, 'must_change' => true]);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Akun dibuat.']);
 
-        return back();
+        return $this->success('Akun dibuat.');
     }
 
     /** Menukar peran admin dan kepala sekolah tanpa menyentuh peran lain (guru, wali kelas). */
@@ -67,9 +66,8 @@ class AdminAccountController extends Controller
         $user->removeRole($role === Role::Admin->value ? Role::KepalaSekolah->value : Role::Admin->value);
         $user->assignRole($role);
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Peran {$user->name} diubah menjadi {$role}");
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Peran diperbarui.']);
 
-        return back();
+        return $this->success('Peran diperbarui.');
     }
 
     private function authorizeSuperAdmin(Request $request): void

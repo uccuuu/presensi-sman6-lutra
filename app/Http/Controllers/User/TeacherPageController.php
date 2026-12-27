@@ -164,7 +164,7 @@ class TeacherPageController extends Controller
     {
         $class = $this->homeroomClass($request);
         $period = in_array($request->query('periode'), ['bulan-lalu', 'tahun'], true) ? $request->query('periode') : 'bulan';
-        $year = $class->academicYear ?? AcademicYear::where('is_active', true)->first();
+        $year = $class->academicYear ?? AcademicYear::active();
         [$from, $to] = match ($period) {
             'bulan-lalu' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()],
             'tahun' => [CarbonImmutable::parse($year->starts_on ?? now()->startOfYear()), now()],
@@ -250,7 +250,7 @@ class TeacherPageController extends Controller
     private function taughtClasses(Teacher $teacher): Collection
     {
         return SchoolClass::whereIn('id', $teacher->schedules()->select('school_class_id'))
-            ->whereHas('academicYear', fn ($q) => $q->where('is_active', true))
+            ->inActiveYear()
             ->orderBy('name')->get(['id', 'name'])
             ->map(fn (SchoolClass $c) => ['id' => $c->id, 'name' => $c->name]);
     }

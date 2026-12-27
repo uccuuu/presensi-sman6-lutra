@@ -16,17 +16,6 @@ use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         $this->configureDefaults();
@@ -66,24 +55,18 @@ class AppServiceProvider extends ServiceProvider
         }
     }
 
-    /**
-     * Abilities that follow the access matrix in SRS section 4.
-     */
+    /** Hak akses sesuai matriks SRS bagian 4. */
     protected function configureGates(): void
     {
         // Area dasar hanya Super Admin; perluasan juga Kepala Sekolah (FR-AREA-01, FR-AREA-03, FR-AREA-05).
         Gate::define('draw-area', fn (User $user) => $user->hasRole(Role::SuperAdmin->value));
-        // Jadwal, pengaturan, kalender, dan kelas kegiatan dikelola Admin.
-        // Data, akun, dan perangkat dikelola Super Admin dan Admin.
+        // Data, akun, dan perangkat: Super Admin dan Admin. Jadwal, pengaturan, kalender, dan kegiatan: Admin.
         Gate::define('manage-accounts', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value]));
         Gate::define('manage-school', fn (User $user) => $user->hasRole(Role::Admin->value));
-        Gate::define('attend', fn (User $user) => $user->hasAnyRole([Role::Guru->value, Role::WaliKelas->value, Role::Pegawai->value, Role::Siswa->value]));
+        Gate::define('attend', fn (User $user) => $user->hasAnyRole(Role::ATTENDEES));
         Gate::define('adjust-area', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::KepalaSekolah->value]));
     }
 
-    /**
-     * Configure default behaviors for production-ready applications.
-     */
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);

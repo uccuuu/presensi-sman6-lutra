@@ -29,13 +29,12 @@ class MarkAbsences extends Command
         }
 
         $date = $now->toDateString();
-        $leaves = LeaveRequest::where('status', 'disetujui')
+        $leaves = LeaveRequest::approvedOn($date)
             ->whereIn('type', ['izin', 'sakit', 'dinas_luar'])
-            ->whereDate('starts_on', '<=', $date)->whereDate('ends_on', '>=', $date)
             ->pluck('type', 'user_id');
 
         $count = 0;
-        User::role([Role::Guru->value, Role::WaliKelas->value, Role::Pegawai->value, Role::Siswa->value])
+        User::role(Role::ATTENDEES)
             ->where('is_active', true)
             ->whereDoesntHave('dailyStatuses', fn ($query) => $query->whereDate('date', $date))
             ->select('id')

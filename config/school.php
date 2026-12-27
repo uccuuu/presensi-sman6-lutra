@@ -1,7 +1,7 @@
 <?php
 
 return [
-    // Kop laporan (FR-REP-03). Logo diletakkan di public/images/logo-sekolah.png.
+    // Identitas sekolah di halaman masuk dan kartu pelajar. Logo: public/images/logo-sekolah.png.
     'name' => env('SCHOOL_NAME', 'SMA Negeri 6 Luwu Utara'),
     'agency' => env('SCHOOL_AGENCY', 'PEMERINTAH PROVINSI SULAWESI SELATAN'),
     'address' => env('SCHOOL_ADDRESS', 'Jl. Poros Beton Km.2 Amassangan Kec. Malangke Barat'),

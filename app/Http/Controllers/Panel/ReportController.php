@@ -46,7 +46,7 @@ class ReportController extends Controller
             'totalRow' => $totalRow ? array_values($totalRow) : null,
             'summary' => $totalRow ? $this->summary($rows, $totalRow) : null,
             'total' => count($rows),
-            'classes' => SchoolClass::whereHas('academicYear', fn ($q) => $q->where('is_active', true))->orderBy('grade')->orderBy('name')->get(['id', 'name']),
+            'classes' => SchoolClass::inActiveYear()->orderBy('grade')->orderBy('name')->get(['id', 'name']),
             'activities' => Activity::orderBy('name')->get(['id', 'name']),
         ]);
     }

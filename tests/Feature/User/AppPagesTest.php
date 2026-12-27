@@ -88,6 +88,7 @@ class AppPagesTest extends TestCase
             ->where('schedules.0.subject', 'Matematika')->where('schedules.0.teacher', 'Bu Rina')->where('forTeacher', false));
         $this->actingAs($this->user)->get(route('history', ['bulan' => '2027-01']))->assertInertia(fn (Assert $page) => $page
             ->where('summary.hadir', 1)->where('summary.terlambat', 1)->has('days', 1));
+        $this->actingAs($this->user)->get(route('history', ['bulan' => 'bukan-bulan']))->assertSessionHasErrors('bulan');
         $this->actingAs($this->user)->get(route('leave-requests.index'))->assertOk();
         $this->actingAs($this->user)->get(route('leave-requests.create'))->assertInertia(fn (Assert $page) => $page->where('isStudent', true));
         $this->actingAs($this->user)->get(route('profil'))->assertOk();

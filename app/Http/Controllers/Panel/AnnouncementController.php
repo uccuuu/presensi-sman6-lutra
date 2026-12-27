@@ -28,7 +28,7 @@ class AnnouncementController extends Controller
         $active = fn ($query) => $query->where('status', 'aktif');
 
         $classes = $schoolWide
-            ? SchoolClass::whereHas('academicYear', fn ($year) => $year->where('is_active', true))
+            ? SchoolClass::inActiveYear()
                 ->withCount(['students' => $active])->orderBy('grade')->orderBy('name')->get()
             : collect();
         $activities = Activity::when(! $schoolWide, fn ($query) => $query->where('coach_id', $user->id))
