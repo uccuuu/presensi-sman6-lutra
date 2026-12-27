@@ -35,7 +35,7 @@ class PeopleTest extends TestCase
         $user = User::where('username', '0071234567')->firstOrFail();
         $this->assertTrue($user->hasRole(Role::Siswa->value));
         $this->assertFalse($user->must_change_password);
-        $this->assertMatchesRegularExpression('/^andi\d{2}$/', (string) $user->initial_password);
+        $this->assertMatchesRegularExpression('/^saputr\d{2}$/', (string) $user->initial_password);
         $this->assertTrue(Hash::check((string) $user->initial_password, $user->password));
         $this->assertSame('0071234567', $user->student?->nisn);
 
