@@ -38,7 +38,7 @@ const COLUMNS: [keyof Row, string, string][] = [
     ['berhalangan', 'B', 'Berhalangan'],
 ];
 
-/** Rekap kelas perwalian untuk rapor (PU-19, FR-REP-04). Unduhan memakai rekap PDF berkop. */
+/** Rekap kelas perwalian untuk rapor (PU-19, FR-REP-04). Unduhan berupa Excel rekap jumlah. */
 export default function Recap({
     class: schoolClass,
     period,
@@ -54,7 +54,7 @@ export default function Recap({
                 school_class_id: schoolClass.id,
                 from,
                 to,
-                format: 'pdf',
+                format: 'xlsx',
             },
         });
 

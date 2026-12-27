@@ -303,7 +303,7 @@ export function AccountSection({
             <ConfirmDialog
                 open={confirming === 'delete'}
                 title={`Hapus akun ${name}?`}
-                description="Akun dan datanya dihapus permanen. Akun yang sudah punya riwayat presensi atau izin tidak bisa dihapus; ubah statusnya menjadi Pindah atau Keluar."
+                description="Akun dan datanya dihapus permanen. Akun yang sudah punya riwayat (presensi, izin, jadwal mengajar, atau jurnal) tidak bisa dihapus; ubah statusnya menjadi Pindah/Keluar untuk siswa atau Nonaktif untuk guru."
                 confirm="Hapus akun"
                 destructive
                 onCancel={() => setConfirming(null)}
