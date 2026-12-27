@@ -263,7 +263,8 @@ class AppPageController extends Controller
             'gender' => $student->gender,
             'birth' => $birth ? implode(', ', $birth) : null,
             'religion' => $student->religion,
-            'address' => $student->address,
+            // Kartu hanya sampai kecamatan, walau data alamat tersimpan sampai provinsi.
+            'address' => implode(', ', array_filter([$student->address, $student->district ? 'Kec. '.$student->district : null])) ?: null,
             'school' => [
                 'agency' => config('school.agency'),
                 'title' => config('school.card_title'),

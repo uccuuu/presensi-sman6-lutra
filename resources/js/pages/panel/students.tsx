@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
@@ -48,6 +48,14 @@ type Student = {
     nisn: string;
     name: string;
     gender: 'L' | 'P' | null;
+    nis: string | null;
+    birth_place: string | null;
+    birth_date: string | null;
+    religion: string | null;
+    address: string | null;
+    district: string | null;
+    regency: string | null;
+    province: string | null;
     class_id: number | null;
     class: string | null;
     status: 'aktif' | 'lulus' | 'pindah' | 'keluar';
@@ -74,6 +82,7 @@ type Props = {
     teachers: { id: number; name: string }[];
     canManageClasses: boolean;
     importColumns: ImportColumn[];
+    religions: string[];
 };
 
 /** Membuka dialog impor; kelas tujuan terisi bila dibuka dari baris kelas. */
@@ -459,6 +468,23 @@ function StudentFields({
     student?: Student;
 }) {
     const [gender, setGender] = useState<'L' | 'P'>(student?.gender ?? 'L');
+    const { religions } = usePage<{ religions: string[] }>().props;
+    const text = (
+        id: keyof Student,
+        label: string,
+        placeholder?: string,
+        maxLength = 100,
+    ) => (
+        <Field id={id} label={label} error={errors[id]}>
+            <Input
+                id={id}
+                name={id}
+                defaultValue={(student?.[id] as string | null) ?? ''}
+                maxLength={maxLength}
+                placeholder={placeholder}
+            />
+        </Field>
+    );
 
     return (
         <>
@@ -505,6 +531,56 @@ function StudentFields({
                     ))}
                 </Select>
             </Field>
+            <fieldset className="flex flex-col gap-4 border-t pt-4">
+                <legend className="text-label-md">
+                    Biodata kartu pelajar (opsional)
+                </legend>
+                {text('nis', 'NIS', 'Contoh: 2024001', 30)}
+                <div className="grid gap-4 min-[480px]:grid-cols-2">
+                    {text('birth_place', 'Tempat lahir', 'Contoh: Masamba')}
+                    <Field
+                        id="birth_date"
+                        label="Tanggal lahir"
+                        error={errors.birth_date}
+                    >
+                        <Input
+                            id="birth_date"
+                            name="birth_date"
+                            type="date"
+                            defaultValue={student?.birth_date ?? ''}
+                            min="1940-01-01"
+                        />
+                    </Field>
+                </div>
+                <Field id="religion" label="Agama" error={errors.religion}>
+                    <Select
+                        id="religion"
+                        name="religion"
+                        defaultValue={student?.religion ?? ''}
+                    >
+                        <option value="">Belum diisi</option>
+                        {religions.map((religion) => (
+                            <option key={religion} value={religion}>
+                                {religion}
+                            </option>
+                        ))}
+                    </Select>
+                </Field>
+                {text(
+                    'address',
+                    'Alamat (jalan, dusun, desa)',
+                    'Contoh: Jl. Poros Masamba, Desa Baloli',
+                    255,
+                )}
+                <div className="grid gap-4 min-[480px]:grid-cols-2">
+                    {text('district', 'Kecamatan', 'Contoh: Masamba')}
+                    {text('regency', 'Kabupaten/Kota', 'Contoh: Luwu Utara')}
+                    {text('province', 'Provinsi', 'Contoh: Sulawesi Selatan')}
+                </div>
+                <p className="text-sm font-medium text-muted-foreground">
+                    Kartu pelajar menampilkan alamat sampai kecamatan.
+                </p>
+            </fieldset>
         </>
     );
 }

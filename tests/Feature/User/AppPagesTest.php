@@ -108,6 +108,11 @@ class AppPagesTest extends TestCase
             ->where('studentCard.school.missions', ['Misi satu'])
             ->where('studentCard.school.address', 'Jl. Poros Beton Km 2 Amassangan, Kecamatan Malangke Barat'));
 
+        // Data alamat sampai provinsi, kartu hanya sampai kecamatan.
+        $this->user->student?->update(['address' => 'Dusun Amassangan, Desa Baloli', 'district' => 'Malangke Barat', 'regency' => 'Luwu Utara', 'province' => 'Sulawesi Selatan']);
+        $this->actingAs($this->user)->get(route('beranda'))->assertInertia(fn (Assert $page) => $page
+            ->where('studentCard.address', 'Dusun Amassangan, Desa Baloli, Kec. Malangke Barat'));
+
         $teacher = User::factory()->create()->assignRole(Role::Guru->value);
         $teacher->teacher()->create(['nip' => '2']);
         $this->actingAs($teacher)->get(route('beranda'))->assertInertia(fn (Assert $page) => $page->where('studentCard', null));
