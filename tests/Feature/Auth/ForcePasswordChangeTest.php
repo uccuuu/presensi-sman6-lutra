@@ -27,7 +27,7 @@ class ForcePasswordChangeTest extends TestCase
 
         $this->actingAs($user)
             ->put(route('user-password.update'), [
-                'current_password' => 'password',
+                // Baru saja masuk dengan sandi ini, jadi tidak diminta lagi.
                 'password' => 'kata-sandi-baru-123',
                 'password_confirmation' => 'kata-sandi-baru-123',
             ])
