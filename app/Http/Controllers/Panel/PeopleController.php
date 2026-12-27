@@ -193,8 +193,10 @@ class PeopleController extends Controller
         abort_if($user->hasRole(Role::SuperAdmin->value), 403);
         $this->authorizeTarget($request, $user);
 
-        [$password, $fields] = CreatePerson::passwordFor($user->hasRole(Role::Admin->value), $user->name);
+        $role = collect(Role::cases())->first(fn (Role $role) => $user->hasRole($role->value)) ?? Role::Guru;
+        [$password, $fields] = CreatePerson::passwordFor($role, $user->name);
         $user->forceFill($fields)->save();
+        $user->endSessions();
 
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi {$user->name} direset");
 
@@ -241,6 +243,12 @@ class PeopleController extends Controller
         $this->authorizeTarget($request, $user);
         abort_if($user->is($request->user()) || $user->hasRole(Role::SuperAdmin->value), 403);
 
+        if ($user->teacher?->homeroomClasses()->exists()) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Guru ini masih wali kelas. Lepaskan dulu sebagai wali kelas di tab Kelas.']);
+
+            return back();
+        }
+
         try {
             DB::transaction(function () use ($user) {
                 $user->student?->delete();
@@ -250,7 +258,7 @@ class PeopleController extends Controller
                 $user->delete();
             });
         } catch (QueryException) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Akun sudah punya riwayat presensi atau izin, jadi tidak bisa dihapus. Ubah statusnya menjadi Pindah atau Keluar.']);
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Akun sudah punya riwayat (presensi, izin, jadwal mengajar, atau jurnal), jadi tidak bisa dihapus. Ubah statusnya menjadi Pindah/Keluar untuk siswa atau Nonaktif untuk guru.']);
 
             return back();
         }

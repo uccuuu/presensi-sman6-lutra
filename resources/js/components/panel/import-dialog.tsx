@@ -80,11 +80,18 @@ export function ImportDialog({
     const [sending, setSending] = useState(false);
     const [problems, setProblems] = useState<string[]>([]);
     const [classError, setClassError] = useState<string | undefined>();
+    /** Ringkasan impor sebagian: sebagian baris tersimpan, sisanya gagal. */
+    const [partial, setPartial] = useState<{
+        saved: number;
+        existing: number;
+        failed: number;
+    } | null>(null);
 
     const reset = () => {
         setFile(null);
         setProblems([]);
         setClassError(undefined);
+        setPartial(null);
         setSending(false);
     };
 
@@ -95,6 +102,7 @@ export function ImportDialog({
         setSending(true);
         setProblems([]);
         setClassError(undefined);
+        setPartial(null);
         const body = new FormData();
         body.append('file', file);
         if (kind === 'siswa' && target) {
@@ -148,9 +156,25 @@ export function ImportDialog({
             link.download = name;
             link.click();
             URL.revokeObjectURL(url);
+            router.reload();
+
+            const failed = Number(response.headers.get('X-Import-Failed') ?? 0);
+            const existing = Number(
+                response.headers.get('X-Import-Existing') ?? 0,
+            );
+            if (failed > 0 || existing > 0) {
+                // Dialog tetap terbuka agar admin melihat ringkasan dan baris yang perlu diperbaiki.
+                setFile(null);
+                setPartial({
+                    saved: Number(response.headers.get('X-Import-Saved') ?? 0),
+                    existing,
+                    failed,
+                });
+
+                return;
+            }
             reset();
             onClose();
-            router.reload();
         } catch {
             setProblems(['Koneksi terputus. Periksa internet lalu coba lagi.']);
         } finally {
@@ -171,8 +195,9 @@ export function ImportDialog({
             <DialogContent size="lg">
                 <DialogTitle>Impor data {NOUNS[kind]} dari Excel</DialogTitle>
                 <DialogDescription>
-                    Isi templat, lalu unggah di sini. Bila ada baris yang salah,
-                    tidak ada data yang disimpan.
+                    Isi templat, lalu unggah di sini. Baris yang salah dilewati
+                    dan dilaporkan; baris yang sudah terdaftar tidak dimasukkan
+                    lagi.
                 </DialogDescription>
 
                 <div className="flex flex-col gap-4">
@@ -252,14 +277,34 @@ export function ImportDialog({
                         />
                     </label>
 
+                    {partial && (
+                        <div
+                            role="status"
+                            className="rounded-md bg-status-perhatian p-3 text-sm font-medium text-on-status-perhatian"
+                        >
+                            <p className="text-label-md">
+                                {partial.saved} akun baru tersimpan
+                                {partial.existing > 0 &&
+                                    `, ${partial.existing} sudah terdaftar`}
+                                {partial.failed > 0 &&
+                                    `, ${partial.failed} baris gagal`}
+                                .
+                            </p>
+                            <p className="mt-1">
+                                {partial.failed > 0
+                                    ? 'Berkas hasil sudah terunduh: lembar Akun berisi username dan sandi awal akun baru, lembar Gagal berisi baris yang gagal beserta alasannya. Perbaiki baris itu lalu unggah lagi; baris yang sudah terdaftar akan dilewati.'
+                                    : 'Berkas berisi username dan sandi awal akun baru sudah terunduh. Baris yang sudah terdaftar dilewati.'}
+                            </p>
+                        </div>
+                    )}
+
                     {problems.length > 0 && (
                         <div
                             role="alert"
                             className="max-h-48 overflow-y-auto rounded-md bg-status-pelanggaran p-3 text-sm font-medium text-on-status-pelanggaran"
                         >
                             <p className="text-label-md">
-                                Tidak ada data yang disimpan. Perbaiki baris
-                                berikut lalu unggah lagi:
+                                Tidak ada data baru yang disimpan:
                             </p>
                             <ul className="mt-1 list-disc pl-5">
                                 {problems.map((line, i) => (
@@ -271,8 +316,9 @@ export function ImportDialog({
 
                     <p className="flex items-start gap-2 rounded-md bg-status-perhatian px-3 py-2 text-sm font-medium text-on-status-perhatian">
                         <Icon name="lock" className="shrink-0 text-xl" />
-                        Bila semua baris benar, berkas berisi username dan sandi
-                        awal langsung terunduh. Simpan berkas itu baik-baik.
+                        Baris yang benar langsung tersimpan dan berkas berisi
+                        username dan sandi awal terunduh. Simpan berkas itu
+                        baik-baik.
                     </p>
 
                     <Button
