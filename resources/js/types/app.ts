@@ -43,7 +43,11 @@ export type StudentCard = {
 export type Today = {
     date: string;
     now: string;
-    schoolDay: { check_in: string; check_out: string } | null;
+    schoolDay: {
+        check_in: string;
+        check_in_until: string;
+        check_out: string;
+    } | null;
     masuk: string | null;
     pulang: string | null;
     status: AttendanceStatus | null;

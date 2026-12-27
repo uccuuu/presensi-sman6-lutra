@@ -148,6 +148,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('panel/pengaturan', [SchoolSettingsController::class, 'index'])->name('panel.settings.index');
     Route::put('panel/pengaturan/hari-sekolah', [SchoolSettingsController::class, 'updateSchoolDays'])->name('panel.settings.school-days');
+    Route::put('panel/pengaturan/kartu-pelajar', [SchoolSettingsController::class, 'updateCard'])->name('panel.settings.card');
     Route::put('panel/pengaturan/waktu-sholat', [SchoolSettingsController::class, 'updatePrayerWindows'])->name('panel.settings.prayer-windows');
     Route::get('panel/kalender', [SchoolSettingsController::class, 'calendar'])->name('panel.calendar.index');
     Route::post('panel/kalender', [SchoolSettingsController::class, 'storeCalendarEvent'])->name('panel.calendar.store');
