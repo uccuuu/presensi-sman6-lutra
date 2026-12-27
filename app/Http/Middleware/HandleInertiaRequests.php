@@ -19,6 +19,7 @@ class HandleInertiaRequests extends Middleware
                 'roles' => $request->user()?->getRoleNames() ?? [],
                 // Untuk ilustrasi tokoh sesuai jenis kelamin (FR-UI-01).
                 'gender' => fn () => $request->user()?->student->gender ?? $request->user()?->teacher?->gender,
+                'prays' => fn () => $request->user()?->student?->prays() ?? false,
             ],
             'school' => [
                 'name' => config('school.name'),
