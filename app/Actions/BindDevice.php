@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -35,18 +36,23 @@ class BindDevice
             return;
         }
 
-        if ($user->devices()->count() >= $user->device_limit) {
-            throw ValidationException::withMessages([
-                'username' => 'Akun ini sudah terdaftar di perangkat lain. Hubungi admin sekolah untuk mereset perangkat.',
-            ]);
-        }
-
         $token = $token !== '' ? $token : Str::random(64);
-        $user->devices()->create([
-            'token_hash' => hash('sha256', $token),
-            'label' => Str::limit((string) $request->userAgent(), 250, ''),
-            'last_used_at' => now(),
-        ]);
+        DB::transaction(function () use ($request, $user, $token) {
+            // Baris akun dikunci: dua perangkat yang masuk bersamaan tidak bisa sama-sama lolos batas perangkat.
+            User::whereKey($user->id)->lockForUpdate()->first();
+
+            if ($user->devices()->count() >= $user->device_limit) {
+                throw ValidationException::withMessages([
+                    'username' => 'Akun ini sudah terdaftar di perangkat lain. Hubungi admin sekolah untuk mereset perangkat.',
+                ]);
+            }
+
+            $user->devices()->create([
+                'token_hash' => hash('sha256', $token),
+                'label' => Str::limit((string) $request->userAgent(), 250, ''),
+                'last_used_at' => now(),
+            ]);
+        });
 
         $request->attributes->set(self::COOKIE, $token);
         Cookie::queue(self::COOKIE, $token, 60 * 24 * 365 * 5, httpOnly: true, sameSite: 'lax');

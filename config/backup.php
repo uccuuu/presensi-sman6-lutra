@@ -30,6 +30,7 @@ return [
                  */
                 'include' => [
                     storage_path('app/private/leave-attachments'),
+                    storage_path('app/private/announcements'),
                 ],
 
                 /*

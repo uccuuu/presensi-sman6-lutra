@@ -61,7 +61,8 @@ class DashboardController extends Controller
         return [
             'date' => $today,
             'groups' => $groups,
-            'pending_leave_requests' => LeaveRequest::where('status', 'menunggu')->count(),
+            'pending_leave_requests' => LeaveRequest::decidedByAdmin()->where('status', 'menunggu')->count(),
+            'pending_student_leaves' => LeaveRequest::whereHas('user.student.schoolClass.homeroomTeacher')->where('status', 'menunggu')->count(),
             'late_today' => DailyStatus::whereDate('date', $today)->where('status', 'terlambat')
                 ->with('user:id,name')->orderByDesc('late_minutes')->limit(5)->get()
                 ->map(fn (DailyStatus $status) => ['user_id' => $status->user_id, 'name' => $status->user->name ?? '', 'minutes' => (int) $status->late_minutes])

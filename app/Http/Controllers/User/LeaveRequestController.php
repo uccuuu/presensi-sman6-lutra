@@ -103,9 +103,7 @@ class LeaveRequestController extends Controller
     {
         $homeroom = $user->student?->schoolClass?->homeroomTeacher?->user;
 
-        return $user->student
-            ? collect([$homeroom])->filter()
-            : User::role(Role::Admin->value)->get();
+        return $homeroom ? collect([$homeroom]) : User::role(Role::Admin->value)->get();
     }
 
     private function ensurePending(LeaveRequest $leave): void
@@ -121,6 +119,9 @@ class LeaveRequestController extends Controller
         }
 
         $end = min($leave->ends_on, now()->startOfDay());
+        $leave->user->student?->prayerAttendances()->where('status', 'tidak_sholat')
+            ->whereDate('date', '>=', $leave->starts_on)->whereDate('date', '<=', $end)->delete();
+
         foreach (CarbonPeriod::create($leave->starts_on, $end) as $date) {
             if (! SchoolCalendar::schoolDay($date)) {
                 continue;

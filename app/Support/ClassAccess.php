@@ -35,6 +35,6 @@ class ClassAccess
         }
 
         return $date->isToday() && $user->teacher !== null
-            && $user->teacher->schedules()->where('school_class_id', $classId)->where('day', $date->isoWeekday())->exists();
+            && $user->teacher->schedules()->inActiveYear()->where('school_class_id', $classId)->where('day', $date->isoWeekday())->exists();
     }
 }

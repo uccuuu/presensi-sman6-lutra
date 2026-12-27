@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Models\CalendarEvent;
+use App\Models\DailyStatus;
+use App\Models\PrayerAttendance;
 use App\Models\PrayerWindow;
 use App\Models\SchoolDay;
 use App\Models\SchoolProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -144,7 +147,12 @@ class SchoolSettingsController extends Controller
             'description' => ['required', 'string', 'max:150'],
         ]);
 
-        CalendarEvent::create($data);
+        $event = CalendarEvent::create($data);
+        if ($event->isHoliday()) {
+            // Libur mendadak yang baru ditandai belakangan: tanda otomatis hari itu tidak berlaku lagi.
+            DailyStatus::whereDate('date', $event->date)->where('status', 'alpa')->where('source', 'otomatis')->delete();
+            PrayerAttendance::whereDate('date', $event->date)->where('status', 'tidak_sholat')->delete();
+        }
 
         return $this->saved($request, 'Kalender akademik ditambah', $data);
     }
@@ -154,6 +162,11 @@ class SchoolSettingsController extends Controller
         Gate::authorize('manage-school');
 
         $event->delete();
+        if ($event->isHoliday() && $event->date->isBefore(today())) {
+            // Ternyata hari sekolah: tetapkan lagi tanda yang tadi dihapus. Hari ini diurus penjadwal pada jam pulang.
+            Artisan::call('presensi:tandai-alpa', ['--tanggal' => $event->date->toDateString()]);
+            Artisan::call('presensi:tandai-tidak-sholat', ['--tanggal' => $event->date->toDateString()]);
+        }
 
         return $this->saved($request, 'Kalender akademik dihapus', $event->only(['date', 'type', 'description']));
     }

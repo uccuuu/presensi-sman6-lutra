@@ -11,13 +11,9 @@ class LeaveRequestPolicy
 {
     public function decide(User $user, LeaveRequest $leave): bool
     {
-        $student = $leave->user->student;
+        $homeroom = $leave->user->student?->schoolClass?->homeroomTeacher;
 
-        if ($student) {
-            return $student->schoolClass?->homeroomTeacher?->user_id === $user->id;
-        }
-
-        return $user->hasRole(Role::Admin->value);
+        return $homeroom ? $homeroom->user_id === $user->id : $user->hasRole(Role::Admin->value);
     }
 
     public function viewAttachment(User $user, LeaveRequest $leave): bool

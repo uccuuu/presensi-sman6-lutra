@@ -1,5 +1,6 @@
-import { router } from '@inertiajs/react';
+import { router, usePoll } from '@inertiajs/react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,6 +29,8 @@ export default function Prayers({ prayers, gender, isSchoolDay, area }: Props) {
     const [capturing, setCapturing] = useState<PrayerToday | null>(null);
     const [excused, setExcused] = useState<PrayerToday | null>(null);
     const [busy, setBusy] = useState(false);
+    // Rentang waktu dibuka dan ditutup oleh jam server.
+    usePoll(60_000, { only: ['prayers'], onNetworkError: () => false });
 
     if (capturing) {
         return (
@@ -148,6 +151,8 @@ export default function Prayers({ prayers, gender, isSchoolDay, area }: Props) {
                                 {
                                     preserveScroll: true,
                                     onStart: () => setBusy(true),
+                                    onError: (errors) =>
+                                        toast.error(errors.attendance),
                                     onFinish: () => {
                                         setBusy(false);
                                         setExcused(null);

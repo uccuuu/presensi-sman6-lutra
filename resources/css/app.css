@@ -300,6 +300,8 @@
     *::after {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
+        /* Tanpa ini animasi berulang (kerangka, pemintal) justru berkedip sangat cepat. */
+        animation-iteration-count: 1 !important;
     }
 }
 

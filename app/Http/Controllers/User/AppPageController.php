@@ -67,7 +67,8 @@ class AppPageController extends Controller
 
     public function prayers(Request $request): Response
     {
-        $student = $this->attendee($request)->student ?? abort(403, 'Presensi sholat hanya untuk siswa.');
+        $student = $this->attendee($request)->student;
+        abort_unless($student?->prays() ?? false, 403, 'Presensi sholat hanya untuk siswa beragama Islam.');
 
         return Inertia::render('user/prayers', [
             'prayers' => $this->prayerToday($student),
@@ -136,7 +137,7 @@ class AppPageController extends Controller
         $teacherId = $user->teacher?->id;
 
         $schedules = Schedule::query()
-            ->when($classId, fn ($q) => $q->where('school_class_id', $classId), fn ($q) => $q->where('teacher_id', $teacherId ?? 0))
+            ->when($classId, fn ($q) => $q->where('school_class_id', $classId), fn ($q) => $q->where('teacher_id', $teacherId ?? 0)->inActiveYear())
             ->with(['subject:id,name', 'teacher.user:id,name', 'schoolClass:id,name'])
             ->orderBy('day')->orderBy('period')->get()
             ->map(fn ($s) => [
@@ -163,6 +164,7 @@ class AppPageController extends Controller
                 'id' => $a->id,
                 'title' => $a->title,
                 'body' => $a->body,
+                'image' => $a->image,
                 'target_type' => $a->target_type,
                 'created_at' => $a->created_at?->toIso8601String(),
             ]),
@@ -294,7 +296,7 @@ class AppPageController extends Controller
         $today = now();
         $filled = $teacher->hasMany(Journal::class)->whereDate('date', $today->toDateString())->get(['school_class_id', 'period']);
 
-        return $teacher->schedules()->where('day', $today->isoWeekday())->with(['schoolClass:id,name', 'subject:id,name'])
+        return $teacher->schedules()->inActiveYear()->where('day', $today->isoWeekday())->with(['schoolClass:id,name', 'subject:id,name'])
             ->orderBy('period')->get()
             ->map(fn (Schedule $s) => [
                 'id' => $s->id,
@@ -365,7 +367,7 @@ class AppPageController extends Controller
     private function prayerToday(Student $student): array
     {
         $now = now();
-        if (! SchoolCalendar::schoolDay($now)) {
+        if (! $student->prays() || ! SchoolCalendar::schoolDay($now)) {
             return [];
         }
         $friday = $now->isFriday() && $student->gender === 'L';

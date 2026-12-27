@@ -9,6 +9,7 @@ use App\Models\Activity;
 use App\Models\CalendarEvent;
 use App\Models\PromotionPeriod;
 use App\Models\SchoolClass;
+use App\Models\Student;
 use App\Models\Subject;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -116,6 +117,21 @@ class SecurityHardeningTest extends TestCase
         $this->actingAs(User::factory()->create()->assignRole(Role::Siswa->value))->get(route('users.photo', $owner))->assertForbidden();
     }
 
+    public function test_outside_coach_only_sees_photos_of_own_members()
+    {
+        $this->seed(RoleSeeder::class);
+        Storage::fake('local')->put('avatars/a.webp', 'x');
+        $coach = User::factory()->create()->assignRole(Role::Pembina->value);
+        $member = User::factory()->create()->assignRole(Role::Siswa->value);
+        $member->forceFill(['avatar_path' => 'avatars/a.webp'])->save();
+        $student = Student::create(['user_id' => $member->id, 'nisn' => '0012345678', 'gender' => 'L']);
+        $activity = Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler', 'coach_id' => $coach->id]);
+
+        $this->actingAs($coach)->get(route('users.photo', $member))->assertForbidden();
+        $activity->members()->attach($student);
+        $this->actingAs($coach)->get(route('users.photo', $member))->assertOk();
+    }
+
     public function test_principal_account_starts_with_a_random_password_that_must_be_changed()
     {
         [$password, $fields] = CreatePerson::passwordFor(Role::KepalaSekolah, 'Muhammad Arif');
@@ -181,5 +197,10 @@ class SecurityHardeningTest extends TestCase
                 $this->assertSame(403, $status, "{$role->value} mendapat {$status} di {$name}");
             }
         }
+    }
+
+    public function test_error_pages_are_in_indonesian()
+    {
+        $this->get('/tidak-ada')->assertNotFound()->assertSee('Halaman tidak ditemukan')->assertDontSee('Not Found');
     }
 }
