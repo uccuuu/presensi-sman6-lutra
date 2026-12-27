@@ -345,7 +345,7 @@ class PeopleController extends Controller
     }
 
     /** Kolom biodata siswa yang tampil di kartu pelajar. */
-    private const STUDENT_CARD_FIELDS = ['nis', 'birth_place', 'birth_date', 'religion', 'address', 'district', 'regency', 'province'];
+    private const STUDENT_CARD_FIELDS = ['nis', 'birth_place', 'birth_date', 'religion', 'address'];
 
     /** @return array<string, mixed> */
     private function rules(Role $role, ?User $user = null): array
@@ -376,9 +376,6 @@ class PeopleController extends Controller
                 'birth_date' => ['nullable', 'date', 'before:today', 'after:1940-01-01'],
                 'religion' => ['nullable', Rule::in(PeopleImportController::RELIGIONS)],
                 'address' => ['nullable', 'string', 'max:255'],
-                'district' => ['nullable', 'string', 'max:100'],
-                'regency' => ['nullable', 'string', 'max:100'],
-                'province' => ['nullable', 'string', 'max:100'],
             ] : []),
         ]);
     }
