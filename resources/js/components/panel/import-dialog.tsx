@@ -80,11 +80,17 @@ export function ImportDialog({
     const [sending, setSending] = useState(false);
     const [problems, setProblems] = useState<string[]>([]);
     const [classError, setClassError] = useState<string | undefined>();
+    /** Ringkasan impor sebagian: sebagian baris tersimpan, sisanya gagal. */
+    const [partial, setPartial] = useState<{
+        saved: number;
+        failed: number;
+    } | null>(null);
 
     const reset = () => {
         setFile(null);
         setProblems([]);
         setClassError(undefined);
+        setPartial(null);
         setSending(false);
     };
 
@@ -95,6 +101,7 @@ export function ImportDialog({
         setSending(true);
         setProblems([]);
         setClassError(undefined);
+        setPartial(null);
         const body = new FormData();
         body.append('file', file);
         if (kind === 'siswa' && target) {
@@ -148,9 +155,21 @@ export function ImportDialog({
             link.download = name;
             link.click();
             URL.revokeObjectURL(url);
+            router.reload();
+
+            const failed = Number(response.headers.get('X-Import-Failed') ?? 0);
+            if (failed > 0) {
+                // Dialog tetap terbuka agar admin tahu ada baris yang perlu diperbaiki.
+                setFile(null);
+                setPartial({
+                    saved: Number(response.headers.get('X-Import-Saved') ?? 0),
+                    failed,
+                });
+
+                return;
+            }
             reset();
             onClose();
-            router.reload();
         } catch {
             setProblems(['Koneksi terputus. Periksa internet lalu coba lagi.']);
         } finally {
@@ -252,6 +271,24 @@ export function ImportDialog({
                         />
                     </label>
 
+                    {partial && (
+                        <div
+                            role="status"
+                            className="rounded-md bg-status-perhatian p-3 text-sm font-medium text-on-status-perhatian"
+                        >
+                            <p className="text-label-md">
+                                {partial.saved} akun tersimpan, {partial.failed}{' '}
+                                baris gagal.
+                            </p>
+                            <p className="mt-1">
+                                Berkas hasil sudah terunduh: lembar Akun berisi
+                                username dan sandi awal, lembar Gagal berisi
+                                baris yang gagal beserta alasannya. Perbaiki
+                                baris itu saja lalu unggah lagi.
+                            </p>
+                        </div>
+                    )}
+
                     {problems.length > 0 && (
                         <div
                             role="alert"
@@ -271,8 +308,9 @@ export function ImportDialog({
 
                     <p className="flex items-start gap-2 rounded-md bg-status-perhatian px-3 py-2 text-sm font-medium text-on-status-perhatian">
                         <Icon name="lock" className="shrink-0 text-xl" />
-                        Bila semua baris benar, berkas berisi username dan sandi
-                        awal langsung terunduh. Simpan berkas itu baik-baik.
+                        Baris yang benar langsung tersimpan dan berkas berisi
+                        username dan sandi awal terunduh. Simpan berkas itu
+                        baik-baik.
                     </p>
 
                     <Button

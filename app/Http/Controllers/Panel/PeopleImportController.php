@@ -21,9 +21,9 @@ use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Impor massal dari Excel/CSV (FR-DATA-01) lewat dialog di Data siswa dan Data GTK. Semua baris divalidasi dulu;
- * satu baris salah membatalkan seluruh impor. Hasilnya berkas berisi
- * username dan sandi awal, diunduh sekali dan tidak disimpan di server.
+ * Impor massal dari Excel/CSV (FR-DATA-01, FR-DATA-02) lewat dialog di Data siswa dan Data GTK. Baris yang valid
+ * disimpan; baris yang salah dilewati dan dilaporkan beserta alasannya. Hasilnya berkas berisi username dan
+ * sandi awal (lembar Akun) dan daftar baris gagal (lembar Gagal), diunduh sekali dan tidak disimpan di server.
  */
 class PeopleImportController extends Controller
 {
@@ -109,13 +109,22 @@ class PeopleImportController extends Controller
             'rows.*.agama' => 'agama ('.implode(', ', self::RELIGIONS).')', 'rows.*.alamat' => 'alamat', 'rows.*.wali_kelas' => 'wali kelas',
         ]);
 
-        if ($validator->fails()) {
-            // Nomor baris mengikuti Excel: baris 1 adalah judul kolom.
-            $messages = collect($validator->errors()->messages())
-                ->map(fn ($errors, $key) => 'Baris '.((int) explode('.', $key)[1] + 2).': '.$errors[0])
-                ->take(20)->values()->implode("\n");
+        // Kumpulkan alasan per baris; nomor baris mengikuti Excel (baris 1 adalah judul kolom).
+        $problems = [];
+        foreach ($validator->errors()->messages() as $key => $errors) {
+            $problems[(int) explode('.', $key)[1]][] = $errors[0];
+        }
+        ksort($problems);
+        $failed = array_map(fn (int $index, array $errors) => [
+            'baris' => (string) ($index + 2),
+            'nama' => (string) ($rows[$index]['nama'] ?? ''),
+            'alasan' => implode(' ', array_unique($errors)),
+        ], array_keys($problems), $problems);
+        $valid = array_values(array_diff_key($rows, $problems));
 
-            return $this->fail($request, $messages);
+        if ($valid === []) {
+            return $this->fail($request, collect($failed)->take(20)
+                ->map(fn (array $row) => "Baris {$row['baris']}: {$row['alasan']}")->implode("\n"));
         }
 
         $credentials = DB::transaction(fn () => array_map(function (array $row) use ($role, $createPerson, $identifierColumn, $classes, $targetClass) {
@@ -137,12 +146,17 @@ class PeopleImportController extends Controller
             }
 
             return ['nama' => $user->name, 'username' => $user->username, 'sandi_awal' => $password];
-        }, $rows));
+        }, $valid));
 
         $className = $targetClass ? $classes->search($targetClass) : false;
-        activity('akun')->causedBy($request->user())->log('Impor '.count($credentials).' akun '.self::LABELS[$kind].($className ? " ke kelas {$className}" : ''));
+        activity('akun')->causedBy($request->user())->log('Impor '.count($credentials).' akun '.self::LABELS[$kind].($className ? " ke kelas {$className}" : '').($failed ? ', '.count($failed).' baris gagal' : ''));
 
-        return $this->download("akun-{$this->slug($kind)}-".now()->format('Ymd-His').'.xlsx', $credentials);
+        $response = $this->download("akun-{$this->slug($kind)}-".now()->format('Ymd-His').'.xlsx', $credentials, failed: $failed);
+        // Dibaca dialog impor untuk menampilkan ringkasan tanpa membuka berkas.
+        $response->headers->set('X-Import-Saved', (string) count($credentials));
+        $response->headers->set('X-Import-Failed', (string) count($failed));
+
+        return $response;
     }
 
     /** Dialog impor di halaman data memakai fetch (JSON); formulir biasa tetap dialihkan kembali dengan galat. */
@@ -158,11 +172,15 @@ class PeopleImportController extends Controller
      *
      * @param  array<int, array<string, string>>  $rows
      * @param  list<string>  $header
+     * @param  array<int, array<string, string>>  $failed  baris impor yang gagal, ditulis di lembar Gagal
      */
-    private function download(string $filename, array $rows, array $header = []): BinaryFileResponse
+    private function download(string $filename, array $rows, array $header = [], array $failed = []): BinaryFileResponse
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
         $writer = SimpleExcelWriter::create($path);
+        if ($failed !== []) {
+            $writer->nameCurrentSheet('Akun');
+        }
         $header = $header ?: array_keys($rows[0] ?? []);
         if ($header !== []) {
             $writer->addHeader($header);
@@ -170,6 +188,12 @@ class PeopleImportController extends Controller
         // Nama dari berkas impor ditulis sebagai teks, bukan rumus.
         foreach ($rows as $row) {
             $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
+        }
+        if ($failed !== []) {
+            $writer->addNewSheetAndMakeItCurrent('Gagal')->addHeader(['Baris', 'Nama', 'Alasan']);
+            foreach ($failed as $row) {
+                $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
+            }
         }
         $writer->close();
 
