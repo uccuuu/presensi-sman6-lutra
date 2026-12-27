@@ -13,6 +13,9 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
+use OpenSpout\Common\Entity\Row;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
@@ -56,7 +59,12 @@ class ReportController extends Controller
 
         if ($data['format'] === 'xlsx') {
             $path = tempnam(sys_get_temp_dir(), 'rekap').'.xlsx';
-            SimpleExcelWriter::create($path)->noHeaderRow()->addRow($headings)->addRows($rows)->close();
+            $writer = SimpleExcelWriter::create($path)->noHeaderRow();
+            // Nama bisa diubah pemiliknya sendiri: teks berawalan "=" tidak boleh menjadi rumus di Excel kepala sekolah.
+            foreach ([$headings, ...$rows] as $row) {
+                $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
+            }
+            $writer->close();
 
             return response()->download($path, "{$filename}.xlsx")->deleteFileAfterSend();
         }
@@ -107,7 +115,7 @@ class ReportController extends Controller
 
         [$subject, $identifier, $columns, $rows] = match ($data['group']) {
             'guru' => ['Presensi Guru', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Guru), $from, $to, 'nip')],
-            'pegawai' => ['Presensi Pegawai', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Pegawai), $from, $to, 'nip')],
+            'pegawai' => ['Presensi Tenaga Kependidikan', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Pegawai), $from, $to, 'nip')],
             'kelas' => ["Presensi Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::DAILY, AttendanceReport::rows($classStudents(), $from, $to, 'nisn')],
             'sholat' => ["Sholat Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::PRAYER, AttendanceReport::prayerRows($classStudents(), $from, $to)],
             default => ["Kegiatan {$activity?->name}", 'nisn', AttendanceReport::ACTIVITY, AttendanceReport::activityRows(

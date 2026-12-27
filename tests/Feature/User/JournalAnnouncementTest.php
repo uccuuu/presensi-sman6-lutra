@@ -74,7 +74,7 @@ class JournalAnnouncementTest extends TestCase
         $inA = $this->student($this->classA);
         $inB = $this->student($this->classB);
         $graduated = $this->student($this->classA, 'lulus');
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
 
         $this->actingAs($admin)->post(route('announcements.store'), ['target_type' => 'jenjang', 'target_id' => 10, 'title' => 'Ujian', 'body' => 'Senin'])->assertSessionHasNoErrors();
 

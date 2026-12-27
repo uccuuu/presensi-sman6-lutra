@@ -24,7 +24,7 @@ type Filters = {
 
 const GROUPS: [Group, string][] = [
     ['guru', 'Kehadiran guru'],
-    ['pegawai', 'Kehadiran pegawai'],
+    ['pegawai', 'Kehadiran tenaga kependidikan'],
     ['kelas', 'Kehadiran siswa per kelas'],
     ['sholat', 'Sholat siswa per kelas'],
     ['kegiatan', 'Kehadiran kelas kegiatan'],
@@ -248,7 +248,7 @@ export default function Reports({
                                 {total} orang
                             </p>
                         </div>
-                        <div className="grid grid-cols-2 gap-3 min-[600px]:flex">
+                        <div className="flex flex-col gap-3 min-[600px]:flex-row">
                             <Button
                                 asChild
                                 variant="outline"

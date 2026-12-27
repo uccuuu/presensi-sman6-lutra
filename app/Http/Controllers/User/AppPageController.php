@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Support\AnnouncementFeed;
 use App\Support\ClassAccess;
 use App\Support\SchoolCalendar;
+use App\Support\StudentAddress;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -263,7 +264,7 @@ class AppPageController extends Controller
             'gender' => $student->gender,
             'birth' => $birth ? implode(', ', $birth) : null,
             'religion' => $student->religion,
-            'address' => $student->address,
+            'address' => StudentAddress::upToDistrict($student->address),
             'school' => [
                 'agency' => config('school.agency'),
                 'title' => config('school.card_title'),

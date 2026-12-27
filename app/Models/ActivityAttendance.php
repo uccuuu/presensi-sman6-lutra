@@ -2,10 +2,15 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property CarbonImmutable|null $recorded_at
+ * @property string $status
+ */
 #[Fillable(['student_id', 'status', 'recorded_at', 'lat', 'lng', 'accuracy_m', 'photo_path'])]
 class ActivityAttendance extends Model
 {

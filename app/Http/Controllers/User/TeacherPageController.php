@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Panel\PromotionController;
 use App\Http\Controllers\User\AttendanceController as AttendanceActions;
 use App\Models\AcademicYear;
 use App\Models\Attendance;
@@ -10,6 +11,7 @@ use App\Models\DailyStatus;
 use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\PrayerAttendance;
+use App\Models\PromotionPeriod;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Teacher;
@@ -95,6 +97,8 @@ class TeacherPageController extends Controller
                 'tidak_sholat' => PrayerAttendance::whereIn('student_id', $students->pluck('student_id'))->whereDate('date', $today)->where('status', 'tidak_sholat')->count(),
             ],
             'pending' => LeaveRequest::whereIn('user_id', $students->pluck('user_id'))->where('status', 'menunggu')->count(),
+            'promotion' => ($row = PromotionPeriod::open()?->classes()->where('school_class_id', $class->id)->first())
+                ? ['submitted' => $row->submitted_at !== null] : null,
         ]);
     }
 
@@ -211,6 +215,17 @@ class TeacherPageController extends Controller
         $class = $this->homeroomClass($request);
 
         return Inertia::render('teacher/class-announcement', ['class' => ['id' => $class->id, 'name' => $class->name]]);
+    }
+
+    /** Konfirmasi kenaikan kelas oleh wali kelas (FR-DATA-03). */
+    public function promotion(Request $request): Response
+    {
+        $class = $this->homeroomClass($request);
+        $promotionClass = PromotionPeriod::open()?->classes()->where('school_class_id', $class->id)->first();
+
+        return Inertia::render('teacher/promotion', $promotionClass
+            ? PromotionController::decisionProps($promotionClass)
+            : ['promotion' => null, 'students' => [], 'className' => $class->name]);
     }
 
     private function teacher(Request $request): Teacher

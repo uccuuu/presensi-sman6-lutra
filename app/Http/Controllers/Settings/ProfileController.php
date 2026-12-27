@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
@@ -26,9 +27,12 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->update($request->validated());
+        // Nama tercetak di laporan dan kartu resmi, jadi hanya admin yang boleh mengubahnya
+        // (nama pengguna lain diubah admin lewat Data siswa atau Data GTK).
+        $canRename = $request->user()->hasAnyRole([Role::Admin->value, Role::SuperAdmin->value]);
+        $request->user()->update($canRename ? $request->validated() : $request->safe()->except('name'));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Profile updated.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Profil tersimpan.']);
 
         return to_route('profile.edit');
     }

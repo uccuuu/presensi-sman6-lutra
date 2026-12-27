@@ -14,10 +14,43 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /** Pengaturan area absensi (FR-AREA-01 sampai FR-AREA-05). */
 class AttendanceAreaController extends Controller
 {
+    /** Area absensi sederhana (PA-06): kepala sekolah memperluas atau memperkecil area per 5 m. */
+    public function index(): Response
+    {
+        Gate::authorize('adjust-area');
+        $area = AttendanceArea::first();
+
+        return Inertia::render('panel/area', [
+            'area' => $area ? [
+                'geojson' => $area->base_geojson,
+                'expansion_m' => $area->expansion_m,
+                'accuracy_limit_m' => $area->accuracy_limit_m,
+            ] : null,
+            'maxExpansion' => AttendanceArea::MAX_EXPANSION_M,
+            'step' => AttendanceArea::EXPANSION_STEP_M,
+        ]);
+    }
+
+    /** Penggambaran area absensi (PA-17): Super Admin menaruh titik sudut di peta satelit. */
+    public function draw(): Response
+    {
+        Gate::authorize('draw-area');
+        $area = AttendanceArea::first();
+
+        return Inertia::render('panel/area-draw', [
+            'area' => $area ? [
+                'geojson' => $area->base_geojson,
+                'expansion_m' => $area->expansion_m,
+                'accuracy_limit_m' => $area->accuracy_limit_m,
+            ] : null,
+        ]);
+    }
+
     /** Super Admin menyimpan polygon dasar dan batas akurasi GPS. */
     public function updateBase(Request $request): RedirectResponse
     {
