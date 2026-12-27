@@ -1,6 +1,8 @@
 import { Form } from '@inertiajs/react';
+import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
+import { ImagePicker } from '@/components/image-picker';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +18,8 @@ export default function ClassAnnouncement({
 }: {
     class: { id: number; name: string };
 }) {
+    const [image, setImage] = useState<File | null>(null);
+
     return (
         <UserLayout
             title="Pengumuman kelas"
@@ -25,6 +29,8 @@ export default function ClassAnnouncement({
             <Form
                 {...store.form()}
                 resetOnSuccess
+                transform={(data) => ({ ...data, image })}
+                onSuccess={() => setImage(null)}
                 className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 shadow-card"
             >
                 {({ processing, errors }) => (
@@ -74,6 +80,11 @@ export default function ClassAnnouncement({
                                 placeholder="Tuliskan informasi yang perlu diketahui siswa kelas perwalian Anda"
                             />
                         </Field>
+                        <ImagePicker
+                            value={image}
+                            onChange={setImage}
+                            error={errors.image}
+                        />
                         <Button disabled={processing} className="w-full">
                             {processing ? (
                                 <Spinner />

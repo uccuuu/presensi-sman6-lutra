@@ -163,6 +163,7 @@ class AppPageController extends Controller
                 'id' => $a->id,
                 'title' => $a->title,
                 'body' => $a->body,
+                'image' => $a->image,
                 'target_type' => $a->target_type,
                 'created_at' => $a->created_at?->toIso8601String(),
             ]),
