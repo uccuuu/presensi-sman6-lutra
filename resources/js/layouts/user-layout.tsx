@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { SchoolIdentity } from '@/components/school-identity';
 import { SchoolLogo } from '@/components/school-logo';
 import {
@@ -16,6 +17,7 @@ import {
     panelRoleLabel,
 } from '@/layouts/panel-nav';
 import type { NavItem } from '@/layouts/panel-nav';
+import { useFreshOnReturn, usePageLoading } from '@/hooks/use-page-loading';
 import { backHref, canGoBack } from '@/lib/back';
 import { cn } from '@/lib/utils';
 import {
@@ -127,7 +129,9 @@ function useScrolled() {
 }
 
 function useIsActive() {
-    const { url } = usePage();
+    const page = usePage();
+    // Menu yang diketuk langsung ditandai, tidak menunggu halamannya selesai dimuat.
+    const url = usePageLoading() ?? page.url;
 
     return (href: string) =>
         url === href ||
@@ -149,6 +153,10 @@ export default function UserLayout({
 }: Props) {
     const { url } = usePage();
     const scrolled = useScrolled();
+    const target = usePageLoading();
+    const reloading = target === url.split('?')[0]; // saringan atau halaman tabel: isi lama tetap terbaca
+    const leaving = target !== null && !reloading;
+    useFreshOnReturn();
 
     return (
         <div className="min-h-svh bg-background text-foreground min-[600px]:flex">
@@ -181,28 +189,32 @@ export default function UserLayout({
                                   : 'max-w-2xl',
                         )}
                     >
-                        {header ?? (
-                            <div className="flex min-w-0 items-center gap-1">
-                                {back && (
-                                    <Link
-                                        href={backHref(url, back)}
-                                        onClick={(event) => {
-                                            // Kembali ke halaman asal (mis. Jadwal -> Notifikasi -> Jadwal), bukan selalu ke alamat cadangan.
-                                            if (canGoBack()) {
-                                                event.preventDefault();
-                                                window.history.back();
-                                            }
-                                        }}
-                                        aria-label="Kembali"
-                                        className="-ml-3 inline-flex size-12 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                    >
-                                        <Icon name="arrow_back" />
-                                    </Link>
-                                )}
-                                <h1 className="truncate text-headline-sm min-[600px]:text-headline-md">
-                                    {title}
-                                </h1>
-                            </div>
+                        {leaving ? (
+                            <span className="h-6 w-40 animate-pulse rounded-sm bg-border" />
+                        ) : (
+                            (header ?? (
+                                <div className="flex min-w-0 items-center gap-1">
+                                    {back && (
+                                        <Link
+                                            href={backHref(url, back)}
+                                            onClick={(event) => {
+                                                // Kembali ke halaman asal (mis. Jadwal -> Notifikasi -> Jadwal), bukan selalu ke alamat cadangan.
+                                                if (canGoBack()) {
+                                                    event.preventDefault();
+                                                    window.history.back();
+                                                }
+                                            }}
+                                            aria-label="Kembali"
+                                            className="-ml-3 inline-flex size-12 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        >
+                                            <Icon name="arrow_back" />
+                                        </Link>
+                                    )}
+                                    <h1 className="truncate text-headline-sm min-[600px]:text-headline-md">
+                                        {title}
+                                    </h1>
+                                </div>
+                            ))
                         )}
                         <NotificationBell />
                     </div>
@@ -220,7 +232,19 @@ export default function UserLayout({
                               : 'max-w-2xl',
                     )}
                 >
-                    {children}
+                    {leaving && <PageSkeleton path={target} />}
+                    {/* Halaman asal disembunyikan, bukan dilepas: isian formulir tetap ada bila halaman tujuan gagal dimuat. */}
+                    <div
+                        hidden={leaving}
+                        aria-busy={reloading}
+                        className={cn(
+                            !leaving && 'contents',
+                            reloading &&
+                                '[&>*]:pointer-events-none [&>*]:opacity-60 [&>*]:transition-opacity',
+                        )}
+                    >
+                        {children}
+                    </div>
                 </main>
             </div>
 
