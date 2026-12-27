@@ -1,9 +1,9 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented, Select, Textarea } from '@/components/user/form';
 import UserLayout from '@/layouts/user-layout';
@@ -80,8 +80,11 @@ export default function Correction({
             >
                 {({ processing, errors }) => (
                     <>
-                        <div className="grid gap-2">
-                            <Label htmlFor="student">Siswa</Label>
+                        <Field
+                            id="student"
+                            label="Siswa"
+                            error={errors.user_id ?? errors.student_id}
+                        >
                             <Select
                                 id="student"
                                 value={userId}
@@ -112,14 +115,14 @@ export default function Correction({
                                     value={student?.student_id ?? ''}
                                 />
                             )}
-                            <InputError
-                                message={errors.user_id ?? errors.student_id}
-                            />
-                        </div>
+                        </Field>
 
                         <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-                            <div className="grid gap-2">
-                                <Label htmlFor="date">Tanggal</Label>
+                            <Field
+                                id="date"
+                                label="Tanggal"
+                                error={errors.date}
+                            >
                                 <Input
                                     id="date"
                                     name="date"
@@ -128,10 +131,8 @@ export default function Correction({
                                     defaultValue={prefill.date ?? today}
                                     required
                                 />
-                                <InputError message={errors.date} />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="kind">Jenis presensi</Label>
+                            </Field>
+                            <Field id="kind" label="Jenis presensi">
                                 <Select
                                     id="kind"
                                     value={kind}
@@ -153,7 +154,7 @@ export default function Correction({
                                         value={kind}
                                     />
                                 )}
-                            </div>
+                            </Field>
                         </div>
 
                         <fieldset>
@@ -173,10 +174,11 @@ export default function Correction({
                         </fieldset>
 
                         {status === 'terlambat' && (
-                            <div className="grid gap-2">
-                                <Label htmlFor="late_minutes">
-                                    Terlambat (menit)
-                                </Label>
+                            <Field
+                                id="late_minutes"
+                                label="Terlambat (menit)"
+                                error={errors.late_minutes}
+                            >
                                 <Input
                                     id="late_minutes"
                                     name="late_minutes"
@@ -185,14 +187,14 @@ export default function Correction({
                                     max={600}
                                     required
                                 />
-                                <InputError message={errors.late_minutes} />
-                            </div>
+                            </Field>
                         )}
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="reason">
-                                Alasan koreksi (wajib)
-                            </Label>
+                        <Field
+                            id="reason"
+                            label="Alasan koreksi (wajib)"
+                            error={errors.reason}
+                        >
                             <Textarea
                                 id="reason"
                                 name="reason"
@@ -201,8 +203,7 @@ export default function Correction({
                                 required
                                 placeholder="Contoh: ponsel siswa bermasalah saat berada di gerbang sekolah"
                             />
-                            <InputError message={errors.reason} />
-                        </div>
+                        </Field>
 
                         <Button
                             disabled={processing || !student}

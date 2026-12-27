@@ -1,15 +1,17 @@
 import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import InputError from '@/components/input-error';
 import {
+    ActiveChip,
     ConfirmDialog,
     CredentialsDialog,
-    Table,
+    FormActions,
     TD,
     TH,
+    Table,
 } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,10 +27,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented } from '@/components/user/form';
-import { Chip } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import {
@@ -66,14 +66,6 @@ function RoleChip({ role }: { role: RoleName }) {
             <Icon name={ROLES[role][1]} className="text-base" />
             {ROLES[role][0]}
         </span>
-    );
-}
-
-function ActiveChip({ active }: { active: boolean }) {
-    return active ? (
-        <Chip tone="hadir" icon="check_circle" label="Aktif" />
-    ) : (
-        <Chip tone="netral" icon="schedule" label="Nonaktif" />
     );
 }
 
@@ -140,7 +132,7 @@ export default function Admins({ users }: { users: Account[] }) {
         <UserLayout title="Akun admin dan kepala sekolah" panel>
             <Button
                 type="button"
-                className="min-h-12 min-[840px]:self-end"
+                className="min-[840px]:self-end"
                 onClick={() => setAdding(true)}
             >
                 <Icon name="add" />
@@ -255,23 +247,10 @@ export default function Admins({ users }: { users: Account[] }) {
                                     />
                                 </Field>
                                 <RoleField error={errors.role} />
-                                <div className="grid grid-cols-2 gap-3">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="min-h-12"
-                                        onClick={() => setAdding(false)}
-                                    >
-                                        Batal
-                                    </Button>
-                                    <Button
-                                        disabled={processing}
-                                        className="min-h-12"
-                                    >
-                                        {processing && <Spinner />}
-                                        Simpan
-                                    </Button>
-                                </div>
+                                <FormActions
+                                    processing={processing}
+                                    onCancel={() => setAdding(false)}
+                                />
                             </>
                         )}
                     </Form>
@@ -301,10 +280,7 @@ export default function Admins({ users }: { users: Account[] }) {
                                         error={errors.role}
                                         initial={target.account.role}
                                     />
-                                    <Button
-                                        disabled={processing}
-                                        className="min-h-12"
-                                    >
+                                    <Button disabled={processing}>
                                         {processing && <Spinner />}
                                         Simpan peran
                                     </Button>
@@ -361,26 +337,6 @@ export default function Admins({ users }: { users: Account[] }) {
 
             <CredentialsDialog />
         </UserLayout>
-    );
-}
-
-function Field({
-    id,
-    label,
-    error,
-    children,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
     );
 }
 

@@ -1,10 +1,9 @@
-import { router } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
-import { Pagination, Table, TD, TH } from '@/components/panel/ui';
+import { Field } from '@/components/field';
+import { Pagination, TD, TH, Table, applyFilters } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select } from '@/components/user/form';
 import { Chip, EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
@@ -34,7 +33,7 @@ const KINDS: Record<string, string> = {
 };
 const kindLabel = (kind: string | null) => (kind ? (KINDS[kind] ?? kind) : '-');
 const when = (at: string | null) =>
-    at ? format(parseISO(at), 'd MMM yyyy, HH.mm', { locale: id }) : '-';
+    at ? format(parseISO(at), 'd MMM yyyy, HH:mm', { locale: id }) : '-';
 
 /** Riwayat aktivitas, hanya baca (PA-16, NFR-SEC-03). */
 export default function ActivityLog({
@@ -49,22 +48,13 @@ export default function ActivityLog({
     users: { id: number; name: string }[];
 }) {
     const go = (changes: Partial<Filters>) =>
-        router.get(
-            index.url(),
-            Object.fromEntries(
-                Object.entries({ ...filters, ...changes }).filter(
-                    ([, value]) => value,
-                ),
-            ),
-            { preserveState: true, replace: true },
-        );
+        applyFilters(index.url(), { ...filters, ...changes });
 
     return (
         <UserLayout title="Riwayat aktivitas" panel>
             <Panel>
                 <div className="grid gap-3 min-[600px]:grid-cols-3">
-                    <div className="grid gap-2">
-                        <Label htmlFor="pengguna">Pengguna</Label>
+                    <Field id="pengguna" label="Pengguna">
                         <Select
                             id="pengguna"
                             value={filters.pengguna ?? ''}
@@ -82,9 +72,8 @@ export default function ActivityLog({
                                 </option>
                             ))}
                         </Select>
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="jenis">Jenis aktivitas</Label>
+                    </Field>
+                    <Field id="jenis" label="Jenis aktivitas">
                         <Select
                             id="jenis"
                             value={filters.jenis ?? ''}
@@ -99,9 +88,8 @@ export default function ActivityLog({
                                 </option>
                             ))}
                         </Select>
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="tanggal">Tanggal</Label>
+                    </Field>
+                    <Field id="tanggal" label="Tanggal">
                         <Input
                             id="tanggal"
                             type="date"
@@ -111,7 +99,7 @@ export default function ActivityLog({
                                 go({ tanggal: event.target.value || null })
                             }
                         />
-                    </div>
+                    </Field>
                 </div>
             </Panel>
 

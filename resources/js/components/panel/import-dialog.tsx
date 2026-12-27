@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -9,7 +9,6 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Select } from '@/components/user/form';
 import { cn } from '@/lib/utils';
@@ -45,7 +44,7 @@ export function TemplateButton({
     className?: string;
 }) {
     return (
-        <Button asChild variant="outline" className={cn('min-h-12', className)}>
+        <Button asChild variant="outline" className={className}>
             <a href={template.url(kind)}>
                 <Icon name="download" />
                 Unduh templat
@@ -55,8 +54,8 @@ export function TemplateButton({
 }
 
 /**
- * Impor Excel di halaman data (FR-DATA-01). Semua baris diperiksa dulu; bila ada yang salah
- * tidak ada yang disimpan dan alasannya tampil per baris. Bila benar, berkas akun langsung terunduh.
+ * Impor Excel di halaman data (FR-DATA-01). Baris yang benar disimpan dan berkas akunnya langsung terunduh;
+ * baris yang salah dilewati dan alasannya ada di lembar Gagal.
  */
 export function ImportDialog({
     kind,
@@ -225,8 +224,11 @@ export function ImportDialog({
                     </details>
 
                     {kind === 'siswa' && (
-                        <div className="grid gap-2">
-                            <Label htmlFor="import_class">Kelas tujuan</Label>
+                        <Field
+                            id="import_class"
+                            label="Kelas tujuan"
+                            error={classError}
+                        >
                             <Select
                                 id="import_class"
                                 value={target}
@@ -244,8 +246,7 @@ export function ImportDialog({
                             <p className="text-sm font-medium text-muted-foreground">
                                 Semua siswa di berkas masuk ke kelas ini.
                             </p>
-                            <InputError message={classError} />
-                        </div>
+                        </Field>
                     )}
 
                     <label
@@ -323,7 +324,6 @@ export function ImportDialog({
 
                     <Button
                         type="button"
-                        className="min-h-12"
                         disabled={!file || sending}
                         onClick={submit}
                     >

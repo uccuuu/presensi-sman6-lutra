@@ -2,6 +2,7 @@ import { Form } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -121,10 +122,11 @@ export default function Announcements({
                                     )}
 
                                     {type !== 'semua' && (
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="target_id">
-                                                {TYPE_LABELS[type]}
-                                            </Label>
+                                        <Field
+                                            id="target_id"
+                                            label={TYPE_LABELS[type]}
+                                            error={errors.target_id}
+                                        >
                                             {options.length > 0 ? (
                                                 <Select
                                                     id="target_id"
@@ -157,10 +159,7 @@ export default function Announcements({
                                                     pada tahun ajaran aktif.
                                                 </p>
                                             )}
-                                            <InputError
-                                                message={errors.target_id}
-                                            />
-                                        </div>
+                                        </Field>
                                     )}
 
                                     <div className="grid gap-2">

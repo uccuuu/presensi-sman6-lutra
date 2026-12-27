@@ -1,7 +1,7 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -9,11 +9,15 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/user/form';
+import {
+    EmptyState,
+    LEAVE_LABELS,
+    StatusChip,
+    dateRange,
+} from '@/components/user/ui';
 import { UserAvatar } from '@/components/user/user-avatar';
-import { dateRange, EmptyState, StatusChip } from '@/components/user/ui';
 import { cn } from '@/lib/utils';
 import { approve, attachment, reject } from '@/routes/leave-requests';
 
@@ -32,13 +36,6 @@ export type ApprovalRequest = {
 };
 
 export type ApprovalStatus = 'menunggu' | 'disetujui' | 'ditolak';
-
-const LABELS = {
-    izin: 'Izin',
-    sakit: 'Sakit',
-    cepat_pulang: 'Cepat pulang',
-    dinas_luar: 'Dinas luar',
-};
 
 const TABS: [ApprovalStatus, string][] = [
     ['menunggu', 'Menunggu'],
@@ -118,7 +115,7 @@ export function ApprovalList({
                                     <p className="text-label-lg">{item.name}</p>
                                     <p className="text-sm font-medium text-muted-foreground">
                                         {item.role ? `${item.role} · ` : ''}
-                                        {LABELS[item.type]} ·{' '}
+                                        {LEAVE_LABELS[item.type]} ·{' '}
                                         {dateRange(
                                             item.starts_on,
                                             item.ends_on,
@@ -212,10 +209,11 @@ export function ApprovalList({
                         >
                             {({ processing, errors }) => (
                                 <>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="rejection_reason">
-                                            Alasan penolakan
-                                        </Label>
+                                    <Field
+                                        id="rejection_reason"
+                                        label="Alasan penolakan"
+                                        error={errors.rejection_reason}
+                                    >
                                         <Textarea
                                             id="rejection_reason"
                                             name="rejection_reason"
@@ -224,10 +222,7 @@ export function ApprovalList({
                                             required
                                             placeholder="Contoh: foto surat belum terbaca jelas"
                                         />
-                                        <InputError
-                                            message={errors.rejection_reason}
-                                        />
-                                    </div>
+                                    </Field>
                                     <Button
                                         variant="destructive"
                                         disabled={processing}

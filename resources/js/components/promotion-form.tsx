@@ -168,7 +168,7 @@ export function PromotionForm({
                         Terkirim{' '}
                         {format(
                             parseISO(promotion.submitted_at ?? ''),
-                            "d MMMM yyyy 'pukul' HH.mm",
+                            "d MMMM yyyy 'pukul' HH:mm",
                             { locale: id },
                         )}
                         . Bila ada perubahan, minta admin membukanya kembali.
@@ -178,7 +178,7 @@ export function PromotionForm({
                     <Button
                         type="button"
                         variant="outline"
-                        className="mt-3 min-h-12 w-full min-[600px]:w-auto"
+                        className="mt-3 w-full min-[600px]:w-auto"
                         disabled={allPass}
                         onClick={() =>
                             setEntries(
@@ -287,7 +287,7 @@ export function PromotionForm({
                     <InputError message={errors.decisions} />
                     <Button
                         type="button"
-                        className="min-h-12 min-[600px]:self-end"
+                        className="min-[600px]:self-end"
                         onClick={() => setConfirming(true)}
                     >
                         <Icon name="check_circle" />

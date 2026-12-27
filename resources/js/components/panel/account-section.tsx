@@ -115,7 +115,7 @@ export function AccountSection({
                                         Aktif{' '}
                                         {format(
                                             parseISO(device.last_used_at),
-                                            'd MMM yyyy, HH.mm',
+                                            'd MMM yyyy, HH:mm',
                                             { locale: id },
                                         )}
                                     </p>
@@ -197,7 +197,7 @@ export function AccountSection({
                     <Button
                         type="button"
                         variant="outline"
-                        className="min-h-12 shrink-0"
+                        className="shrink-0"
                         onClick={() =>
                             router.post(showPassword.url(userId), {}, keep)
                         }
@@ -219,7 +219,7 @@ export function AccountSection({
                 <Button
                     type="button"
                     variant="outline"
-                    className="min-h-12 border-destructive text-destructive hover:bg-status-pelanggaran hover:text-destructive"
+                    className="border-destructive text-destructive hover:bg-status-pelanggaran hover:text-destructive"
                     disabled={!devices.length}
                     onClick={() => setConfirming('devices')}
                 >
@@ -229,7 +229,6 @@ export function AccountSection({
                 <Button
                     type="button"
                     variant="outline"
-                    className="min-h-12"
                     onClick={() => setConfirming('password')}
                 >
                     <Icon name="lock" />
@@ -318,7 +317,7 @@ export function AccountSection({
                 }
             />
             {formId && (
-                <Button form={formId} type="submit" className="min-h-12 w-full">
+                <Button form={formId} type="submit" className="w-full">
                     Simpan perubahan
                 </Button>
             )}
