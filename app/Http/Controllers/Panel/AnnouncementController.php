@@ -50,6 +50,7 @@ class AnnouncementController extends Controller
                 ->map(fn (Announcement $announcement) => [
                     'id' => $announcement->id,
                     'title' => $announcement->title,
+                    'image' => $announcement->image,
                     'target' => $this->targetLabel($announcement, $classes, $activities),
                     'date' => $announcement->created_at?->toDateString(),
                 ]),

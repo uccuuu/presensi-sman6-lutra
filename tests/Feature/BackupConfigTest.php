@@ -32,7 +32,7 @@ it('uses a non-empty slugged backup name shared with monitoring', function () {
 it('includes only leave attachments from private storage', function () {
     $include = config('backup.backup.source.files.include');
 
-    expect($include)->toBe([storage_path('app/private/leave-attachments')])
+    expect($include)->toBe([storage_path('app/private/leave-attachments'), storage_path('app/private/announcements')])
         ->and($include)->not->toContain(base_path())
         ->not->toContain(storage_path('app/private'))
         ->not->toContain(storage_path('app/private/selfies'))

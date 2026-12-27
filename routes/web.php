@@ -73,6 +73,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('jurnal/{journal}', [JournalController::class, 'update'])->name('journals.update');
     Route::delete('jurnal/{journal}', [JournalController::class, 'destroy'])->name('journals.destroy');
     Route::post('pengumuman', [AnnouncementController::class, 'store'])->middleware('throttle:10,1')->name('announcements.store');
+    Route::get('pengumuman/{announcement}/gambar', [AnnouncementController::class, 'image'])->name('announcements.image');
     Route::delete('pengumuman/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
     Route::post('presensi', [AttendanceController::class, 'store'])
