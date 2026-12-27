@@ -83,6 +83,7 @@ export function ImportDialog({
     /** Ringkasan impor sebagian: sebagian baris tersimpan, sisanya gagal. */
     const [partial, setPartial] = useState<{
         saved: number;
+        existing: number;
         failed: number;
     } | null>(null);
 
@@ -158,11 +159,15 @@ export function ImportDialog({
             router.reload();
 
             const failed = Number(response.headers.get('X-Import-Failed') ?? 0);
-            if (failed > 0) {
-                // Dialog tetap terbuka agar admin tahu ada baris yang perlu diperbaiki.
+            const existing = Number(
+                response.headers.get('X-Import-Existing') ?? 0,
+            );
+            if (failed > 0 || existing > 0) {
+                // Dialog tetap terbuka agar admin melihat ringkasan dan baris yang perlu diperbaiki.
                 setFile(null);
                 setPartial({
                     saved: Number(response.headers.get('X-Import-Saved') ?? 0),
+                    existing,
                     failed,
                 });
 
@@ -190,8 +195,9 @@ export function ImportDialog({
             <DialogContent size="lg">
                 <DialogTitle>Impor data {NOUNS[kind]} dari Excel</DialogTitle>
                 <DialogDescription>
-                    Isi templat, lalu unggah di sini. Bila ada baris yang salah,
-                    tidak ada data yang disimpan.
+                    Isi templat, lalu unggah di sini. Baris yang salah dilewati
+                    dan dilaporkan; baris yang sudah terdaftar tidak dimasukkan
+                    lagi.
                 </DialogDescription>
 
                 <div className="flex flex-col gap-4">
@@ -277,14 +283,17 @@ export function ImportDialog({
                             className="rounded-md bg-status-perhatian p-3 text-sm font-medium text-on-status-perhatian"
                         >
                             <p className="text-label-md">
-                                {partial.saved} akun tersimpan, {partial.failed}{' '}
-                                baris gagal.
+                                {partial.saved} akun baru tersimpan
+                                {partial.existing > 0 &&
+                                    `, ${partial.existing} sudah terdaftar`}
+                                {partial.failed > 0 &&
+                                    `, ${partial.failed} baris gagal`}
+                                .
                             </p>
                             <p className="mt-1">
-                                Berkas hasil sudah terunduh: lembar Akun berisi
-                                username dan sandi awal, lembar Gagal berisi
-                                baris yang gagal beserta alasannya. Perbaiki
-                                baris itu saja lalu unggah lagi.
+                                {partial.failed > 0
+                                    ? 'Berkas hasil sudah terunduh: lembar Akun berisi username dan sandi awal akun baru, lembar Gagal berisi baris yang gagal beserta alasannya. Perbaiki baris itu lalu unggah lagi; baris yang sudah terdaftar akan dilewati.'
+                                    : 'Berkas berisi username dan sandi awal akun baru sudah terunduh. Baris yang sudah terdaftar dilewati.'}
                             </p>
                         </div>
                     )}
@@ -295,8 +304,7 @@ export function ImportDialog({
                             className="max-h-48 overflow-y-auto rounded-md bg-status-pelanggaran p-3 text-sm font-medium text-on-status-pelanggaran"
                         >
                             <p className="text-label-md">
-                                Tidak ada data yang disimpan. Perbaiki baris
-                                berikut lalu unggah lagi:
+                                Tidak ada data baru yang disimpan:
                             </p>
                             <ul className="mt-1 list-disc pl-5">
                                 {problems.map((line, i) => (
