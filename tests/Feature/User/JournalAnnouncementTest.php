@@ -140,4 +140,23 @@ class JournalAnnouncementTest extends TestCase
         $this->actingAs($admin)->delete(route('announcements.destroy', $announcement));
         Storage::disk('local')->assertMissing($announcement->image_path);
     }
+
+    public function test_sender_can_retract_an_announcement_from_every_recipient()
+    {
+        $homeroom = $this->teacher(Role::WaliKelas);
+        $this->classA->update(['homeroom_teacher_id' => $homeroom->teacher?->id]);
+        $student = $this->student($this->classA);
+
+        $this->actingAs($homeroom)->post(route('announcements.store'), ['target_type' => 'kelas', 'target_id' => $this->classA->id, 'title' => 'Salah kirim', 'body' => 'Isi']);
+        $announcement = Announcement::firstOrFail();
+        $this->assertSame('/pengumuman', $student->notifications()->firstOrFail()->data['url']);
+        $this->actingAs($homeroom)->get(route('homeroom.announcement'))->assertInertia(fn ($page) => $page
+            ->where('sent.0.title', 'Salah kirim')->where('sent.0.target', 'Kelas X-1'));
+
+        $this->actingAs($student)->delete(route('announcements.destroy', $announcement))->assertForbidden();
+        $this->actingAs($homeroom)->delete(route('announcements.destroy', $announcement))->assertSessionHasNoErrors();
+
+        $this->assertModelMissing($announcement);
+        $this->assertSame(0, $student->notifications()->count());
+    }
 }

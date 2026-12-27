@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Announcement;
+use App\Models\User;
 use App\Notifications\Concerns\SendsWebPush;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,6 +25,8 @@ class NewAnnouncement extends Notification implements ShouldQueue
             'title' => $this->announcement->title,
             'body' => Str::limit($this->announcement->body, 140),
             'announcement_id' => $this->announcement->id,
+            // Halaman pengumuman hanya untuk siswa, guru, dan tenaga kependidikan.
+            'url' => $notifiable instanceof User && $notifiable->can('attend') ? '/pengumuman' : null,
         ];
     }
 }
