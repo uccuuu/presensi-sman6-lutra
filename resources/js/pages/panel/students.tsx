@@ -53,9 +53,6 @@ type Student = {
     birth_date: string | null;
     religion: string | null;
     address: string | null;
-    district: string | null;
-    regency: string | null;
-    province: string | null;
     class_id: number | null;
     class: string | null;
     status: 'aktif' | 'lulus' | 'pindah' | 'keluar';
@@ -568,17 +565,13 @@ function StudentFields({
                 </Field>
                 {text(
                     'address',
-                    'Alamat (jalan, dusun, desa)',
-                    'Contoh: Jl. Poros Masamba, Desa Baloli',
+                    'Alamat lengkap',
+                    'Contoh: Jl. Poros Masamba, Desa Baloli, Kec. Masamba, Kab. Luwu Utara',
                     255,
                 )}
-                <div className="grid gap-4 min-[480px]:grid-cols-2">
-                    {text('district', 'Kecamatan', 'Contoh: Masamba')}
-                    {text('regency', 'Kabupaten/Kota', 'Contoh: Luwu Utara')}
-                    {text('province', 'Provinsi', 'Contoh: Sulawesi Selatan')}
-                </div>
                 <p className="text-sm font-medium text-muted-foreground">
-                    Kartu pelajar menampilkan alamat sampai kecamatan.
+                    Pisahkan dengan koma dan tulis "Kec." di depan kecamatan.
+                    Kartu pelajar hanya menampilkan sampai kecamatan.
                 </p>
             </fieldset>
         </>

@@ -15,11 +15,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $birth_date
  * @property string|null $religion
  * @property string|null $address
- * @property string|null $district kecamatan
- * @property string|null $regency kabupaten/kota
- * @property string|null $province
  */
-#[Fillable(['user_id', 'nisn', 'nis', 'gender', 'birth_place', 'birth_date', 'religion', 'address', 'district', 'regency', 'province', 'school_class_id', 'status'])]
+#[Fillable(['user_id', 'nisn', 'nis', 'gender', 'birth_place', 'birth_date', 'religion', 'address', 'school_class_id', 'status'])]
 class Student extends Model
 {
     /** @return array<string, string> */

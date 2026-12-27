@@ -109,7 +109,7 @@ class AppPagesTest extends TestCase
             ->where('studentCard.school.address', 'Jl. Poros Beton Km 2 Amassangan, Kecamatan Malangke Barat'));
 
         // Data alamat sampai provinsi, kartu hanya sampai kecamatan.
-        $this->user->student?->update(['address' => 'Dusun Amassangan, Desa Baloli', 'district' => 'Malangke Barat', 'regency' => 'Luwu Utara', 'province' => 'Sulawesi Selatan']);
+        $this->user->student?->update(['address' => 'Dusun Amassangan, Desa Baloli, Kec. Malangke Barat, Kab. Luwu Utara, Sulawesi Selatan']);
         $this->actingAs($this->user)->get(route('beranda'))->assertInertia(fn (Assert $page) => $page
             ->where('studentCard.address', 'Dusun Amassangan, Desa Baloli, Kec. Malangke Barat'));
 
