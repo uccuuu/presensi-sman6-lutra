@@ -341,6 +341,8 @@ export default function Staff({
                                     editing.has_initial_password
                                 }
                                 devices={editing.devices}
+                                formId="edit-person"
+                                onDeleted={() => setEditing(null)}
                             />
                         </>
                     )}
@@ -459,6 +461,7 @@ function EditPerson({
     return (
         <Form
             {...updatePerson.form(person.user_id)}
+            id="edit-person"
             options={{ preserveScroll: true }}
             onSuccess={() =>
                 (active === '1') === person.is_active
@@ -471,7 +474,7 @@ function EditPerson({
             }
             className="flex flex-col gap-4"
         >
-            {({ processing, errors }) => (
+            {({ errors }) => (
                 <>
                     <PersonFields kind={kind} errors={errors} person={person} />
                     <div className="grid gap-2">
@@ -493,10 +496,6 @@ function EditPerson({
                             presensinya tetap tersimpan.
                         </p>
                     </div>
-                    <Button disabled={processing} className="min-h-12">
-                        {processing && <Spinner />}
-                        Simpan perubahan
-                    </Button>
                 </>
             )}
         </Form>
