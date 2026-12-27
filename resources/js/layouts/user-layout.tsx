@@ -50,7 +50,8 @@ type Props = {
     children: ReactNode;
 };
 
-const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin'];
+// Peran yang punya panel; pembina yang juga guru pindah ke Kegiatan saya.
+const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin', 'pembina'];
 
 /** Menu sesuai peran (PU-03): siswa dan pegawai melihat Riwayat, guru Jurnal, wali kelas Kelas. */
 function useNav() {
@@ -103,6 +104,9 @@ function useNav() {
         isLeader: roles.some((role) => LEADER_ROLES.includes(role)),
     };
 }
+
+// Panel admin berisi tabel lebar: memakai lebar layar sampai 1600 px agar tidak sempit di monitor lebar.
+const PANEL_WIDTH = 'max-w-[100rem]';
 
 function useScrolled() {
     const [scrolled, setScrolled] = useState(false);
@@ -166,9 +170,11 @@ export default function UserLayout({
                             header
                                 ? 'h-[66px] pt-[2px] min-[600px]:h-[70px] min-[600px]:pt-[6px] min-[840px]:h-[72px] min-[840px]:pt-[8px]'
                                 : 'h-14 min-[600px]:h-16',
-                            width === 'wide'
-                                ? 'max-w-5xl 2xl:max-w-6xl'
-                                : 'max-w-2xl',
+                            panel
+                                ? PANEL_WIDTH
+                                : width === 'wide'
+                                  ? 'max-w-5xl 2xl:max-w-6xl'
+                                  : 'max-w-2xl',
                         )}
                     >
                         {header ?? (
@@ -203,9 +209,11 @@ export default function UserLayout({
                         // DESIGN.md 6.2 dan 6.5: margin 16/24/32 px (kiri = kanan), ruang bawah 96 px + area aman di atas navigasi bawah.
                         // Atas 4/8 px: header menyatu dengan latar, jadi teks judul ke kartu pertama sekitar 22-28 px.
                         'mx-auto flex w-full flex-col gap-4 pt-1 pr-[calc(1rem+env(safe-area-inset-right))] pb-[calc(6rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] min-[600px]:pt-2 min-[600px]:pr-[calc(1.5rem+env(safe-area-inset-right))] min-[600px]:pb-[calc(2.5rem+env(safe-area-inset-bottom))] min-[600px]:pl-6 min-[840px]:pr-[calc(2rem+env(safe-area-inset-right))] min-[840px]:pl-8',
-                        width === 'wide'
-                            ? 'max-w-5xl 2xl:max-w-6xl'
-                            : 'max-w-2xl',
+                        panel
+                            ? PANEL_WIDTH
+                            : width === 'wide'
+                              ? 'max-w-5xl 2xl:max-w-6xl'
+                              : 'max-w-2xl',
                     )}
                 >
                     {children}
@@ -267,7 +275,7 @@ function SideNav() {
                         href={link.href}
                         aria-current={isActive(link.href) ? 'page' : undefined}
                         className={cn(
-                            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-label-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:text-label-lg',
+                            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-label-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:py-2 min-[840px]:text-label-md',
                             isActive(link.href)
                                 ? 'bg-accent text-primary'
                                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -360,7 +368,7 @@ function PanelSideNav() {
     const menu = panelMenu(roles);
 
     return (
-        <aside className="sticky top-0 hidden h-svh w-[calc(7rem+env(safe-area-inset-left))] shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-card pt-[calc(1rem+env(safe-area-inset-top))] pr-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] min-[600px]:flex min-[840px]:w-[calc(16rem+env(safe-area-inset-left))] min-[840px]:pr-4 min-[840px]:pl-[calc(1rem+env(safe-area-inset-left))]">
+        <aside className="sticky top-0 hidden h-svh w-[calc(7rem+env(safe-area-inset-left))] shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-card pt-[calc(1rem+env(safe-area-inset-top))] pr-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] min-[600px]:flex min-[840px]:w-[calc(16rem+env(safe-area-inset-left))] min-[840px]:pr-4 min-[840px]:pl-[calc(1rem+env(safe-area-inset-left))] min-[1280px]:w-[calc(18rem+env(safe-area-inset-left))]">
             <div className="flex items-center justify-center gap-3 min-[840px]:justify-start min-[840px]:px-1">
                 <SchoolLogo className="h-11 w-auto shrink-0" />
                 <div className="hidden min-w-0 min-[840px]:block">
@@ -402,7 +410,8 @@ function PanelLink({ link, active }: { link: NavItem; active: boolean }) {
             <span className="max-w-full truncate min-[840px]:hidden">
                 {link.short ?? link.label}
             </span>
-            <span className="hidden max-w-full truncate min-[840px]:inline">
+            {/* Label panjang (Data guru dan pegawai) turun ke baris kedua, tidak terpotong. */}
+            <span className="hidden min-w-0 leading-snug min-[840px]:line-clamp-2">
                 {link.label}
             </span>
             {active && (
@@ -534,10 +543,7 @@ function PanelBottomNav() {
                 </button>
             </div>
             <Sheet open={open} onOpenChange={setOpen}>
-                <SheetContent
-                    side="left"
-                    className="w-[min(20rem,85vw)] gap-0 overflow-y-auto bg-card p-4"
-                >
+                <SheetContent className="w-[min(20rem,85vw)] overflow-y-auto bg-card p-4">
                     <div className="mb-4 flex items-center gap-3 pr-10">
                         <SchoolLogo className="h-11 w-auto shrink-0" />
                         <div className="min-w-0">

@@ -15,7 +15,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 
 /**
  * Pengumuman (FR-ANN-01, FR-ANN-02): admin dan kepala sekolah ke semua atau
@@ -43,9 +42,9 @@ class AnnouncementController extends Controller
 
         Notification::send($recipients->reject(fn (User $recipient) => $recipient->is($user)), new NewAnnouncement($announcement));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Pengumuman dikirim ke {$recipients->count()} pengguna."]);
+        activity('pengumuman')->causedBy($user)->performedOn($announcement)->log("Pengumuman \"{$announcement->title}\" dikirim");
 
-        return back();
+        return $this->success("Pengumuman dikirim ke {$recipients->count()} pengguna.");
     }
 
     public function destroy(Request $request, Announcement $announcement): RedirectResponse
@@ -54,6 +53,7 @@ class AnnouncementController extends Controller
         abort_unless($user && ($announcement->author_id === $user->id || $user->hasRole(Role::Admin->value)), 403);
 
         $announcement->delete();
+        activity('pengumuman')->causedBy($user)->log("Pengumuman \"{$announcement->title}\" dihapus");
 
         return back();
     }
@@ -84,7 +84,7 @@ class AnnouncementController extends Controller
         return User::where('is_active', true)
             ->whereHas('student', fn ($student) => (match ($type) {
                 'jenjang' => $student->whereHas('schoolClass', fn ($class) => $class->where('grade', $targetId)
-                    ->whereHas('academicYear', fn ($year) => $year->where('is_active', true))),
+                    ->inActiveYear()),
                 'kelas' => $student->where('school_class_id', $targetId),
                 default => $student->whereHas('activities', fn ($activity) => $activity->whereKey($targetId)),
             })->where('status', 'aktif'))

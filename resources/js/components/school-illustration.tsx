@@ -1,8 +1,9 @@
 /**
  * Ilustrasi sekolah bergaya vektor datar: gedung SMAN 6, siswa dan siswi berseragam
- * putih abu-abu. Dekoratif (aria-hidden); dipakai di halaman masuk dan halaman lain,
+ * putih abu-abu, serta guru berbatik PGRI. Dekoratif (aria-hidden); dipakai di halaman masuk dan halaman lain,
  * kecuali beranda yang memakai kartu pelajar.
  */
+import { useId } from 'react';
 
 /** Siswa laki-laki, kotak 60 x 130, kaki di y = 128. */
 function Boy() {
@@ -273,6 +274,293 @@ function Girl() {
     );
 }
 
+const INK = '#1F2228';
+
+/**
+ * Motif batik PGRI (putih dengan pita hitam berbentuk V dan sulur), dipotong mengikuti bentuk kemeja.
+ * shift menggeser motif ke bawah untuk kemeja yang lebih rendah.
+ */
+function PgriBatik({ clip, shift = 0 }: { clip: string; shift?: number }) {
+    return (
+        <g clipPath={`url(#${clip})`}>
+            <rect x="0" y="30" width="62" height="70" fill="#F7F7F4" />
+            <g transform={`translate(0 ${shift})`}>
+                {/* pita V besar di dada */}
+                <path
+                    d="M8 49 L31 72 L54 49 L54 58 L31 81 L8 58 Z"
+                    fill={INK}
+                />
+                <g fill="#F7F7F4">
+                    <circle cx="14" cy="56" r="1.3" />
+                    <circle cx="19.5" cy="61.5" r="1.3" />
+                    <circle cx="25" cy="67" r="1.3" />
+                    <circle cx="37" cy="67" r="1.3" />
+                    <circle cx="42.5" cy="61.5" r="1.3" />
+                    <circle cx="48" cy="56" r="1.3" />
+                    <path d="M29.6 75 L31 72.6 L32.4 75 L31 77.4 Z" />
+                </g>
+                {/* sulur di dada atas dan bawah pita */}
+                <g
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                >
+                    <path d="M17 45 q2 -2.4 4 0 t4 0" />
+                    <path d="M37 45 q2 -2.4 4 0 t4 0" />
+                    <circle cx="31" cy="50" r="1.6" />
+                    <path d="M16 70 q1.5 3 4 2" />
+                    <path d="M46 70 q-1.5 3 -4 2" />
+                    <path d="M18 83 q2 -2.6 4 0 t4 0 t4 0 t4 0 t4 0" />
+                </g>
+                {/* pita lengan */}
+                <rect x="6" y="63" width="7.5" height="2.6" fill={INK} />
+                <rect x="48.5" y="63" width="7.5" height="2.6" fill={INK} />
+                {/* sulur di sisi bawah */}
+                <g
+                    fill="none"
+                    stroke={INK}
+                    strokeWidth="1"
+                    strokeLinecap="round"
+                >
+                    <path d="M15 76 q2 -2 3.5 0" />
+                    <path d="M47 76 q-2 -2 -3.5 0" />
+                </g>
+            </g>
+        </g>
+    );
+}
+
+/** Guru laki-laki berbatik PGRI dan celana hitam, berkacamata dan berkumis. Kotak 60 x 130, kaki di y = 128. */
+function TeacherMan() {
+    const clip = `pgri-${useId().replace(/:/g, '')}`;
+
+    return (
+        <>
+            <defs>
+                <clipPath id={clip}>
+                    <path d="M17 40 Q30 36 43 40 Q47 41 48 46 L45 82 L16 82 L13 46 Q14 41 17 40 Z" />
+                    <path d="M15 43 Q9 47 9.5 70 L16 71 L19 47 Z" />
+                    <path d="M45 43 Q51 47 50.5 70 L44 71 L41 47 Z" />
+                </clipPath>
+            </defs>
+            {/* celana hitam */}
+            <path
+                d="M18 80 L43 80 L44 120 L34 120 L30.5 94 L27 120 L17 120 Z"
+                fill="#22252B"
+            />
+            <path d="M30.5 94 L34 120 L44 120 L43 82 Z" fill="#1A1C21" />
+            {/* sepatu pantofel */}
+            <path
+                d="M14 119 L28 119 Q30 123 28 126 L11 126 Q10 121 14 119 Z"
+                fill="#111215"
+            />
+            <path
+                d="M33 119 L46 119 Q50 121 50 126 L33 126 Q31 123 33 119 Z"
+                fill="#111215"
+            />
+            {/* kemeja batik */}
+            <PgriBatik clip={clip} />
+            <path d="M30 41 L30 82" stroke="#C9CCD3" strokeWidth=".8" />
+            <path
+                d="M45 82 L46.5 56 Q43 70 41 82 Z"
+                fill="#000"
+                opacity=".08"
+            />
+            {/* tangan */}
+            <ellipse cx="12.8" cy="72.5" rx="3.2" ry="3" fill="#E9AA84" />
+            <ellipse cx="47.2" cy="72.5" rx="3.2" ry="3" fill="#E9AA84" />
+            {/* kerah */}
+            <path
+                d="M23 38 L30 43 L26 47 Z M37 38 L30 43 L34 47 Z"
+                fill="#FFFFFF"
+                stroke={INK}
+                strokeWidth=".7"
+                strokeLinejoin="round"
+            />
+            {/* leher lebar dan pendek, kepala diturunkan agar proporsional */}
+            <path
+                d="M25.3 32 L35.7 32 L36.3 39.5 Q30.5 42.5 24.7 39.5 Z"
+                fill="#DB9B76"
+            />
+            <g transform="translate(0 3)">
+                <ellipse
+                    cx="30.5"
+                    cy="20.5"
+                    rx="10.5"
+                    ry="11.5"
+                    fill="#EDB48F"
+                />
+                <ellipse cx="20.3" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
+                <ellipse cx="40.7" cy="21.5" rx="2" ry="2.8" fill="#E5A57F" />
+                {/* rambut pendek rapi */}
+                <path
+                    d="M19.5 20 Q18 9 25 6 Q31 3.5 37 6 Q43 9 41.5 20 Q40.5 13.5 36 12 Q30 13.5 25.5 11.5 Q21.5 13.5 19.5 20 Z"
+                    fill="#2A2522"
+                />
+                <path
+                    d="M25.5 11.5 Q29 8 34 8.5"
+                    stroke="#4A4440"
+                    strokeWidth="1.2"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+                {/* kacamata */}
+                <rect
+                    x="23.3"
+                    y="18.6"
+                    width="6.6"
+                    height="5.2"
+                    rx="2"
+                    fill="#FFFFFF"
+                    fillOpacity=".25"
+                    stroke="#2B2B33"
+                    strokeWidth="1"
+                />
+                <rect
+                    x="31.6"
+                    y="18.6"
+                    width="6.6"
+                    height="5.2"
+                    rx="2"
+                    fill="#FFFFFF"
+                    fillOpacity=".25"
+                    stroke="#2B2B33"
+                    strokeWidth="1"
+                />
+                <path
+                    d="M29.9 20.6 L31.6 20.6"
+                    stroke="#2B2B33"
+                    strokeWidth="1"
+                />
+                <ellipse cx="26.6" cy="21.3" rx="1.1" ry="1.4" fill="#2B2B33" />
+                <ellipse cx="34.9" cy="21.3" rx="1.1" ry="1.4" fill="#2B2B33" />
+                <path
+                    d="M24 17 L28.5 16.5 M32.5 16.5 L37 17"
+                    stroke="#2A2522"
+                    strokeWidth="1.1"
+                    strokeLinecap="round"
+                />
+                {/* kumis tipis dan senyum */}
+                <path
+                    d="M27.3 26.6 Q30.7 25.2 34.1 26.6 Q30.7 27.5 27.3 26.6 Z"
+                    fill="#2A2522"
+                />
+                <path
+                    d="M28.3 28.8 Q30.7 30 33.1 28.8"
+                    stroke="#B9654F"
+                    strokeWidth="1"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+            </g>
+        </>
+    );
+}
+
+/** Guru perempuan berjilbab hitam, berbatik PGRI dan celana hitam. Kotak 60 x 132, kaki di y = 130. */
+function TeacherWoman() {
+    const clip = `pgri-${useId().replace(/:/g, '')}`;
+
+    return (
+        <>
+            <defs>
+                <clipPath id={clip}>
+                    <path d="M16 46 Q31 41 46 46 L48 88 L14 88 Z" />
+                    <path d="M16 46 Q10 54 10.5 74 L16.5 74 L19 54 Z" />
+                    <path d="M46 46 Q52 54 51.5 74 L45.5 74 L43 54 Z" />
+                </clipPath>
+            </defs>
+            {/* celana hitam */}
+            <path
+                d="M17 86 L45 86 L45.5 124 L33 124 L31 98 L29 124 L16.5 124 Z"
+                fill="#22252B"
+            />
+            <path d="M31 98 L33 124 L45.5 124 L45 88 Z" fill="#1A1C21" />
+            {/* sepatu */}
+            <path
+                d="M15 123 L28 123 Q30 126.5 28 129.5 L12.5 129.5 Q11.5 125.5 15 123 Z"
+                fill="#111215"
+            />
+            <path
+                d="M34 123 L46 123 Q50 125.5 50 129.5 L34 129.5 Q32 126.5 34 123 Z"
+                fill="#111215"
+            />
+            {/* kemeja batik */}
+            <PgriBatik clip={clip} shift={4} />
+            <path
+                d="M48 88 L46.5 62 Q44 76 42 88 Z"
+                fill="#000"
+                opacity=".08"
+            />
+            {/* tangan */}
+            <ellipse cx="13.5" cy="76" rx="3" ry="2.8" fill="#EDB48F" />
+            <ellipse cx="48.5" cy="76" rx="3" ry="2.8" fill="#EDB48F" />
+            {/* jilbab hitam menutup leher, berakhir di dada; kepala diturunkan agar leher tidak panjang */}
+            <g transform="translate(0 4)">
+                <path
+                    d="M18 26 Q16 5 31 5 Q46 5 44 26 L45 35 Q38 43.5 31 43.5 Q24 43.5 17 35 Z"
+                    fill="#23262D"
+                />
+                <path
+                    d="M20.5 30 Q25 37 31 37 Q37 37 41.5 30"
+                    stroke="#353943"
+                    strokeWidth="1.2"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+                {/* wajah */}
+                <ellipse cx="31" cy="22" rx="9" ry="10.5" fill="#EDB48F" />
+                <path
+                    d="M22 18 Q22 9 31 9 Q40 9 40 18 Q36 12.5 31 12.5 Q26 12.5 22 18 Z"
+                    fill="#23262D"
+                />
+                {/* mata tersenyum, alis, pipi, bibir merah */}
+                <path
+                    d="M25.8 22.6 Q27.6 20.8 29.4 22.6"
+                    stroke="#2B2B33"
+                    strokeWidth="1.3"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M32.6 22.6 Q34.4 20.8 36.2 22.6"
+                    stroke="#2B2B33"
+                    strokeWidth="1.3"
+                    fill="none"
+                    strokeLinecap="round"
+                />
+                <path
+                    d="M25.3 18.6 L29 18.1 M33 18.1 L36.7 18.6"
+                    stroke="#4A3328"
+                    strokeWidth="1"
+                    strokeLinecap="round"
+                />
+                <ellipse
+                    cx="25.2"
+                    cy="26"
+                    rx="2"
+                    ry="1.2"
+                    fill="#E8907A"
+                    opacity=".55"
+                />
+                <ellipse
+                    cx="36.8"
+                    cy="26"
+                    rx="2"
+                    ry="1.2"
+                    fill="#E8907A"
+                    opacity=".55"
+                />
+                <path
+                    d="M28.5 27.6 Q31 30 33.5 27.6 Q31 28.6 28.5 27.6 Z"
+                    fill="#D9534F"
+                />
+            </g>
+        </>
+    );
+}
+
 function Building() {
     return (
         <>
@@ -458,6 +746,39 @@ export function StudentFigure({
             <ellipse cx="32" cy="134" rx="26" ry="4" fill="#E3EAF7" />
             <g transform={gender === 'L' ? 'translate(2 4)' : 'translate(1 2)'}>
                 {gender === 'L' ? <Boy /> : <Girl />}
+            </g>
+        </svg>
+    );
+}
+
+/** Dua guru (laki-laki dan perempuan) untuk pengguna dewasa tanpa jenis kelamin tercatat. */
+export function TeachersIllustration({ className }: { className?: string }) {
+    return (
+        <svg viewBox="0 0 130 140" className={className} aria-hidden="true">
+            <ellipse cx="65" cy="134" rx="56" ry="4" fill="#E3EAF7" />
+            <g transform="translate(4 4)">
+                <TeacherMan />
+            </g>
+            <g transform="translate(66 2)">
+                <TeacherWoman />
+            </g>
+        </svg>
+    );
+}
+
+/** Satu tokoh guru: laki-laki untuk 'L', perempuan untuk 'P'. Gaya sama dengan tokoh siswa, wajah berbeda. */
+export function TeacherFigure({
+    gender,
+    className,
+}: {
+    gender: 'L' | 'P';
+    className?: string;
+}) {
+    return (
+        <svg viewBox="0 0 64 140" className={className} aria-hidden="true">
+            <ellipse cx="32" cy="134" rx="26" ry="4" fill="#E3EAF7" />
+            <g transform={gender === 'L' ? 'translate(2 4)' : 'translate(1 2)'}>
+                {gender === 'L' ? <TeacherMan /> : <TeacherWoman />}
             </g>
         </svg>
     );

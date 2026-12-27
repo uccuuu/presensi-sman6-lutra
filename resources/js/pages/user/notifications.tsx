@@ -84,7 +84,7 @@ export default function Notifications({
 }
 
 function Row({ item, today }: { item: Notification; today: boolean }) {
-    const when = format(parseISO(item.created_at), today ? 'HH.mm' : 'd MMM', {
+    const when = format(parseISO(item.created_at), today ? 'HH:mm' : 'd MMM', {
         locale: id,
     });
     const content = (

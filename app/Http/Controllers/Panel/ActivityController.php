@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Panel;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
+use App\Models\ActivitySession;
 use App\Models\CalendarEvent;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,18 +15,69 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
+use Inertia\Response;
 
 /** Admin mengelola kelas kegiatan, anggota, dan sesi (FR-ACT-01 sampai FR-ACT-03). */
 class ActivityController extends Controller
 {
+    /** Kelola kelas kegiatan dan sesi (PA-14): daftar kegiatan, rincian kegiatan terpilih, anggota, dan sesi. */
+    public function index(Request $request): Response
+    {
+        Gate::authorize('manage-school');
+        $activities = Activity::withCount('members')->with('coach:id,name')->orderBy('name')->get();
+        $selected = $activities->firstWhere('id', $request->integer('kegiatan')) ?? $activities->first();
+
+        return Inertia::render('panel/activities', [
+            'activities' => $activities->map(fn (Activity $activity) => [
+                'id' => $activity->id,
+                'name' => $activity->name,
+                'type' => $activity->type,
+                'coach_id' => $activity->coach_id,
+                'coach' => $activity->coach?->name,
+                'members_count' => $activity->members_count,
+            ]),
+            'selected' => $selected?->id,
+            'members' => $selected?->members()->pluck('students.id') ?? [],
+            'sessions' => $selected ? self::sessions($selected) : [],
+            'students' => Student::where('status', 'aktif')->with(['user:id,name', 'schoolClass:id,name'])->get()
+                ->map(fn (Student $student) => ['id' => $student->id, 'name' => $student->user->name ?? '', 'class' => $student->schoolClass->name ?? null])
+                ->sortBy('name')->values(),
+            'coaches' => User::role(Role::Pembina->value)->orderBy('name')->get(['id', 'name']),
+        ]);
+    }
+
+    /**
+     * Sesi terbaru dulu dengan status Terjadwal/Dibuka/Selesai dan jumlah hadir.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function sessions(Activity $activity): array
+    {
+        $now = now();
+
+        return $activity->sessions()->withCount(['attendances as present_count' => fn ($query) => $query->where('status', 'hadir')])
+            ->orderByDesc('date')->limit(30)->get()
+            ->map(function (ActivitySession $session) use ($now): array {
+                $date = $session->date->toDateString();
+                $start = substr((string) $session->starts_at, 0, 5);
+                $end = substr((string) $session->ends_at, 0, 5);
+                $state = match (true) {
+                    $date > $now->toDateString() || ($date === $now->toDateString() && $now->format('H:i') < $start) => 'terjadwal',
+                    $date === $now->toDateString() && $now->format('H:i') <= $end => 'dibuka',
+                    default => 'selesai',
+                };
+
+                return ['id' => $session->id, 'date' => $date, 'starts_at' => $start, 'ends_at' => $end, 'state' => $state, 'present' => (int) $session->getAttribute('present_count')];
+            })->values()->all();
+    }
+
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize('manage-school');
 
         $activity = Activity::create($this->validated($request));
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Kelas kegiatan {$activity->name} dibuat."]);
 
-        return back();
+        return $this->success("Kelas kegiatan {$activity->name} dibuat.");
     }
 
     public function update(Request $request, Activity $activity): RedirectResponse
@@ -32,9 +85,8 @@ class ActivityController extends Controller
         Gate::authorize('manage-school');
 
         $activity->update($this->validated($request));
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Kelas kegiatan diperbarui.']);
 
-        return back();
+        return $this->success('Kelas kegiatan diperbarui.');
     }
 
     public function syncMembers(Request $request, Activity $activity): RedirectResponse
@@ -47,9 +99,8 @@ class ActivityController extends Controller
         ]);
 
         $activity->members()->sync($data['student_ids']);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Anggota diperbarui.']);
 
-        return back();
+        return $this->success('Anggota diperbarui.');
     }
 
     public function storeSession(Request $request, Activity $activity): RedirectResponse
@@ -69,9 +120,8 @@ class ActivityController extends Controller
         }
 
         $activity->sessions()->create($data);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Sesi ditambahkan.']);
 
-        return back();
+        return $this->success('Sesi ditambahkan.');
     }
 
     /** @return array<string, mixed> */

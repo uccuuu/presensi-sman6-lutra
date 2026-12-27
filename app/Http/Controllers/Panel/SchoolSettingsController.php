@@ -8,6 +8,7 @@ use App\Models\PrayerWindow;
 use App\Models\SchoolDay;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -81,6 +82,21 @@ class SchoolSettingsController extends Controller
         return $this->saved($request, 'Waktu sholat diperbarui', $data);
     }
 
+    /** Kalender akademik (PA-13): agenda satu bulan. */
+    public function calendar(Request $request): Response
+    {
+        Gate::authorize('manage-school');
+        $month = $request->validate(['bulan' => ['nullable', 'date_format:Y-m']])['bulan'] ?? now()->format('Y-m');
+        $start = Carbon::createFromFormat('Y-m-d', "{$month}-01")->startOfDay();
+
+        return Inertia::render('panel/calendar', [
+            'month' => $month,
+            'events' => CalendarEvent::whereBetween('date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
+                ->orderBy('date')->get(['id', 'date', 'type', 'description'])
+                ->map(fn (CalendarEvent $event) => [...$event->only('id', 'type', 'description'), 'date' => substr((string) $event->getRawOriginal('date'), 0, 10)]),
+        ]);
+    }
+
     public function storeCalendarEvent(Request $request): RedirectResponse
     {
         Gate::authorize('manage-school');
@@ -110,8 +126,7 @@ class SchoolSettingsController extends Controller
     private function saved(Request $request, string $description, array $changes): RedirectResponse
     {
         activity('pengaturan')->causedBy($request->user())->withProperties($changes)->log($description);
-        Inertia::flash('toast', ['type' => 'success', 'message' => $description.'.']);
 
-        return back();
+        return $this->success($description.'.');
     }
 }

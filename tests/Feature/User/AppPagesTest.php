@@ -88,6 +88,7 @@ class AppPagesTest extends TestCase
             ->where('schedules.0.subject', 'Matematika')->where('schedules.0.teacher', 'Bu Rina')->where('forTeacher', false));
         $this->actingAs($this->user)->get(route('history', ['bulan' => '2027-01']))->assertInertia(fn (Assert $page) => $page
             ->where('summary.hadir', 1)->where('summary.terlambat', 1)->has('days', 1));
+        $this->actingAs($this->user)->get(route('history', ['bulan' => 'bukan-bulan']))->assertSessionHasErrors('bulan');
         $this->actingAs($this->user)->get(route('leave-requests.index'))->assertOk();
         $this->actingAs($this->user)->get(route('leave-requests.create'))->assertInertia(fn (Assert $page) => $page->where('isStudent', true));
         $this->actingAs($this->user)->get(route('profil'))->assertOk();
@@ -108,6 +109,11 @@ class AppPagesTest extends TestCase
             ->where('studentCard.school.missions', ['Misi satu'])
             ->where('studentCard.school.address', 'Jl. Poros Beton Km 2 Amassangan, Kecamatan Malangke Barat'));
 
+        // Data alamat sampai provinsi, kartu hanya sampai kecamatan.
+        $this->user->student?->update(['address' => 'Dusun Amassangan, Desa Baloli, Kec. Malangke Barat, Kab. Luwu Utara, Sulawesi Selatan']);
+        $this->actingAs($this->user)->get(route('beranda'))->assertInertia(fn (Assert $page) => $page
+            ->where('studentCard.address', 'Dusun Amassangan, Desa Baloli, Kec. Malangke Barat'));
+
         $teacher = User::factory()->create()->assignRole(Role::Guru->value);
         $teacher->teacher()->create(['nip' => '2']);
         $this->actingAs($teacher)->get(route('beranda'))->assertInertia(fn (Assert $page) => $page->where('studentCard', null));
@@ -124,7 +130,7 @@ class AppPagesTest extends TestCase
 
     public function test_admins_cannot_open_attendee_pages()
     {
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $this->actingAs($admin)->get(route('beranda'))->assertForbidden();
     }
 }

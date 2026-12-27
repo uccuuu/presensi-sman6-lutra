@@ -174,10 +174,10 @@ export default function Settings(props: { days: Day[]; windows: Window[] }) {
                                     : 'border-border',
                             )}
                         >
-                            <legend className="px-1 text-label-lg">
+                            <legend className="float-left mb-2 text-label-lg">
                                 {PRAYER_NAMES[window.type]}
                             </legend>
-                            <div className="grid grid-cols-2 gap-3">
+                            <div className="clear-both grid grid-cols-2 gap-3">
                                 <TimeField
                                     label="Mulai"
                                     value={window.starts_at}
@@ -206,7 +206,7 @@ export default function Settings(props: { days: Day[]; windows: Window[] }) {
                 type="button"
                 onClick={save}
                 disabled={saving || Object.keys(local).length > 0}
-                className="min-h-12 self-end"
+                className="self-end"
             >
                 {saving ? <Spinner /> : <Icon name="check" />}
                 Simpan pengaturan

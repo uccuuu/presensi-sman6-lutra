@@ -18,10 +18,13 @@ use App\Models\User;
 use App\Support\AnnouncementFeed;
 use App\Support\ClassAccess;
 use App\Support\SchoolCalendar;
+use App\Support\StudentAddress;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -54,7 +57,7 @@ class AppPageController extends Controller
 
         return Inertia::render('user/attendance', [
             'today' => $this->today($user),
-            'area' => $this->area(),
+            'area' => AttendanceArea::forMap(),
             'nextPrayer' => $nextPrayer,
             'activityToday' => $student ? $this->sessionsToday($student)->first() : null,
             'isStudent' => $student !== null,
@@ -69,7 +72,7 @@ class AppPageController extends Controller
             'prayers' => $this->prayerToday($student),
             'gender' => $student->gender,
             'isSchoolDay' => SchoolCalendar::schoolDay(now()) !== null,
-            'area' => $this->area(),
+            'area' => AttendanceArea::forMap(),
         ]);
     }
 
@@ -92,15 +95,15 @@ class AppPageController extends Controller
 
         return Inertia::render('user/activities', [
             'activities' => $activities,
-            'area' => $this->area(),
+            'area' => AttendanceArea::forMap(),
         ]);
     }
 
     public function history(Request $request): Response
     {
         $user = $this->attendee($request);
-        $month = CarbonImmutable::createFromFormat('Y-m', (string) $request->query('bulan', now()->format('Y-m')))?->startOfMonth()
-            ?? now()->toImmutable()->startOfMonth();
+        $data = $request->validate(['bulan' => ['nullable', 'date_format:Y-m']]);
+        $month = CarbonImmutable::parse(($data['bulan'] ?? now()->format('Y-m')).'-01');
         $end = $month->endOfMonth()->min(now());
 
         $statuses = $user->dailyStatuses()->whereBetween('date', [$month->toDateString(), $end->toDateString()])->orderByDesc('date')->get();
@@ -223,7 +226,9 @@ class AppPageController extends Controller
     {
         $this->attendee($request);
 
-        return Inertia::render('user/password');
+        return Inertia::render('user/password', [
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
+        ]);
     }
 
     public function profile(Request $request): Response
@@ -234,8 +239,7 @@ class AppPageController extends Controller
     }
 
     /**
-     * Alamat di kop kartu: alamat sekolah sampai nama kecamatan (seperti kartu cetak),
-     * tanpa kabupaten dan provinsi. Kop laporan tetap memakai alamat lengkap.
+     * Alamat di kop kartu: alamat sekolah sampai nama kecamatan, seperti kartu cetak.
      */
     private function cardAddress(): string
     {
@@ -263,7 +267,7 @@ class AppPageController extends Controller
             'gender' => $student->gender,
             'birth' => $birth ? implode(', ', $birth) : null,
             'religion' => $student->religion,
-            'address' => $student->address,
+            'address' => StudentAddress::upToDistrict($student->address),
             'school' => [
                 'agency' => config('school.agency'),
                 'title' => config('school.card_title'),
@@ -321,7 +325,7 @@ class AppPageController extends Controller
             'kind' => $student ? 'siswa' : ($user->teacher ? 'guru' : 'pegawai'),
             'class' => $class?->name,
             'gender' => $student->gender ?? $user->teacher?->gender,
-            'academic_year' => ($class->academicYear ?? AcademicYear::where('is_active', true)->first())?->name,
+            'academic_year' => ($class->academicYear ?? AcademicYear::active())?->name,
         ];
     }
 
@@ -344,8 +348,7 @@ class AppPageController extends Controller
             'pulang' => $records->get('pulang')?->recorded_at->format('H:i'),
             'status' => $status?->status,
             'lateMinutes' => $status?->late_minutes,
-            'earlyLeave' => $user->leaveRequests()->where('type', 'cepat_pulang')->where('status', 'disetujui')
-                ->whereDate('starts_on', '<=', $now->toDateString())->whereDate('ends_on', '>=', $now->toDateString())->exists(),
+            'earlyLeave' => $user->leaveRequests()->approvedOn($now->toDateString())->where('type', 'cepat_pulang')->exists(),
         ];
     }
 
@@ -375,7 +378,7 @@ class AppPageController extends Controller
                     'label' => self::PRAYER_LABELS[$w->type],
                     'starts_at' => $start->format('H:i'),
                     'ends_at' => $end->format('H:i'),
-                    'state' => $now->lt($start) ? 'belum' : ($now->gt($end) ? 'lewat' : 'dibuka'),
+                    'state' => $this->windowState($start, $end),
                     'status' => $record?->status,
                     'recorded_at' => $record?->recorded_at?->format('H:i'),
                 ];
@@ -406,20 +409,17 @@ class AppPageController extends Controller
             'date' => $session->date->toDateString(),
             'starts_at' => $start->format('H:i'),
             'ends_at' => $end->format('H:i'),
-            'state' => $now->lt($start) ? 'belum' : ($now->gt($end) ? 'lewat' : 'dibuka'),
+            'state' => $this->windowState($start, $end),
             'status' => $record?->status,
         ];
     }
 
-    /** @return array<string, mixed>|null */
-    private function area(): ?array
+    private function windowState(CarbonInterface $start, CarbonInterface $end): string
     {
-        $area = AttendanceArea::first();
-
-        return $area ? [
-            'geojson' => $area->base_geojson,
-            'expansion_m' => $area->expansion_m,
-            'accuracy_limit_m' => $area->accuracy_limit_m,
-        ] : null;
+        return match (true) {
+            now()->lt($start) => 'belum',
+            now()->gt($end) => 'lewat',
+            default => 'dibuka',
+        };
     }
 }
