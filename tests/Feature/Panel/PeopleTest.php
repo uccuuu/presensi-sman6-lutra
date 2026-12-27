@@ -174,6 +174,22 @@ class PeopleTest extends TestCase
         $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $kepsek))->assertForbidden();
     }
 
+    public function test_homeroom_teacher_cannot_be_deleted()
+    {
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Rina', 'identifier' => '19800102', 'gender' => 'P']);
+        $rina = User::where('username', '19800102')->firstOrFail();
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $rina->teacher?->id]);
+
+        $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $rina))->assertSessionHas('inertia.flash_data.toast.type', 'error');
+        $this->assertModelExists($rina);
+
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Budi', 'identifier' => '19800103', 'gender' => 'L']);
+        $budi = User::where('username', '19800103')->firstOrFail();
+        $this->actingAs($this->admin)->delete(route('panel.accounts.destroy', $budi))->assertSessionHas('inertia.flash_data.toast.type', 'success');
+        $this->assertModelMissing($budi);
+    }
+
     public function test_admin_cannot_touch_super_admin_or_grant_admin()
     {
         $super = User::factory()->create()->assignRole(Role::SuperAdmin->value);
