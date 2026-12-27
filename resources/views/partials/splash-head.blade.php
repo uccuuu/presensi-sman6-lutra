@@ -155,7 +155,10 @@
             var app = document.getElementById('app');
             if (!app || app.firstElementChild) return whenReady();
             var mo = new MutationObserver(function () {
-                if (app.firstElementChild) { mo.disconnect(); whenReady(); }
+                if (!app.firstElementChild) return;
+                mo.disconnect();
+                // Tugas terpisah: membaca document.fonts.ready memaksa hitung tata letak, jangan digabung dengan render React.
+                setTimeout(whenReady);
             });
             mo.observe(app, { childList: true });
         });
