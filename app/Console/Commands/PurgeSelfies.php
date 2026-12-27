@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\AcademicYear;
+use App\Models\ActivityAttendance;
 use App\Models\Attendance;
 use App\Models\PrayerAttendance;
 use Illuminate\Console\Attributes\Description;
@@ -25,8 +26,8 @@ class PurgeSelfies extends Command
         }
 
         $count = 0;
-        foreach ([Attendance::class, PrayerAttendance::class] as $model) {
-            $model::whereNotNull('photo_path')->whereDate('date', '<', $start)
+        foreach ([Attendance::class => 'date', PrayerAttendance::class => 'date', ActivityAttendance::class => 'recorded_at'] as $model => $column) {
+            $model::whereNotNull('photo_path')->whereDate($column, '<', $start)
                 ->chunkById(500, function ($records) use (&$count) {
                     foreach ($records as $record) {
                         Storage::disk('local')->delete($record->photo_path);

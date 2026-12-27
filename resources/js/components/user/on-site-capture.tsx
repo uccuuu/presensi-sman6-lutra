@@ -383,7 +383,7 @@ function useStamp(fix: Fix): Stamp {
     }, []);
 
     return {
-        time: format(now, 'HH.mm'),
+        time: format(now, 'HH:mm'),
         day: format(now, 'EEEE', { locale: id }),
         date: format(now, 'd MMMM yyyy', { locale: id }),
         school: school.name,

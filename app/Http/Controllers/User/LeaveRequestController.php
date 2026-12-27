@@ -15,9 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Pengajuan izin, sakit, dinas luar, cepat pulang, dan persetujuannya (FR-REQ-01 sampai FR-REQ-05). */
@@ -57,9 +55,7 @@ class LeaveRequestController extends Controller
             new LeaveRequestUpdate($leave, 'Pengajuan baru', self::LABELS[$leave->type].' dari '.$user->name.'.'),
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Pengajuan terkirim dan menunggu persetujuan.']);
-
-        return back();
+        return $this->success('Pengajuan terkirim dan menunggu persetujuan.');
     }
 
     public function approve(Request $request, LeaveRequest $leave): RedirectResponse
@@ -71,9 +67,8 @@ class LeaveRequestController extends Controller
         $this->applyToDailyStatuses($leave);
 
         $leave->user->notify(new LeaveRequestUpdate($leave, 'Pengajuan disetujui', self::LABELS[$leave->type].' Anda disetujui.'));
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Pengajuan disetujui.']);
 
-        return back();
+        return $this->success('Pengajuan disetujui.');
     }
 
     public function reject(Request $request, LeaveRequest $leave): RedirectResponse
@@ -92,17 +87,15 @@ class LeaveRequestController extends Controller
         ])->save();
 
         $leave->user->notify(new LeaveRequestUpdate($leave, 'Pengajuan ditolak', self::LABELS[$leave->type].' Anda ditolak: '.$data['rejection_reason']));
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Pengajuan ditolak.']);
 
-        return back();
+        return $this->success('Pengajuan ditolak.');
     }
 
     public function attachment(LeaveRequest $leave): StreamedResponse
     {
         Gate::authorize('viewAttachment', $leave);
-        abort_unless($leave->attachment_path && Storage::disk('local')->exists($leave->attachment_path), 404);
 
-        return Storage::disk('local')->response($leave->attachment_path, headers: ['Cache-Control' => 'private, no-store']);
+        return $this->privateFile($leave->attachment_path);
     }
 
     /** @return Collection<int, User> */

@@ -18,7 +18,7 @@ class ClassAccess
         }
 
         return $user->teacher->homeroomClasses()
-            ->whereHas('academicYear', fn ($q) => $q->where('is_active', true))
+            ->inActiveYear()
             ->first();
     }
 

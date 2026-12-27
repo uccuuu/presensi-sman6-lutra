@@ -1,7 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
-import { dateRange, EmptyState, StatusChip } from '@/components/user/ui';
+import {
+    EmptyState,
+    LEAVE_LABELS,
+    StatusChip,
+    dateRange,
+} from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { beranda } from '@/routes';
 import { create } from '@/routes/leave-requests';
@@ -14,13 +19,6 @@ type LeaveRequest = {
     reason: string;
     status: 'menunggu' | 'disetujui' | 'ditolak';
     rejection_reason: string | null;
-};
-
-const LEAVE_LABELS = {
-    izin: 'Izin',
-    sakit: 'Sakit',
-    dinas_luar: 'Dinas luar',
-    cepat_pulang: 'Cepat pulang',
 };
 
 /** Daftar pengajuan milik pengguna (PU-08). */

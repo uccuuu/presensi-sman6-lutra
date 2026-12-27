@@ -1,9 +1,17 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
-import { ConfirmDialog, Table, TD, TH } from '@/components/panel/ui';
+import {
+    ConfirmDialog,
+    DeleteButton,
+    FormActions,
+    TD,
+    TH,
+    Table,
+    Toolbar,
+} from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -15,7 +23,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Select } from '@/components/user/form';
-import { EmptyState, Panel } from '@/components/user/ui';
+import { DAYS, EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import {
@@ -36,9 +44,6 @@ type Schedule = {
     subject: string;
     teacher: string;
 };
-
-const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const time = (value: string) => value.replace(':', '.');
 
 /** Jadwal pelajaran per kelas (PA-11, FR-DATA-02). */
 export default function Schedules({
@@ -71,7 +76,7 @@ export default function Schedules({
                     title="Belum ada kelas"
                     description="Buat tahun ajaran aktif dan kelasnya terlebih dulu di Data siswa dan kelas."
                 >
-                    <Button asChild className="mt-2 min-h-12">
+                    <Button asChild className="mt-2">
                         <Link href={students.url()}>
                             Buka data siswa dan kelas
                         </Link>
@@ -110,25 +115,20 @@ export default function Schedules({
                             ))}
                         </Select>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex">
+                    <Toolbar>
                         <Button
                             type="button"
                             variant="outline"
-                            className="min-h-12"
                             onClick={() => setSubjectsOpen(true)}
                         >
                             <Icon name="menu_book" />
                             Mata pelajaran
                         </Button>
-                        <Button
-                            type="button"
-                            className="min-h-12"
-                            onClick={() => setAdding(true)}
-                        >
+                        <Button type="button" onClick={() => setAdding(true)}>
                             <Icon name="add" />
                             Tambah jadwal
                         </Button>
-                    </div>
+                    </Toolbar>
                 </div>
             </Panel>
 
@@ -163,7 +163,7 @@ export default function Schedules({
                 >
                     <Button
                         type="button"
-                        className="mt-2 min-h-12"
+                        className="mt-2"
                         onClick={() => setAdding(true)}
                     >
                         <Icon name="add" />
@@ -186,8 +186,8 @@ export default function Schedules({
                                         {item.subject}
                                     </p>
                                     <p className="truncate text-sm font-medium text-muted-foreground">
-                                        {time(item.starts_at)}–
-                                        {time(item.ends_at)} · {item.teacher}
+                                        {item.starts_at}–{item.ends_at} ·{' '}
+                                        {item.teacher}
                                     </p>
                                 </div>
                                 <DeleteButton
@@ -222,7 +222,7 @@ export default function Schedules({
                                         'whitespace-nowrap text-muted-foreground tabular-nums',
                                     )}
                                 >
-                                    {time(item.starts_at)}–{time(item.ends_at)}
+                                    {item.starts_at}–{item.ends_at}
                                 </td>
                                 <td className={cn(TD, 'text-base font-medium')}>
                                     {item.subject}
@@ -379,23 +379,10 @@ export default function Schedules({
                                         ))}
                                     </Select>
                                 </Field>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="min-h-12"
-                                        onClick={() => setAdding(false)}
-                                    >
-                                        Batal
-                                    </Button>
-                                    <Button
-                                        disabled={processing}
-                                        className="min-h-12"
-                                    >
-                                        {processing && <Spinner />}
-                                        Simpan
-                                    </Button>
-                                </div>
+                                <FormActions
+                                    processing={processing}
+                                    onCancel={() => setAdding(false)}
+                                />
                             </>
                         )}
                     </Form>
@@ -445,7 +432,7 @@ export default function Schedules({
                                     />
                                     <Button
                                         disabled={processing}
-                                        className="min-h-12 shrink-0"
+                                        className="shrink-0"
                                     >
                                         {processing ? (
                                             <Spinner />
@@ -478,44 +465,5 @@ export default function Schedules({
                 }
             />
         </UserLayout>
-    );
-}
-
-function Field({
-    id,
-    label,
-    error,
-    children,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="grid content-start gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
-    );
-}
-
-function DeleteButton({
-    label,
-    onClick,
-}: {
-    label: string;
-    onClick: () => void;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={label}
-            className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-md text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-            <Icon name="delete" />
-        </button>
     );
 }

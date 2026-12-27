@@ -2,11 +2,11 @@ import { router } from '@inertiajs/react';
 import { endOfMonth, format, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import { Table, TD, TH } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select } from '@/components/user/form';
 import { EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
@@ -113,8 +113,7 @@ export default function Reports({
         <UserLayout title="Laporan kehadiran" panel>
             <Panel>
                 <div className="grid gap-3 min-[840px]:grid-cols-3">
-                    <div className="grid gap-2">
-                        <Label htmlFor="group">Jenis laporan</Label>
+                    <Field id="group" label="Jenis laporan">
                         <Select
                             id="group"
                             value={filters.group}
@@ -132,10 +131,9 @@ export default function Reports({
                                 </option>
                             ))}
                         </Select>
-                    </div>
+                    </Field>
                     {needsClass && (
-                        <div className="grid gap-2">
-                            <Label htmlFor="class">Kelas</Label>
+                        <Field id="class" label="Kelas">
                             <Select
                                 id="class"
                                 value={filters.school_class_id ?? ''}
@@ -156,11 +154,10 @@ export default function Reports({
                                     </option>
                                 ))}
                             </Select>
-                        </div>
+                        </Field>
                     )}
                     {needsActivity && (
-                        <div className="grid gap-2">
-                            <Label htmlFor="activity">Kelas kegiatan</Label>
+                        <Field id="activity" label="Kelas kegiatan">
                             <Select
                                 id="activity"
                                 value={filters.activity_id ?? ''}
@@ -181,10 +178,9 @@ export default function Reports({
                                     </option>
                                 ))}
                             </Select>
-                        </div>
+                        </Field>
                     )}
-                    <div className="grid gap-2">
-                        <Label htmlFor="period">Periode</Label>
+                    <Field id="period" label="Periode">
                         <Select
                             id="period"
                             value={period}
@@ -199,10 +195,9 @@ export default function Reports({
                                 Rentang tanggal (mis. satu semester)
                             </option>
                         </Select>
-                    </div>
+                    </Field>
                     {period === 'bulan' ? (
-                        <div className="grid gap-2">
-                            <Label htmlFor="month">Bulan</Label>
+                        <Field id="month" label="Bulan">
                             <Input
                                 id="month"
                                 type="month"
@@ -213,11 +208,10 @@ export default function Reports({
                                 }
                                 className="h-13"
                             />
-                        </div>
+                        </Field>
                     ) : (
                         <div className="grid grid-cols-2 gap-3 min-[840px]:col-span-2">
-                            <div className="grid gap-2">
-                                <Label htmlFor="from">Dari tanggal</Label>
+                            <Field id="from" label="Dari tanggal">
                                 <Input
                                     id="from"
                                     type="date"
@@ -228,9 +222,8 @@ export default function Reports({
                                     }
                                     className="h-13"
                                 />
-                            </div>
-                            <div className="grid gap-2">
-                                <Label htmlFor="to">Sampai tanggal</Label>
+                            </Field>
+                            <Field id="to" label="Sampai tanggal">
                                 <Input
                                     id="to"
                                     type="date"
@@ -242,7 +235,7 @@ export default function Reports({
                                     }
                                     className="h-13"
                                 />
-                            </div>
+                            </Field>
                         </div>
                     )}
                 </div>
@@ -289,7 +282,7 @@ export default function Reports({
                             {summary.map((item) => (
                                 <div
                                     key={item.label}
-                                    className="rounded-lg border border-border bg-card p-3 shadow-card min-[600px]:p-4"
+                                    className="flex flex-col justify-between rounded-lg border border-border bg-card p-3 shadow-card min-[600px]:p-4"
                                 >
                                     <dt className="text-label-sm text-muted-foreground min-[600px]:text-label-md">
                                         {item.label}

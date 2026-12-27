@@ -36,7 +36,7 @@ class ProfilePhotoController extends Controller
             Storage::disk('local')->delete($old);
         }
 
-        return back()->with('success', 'Foto profil diperbarui.');
+        return $this->success('Foto profil diperbarui.');
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -48,16 +48,12 @@ class ProfilePhotoController extends Controller
             $user->forceFill(['avatar_path' => null])->save();
         }
 
-        return back()->with('success', 'Foto profil dihapus.');
+        return $this->success('Foto profil dihapus.');
     }
 
     public function show(User $user): StreamedResponse
     {
-        abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
-
         // URL memuat versi (?v=), jadi aman disimpan lama di cache peramban pengguna.
-        return Storage::disk('local')->response($user->avatar_path, headers: [
-            'Cache-Control' => 'private, max-age=604800, immutable',
-        ]);
+        return $this->privateFile($user->avatar_path, 'private, max-age=604800, immutable');
     }
 }

@@ -1,9 +1,17 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { format } from 'date-fns';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
-import { EditButton, SessionChip, Table, TD, TH } from '@/components/panel/ui';
+import {
+    ACTIVITY_TYPES,
+    EditButton,
+    SessionChip,
+    TD,
+    TH,
+    Table,
+} from '@/components/panel/ui';
 import type { SessionState } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
@@ -49,12 +57,6 @@ type Activity = {
     type: 'ekstrakurikuler' | 'kokurikuler';
     members_count: number;
 };
-
-const TYPES = {
-    ekstrakurikuler: 'Ekstrakurikuler',
-    kokurikuler: 'Kokurikuler',
-};
-const time = (value: string) => value.replace(':', '.');
 
 /** Kegiatan saya untuk pembina (PA-01, FR-ACT-04). */
 export default function MyActivities({
@@ -110,12 +112,12 @@ export default function MyActivities({
                                 {current.name}
                             </h2>
                             <p className="text-sm font-medium text-muted-foreground">
-                                {TYPES[current.type]} · {current.members_count}{' '}
-                                anggota
+                                {ACTIVITY_TYPES[current.type]} ·{' '}
+                                {current.members_count} anggota
                             </p>
                         </div>
                     </div>
-                    <Button asChild variant="outline" className="min-h-12">
+                    <Button asChild variant="outline">
                         <a href={recap}>
                             <Icon name="download" />
                             Unduh rekap bulan ini
@@ -183,8 +185,7 @@ export default function MyActivities({
                                             {longDate(item.date)}
                                         </span>
                                         <span className="block text-sm font-medium text-muted-foreground">
-                                            {time(item.starts_at)} –{' '}
-                                            {time(item.ends_at)}
+                                            {item.starts_at} – {item.ends_at}
                                             {item.state !== 'terjadwal' &&
                                                 ` · ${item.present} hadir`}
                                         </span>
@@ -201,9 +202,8 @@ export default function MyActivities({
                             action={<SessionChip state={session.state} />}
                         >
                             <p className="-mt-2 mb-3 text-sm font-medium text-muted-foreground">
-                                {longDate(session.date)} ·{' '}
-                                {time(session.starts_at)} –{' '}
-                                {time(session.ends_at)}
+                                {longDate(session.date)} · {session.starts_at} –{' '}
+                                {session.ends_at}
                             </p>
                             {attendance.length === 0 ? (
                                 <p className="text-sm font-medium text-muted-foreground">
@@ -224,7 +224,7 @@ export default function MyActivities({
                                                     <p className="text-sm font-medium text-muted-foreground">
                                                         {row.class ?? '-'}
                                                         {row.time &&
-                                                            ` · ${time(row.time)}`}
+                                                            ` · ${row.time}`}
                                                     </p>
                                                     <div className="mt-1">
                                                         <AttendanceChip
@@ -299,9 +299,7 @@ export default function MyActivities({
                                                         'text-right tabular-nums',
                                                     )}
                                                 >
-                                                    {row.time
-                                                        ? time(row.time)
-                                                        : '-'}
+                                                    {row.time ? row.time : '-'}
                                                 </td>
                                                 <td className={TD}>
                                                     <AttendanceChip
@@ -417,8 +415,11 @@ function Correction({
                             message={errors.status ?? errors.student_id}
                         />
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="reason">Alasan koreksi</Label>
+                    <Field
+                        id="reason"
+                        label="Alasan koreksi"
+                        error={errors.reason}
+                    >
                         <Textarea
                             id="reason"
                             name="reason"
@@ -427,9 +428,8 @@ function Correction({
                             required
                             placeholder="Contoh: siswa hadir tetapi gagal absen karena sinyal"
                         />
-                        <InputError message={errors.reason} />
-                    </div>
-                    <Button disabled={processing} className="min-h-12">
+                    </Field>
+                    <Button disabled={processing}>
                         {processing && <Spinner />}
                         Simpan koreksi
                     </Button>

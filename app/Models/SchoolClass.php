@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -11,6 +13,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['academic_year_id', 'name', 'grade', 'homeroom_teacher_id'])]
 class SchoolClass extends Model
 {
+    /** @param  Builder<self>  $query */
+    #[Scope]
+    protected function inActiveYear(Builder $query): void
+    {
+        $query->whereRelation('academicYear', 'is_active', true);
+    }
+
     /** @return BelongsTo<AcademicYear, $this> */
     public function academicYear(): BelongsTo
     {

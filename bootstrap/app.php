@@ -17,8 +17,6 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->encryptCookies(except: ['sidebar_state']);
-
         $middleware->web(append: [
             SecurityHeaders::class,
             EnsureUserIsActive::class,

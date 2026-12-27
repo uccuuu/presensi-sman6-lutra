@@ -10,21 +10,17 @@ use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/** Ganti kata sandi untuk semua peran. */
 class SecurityController extends Controller
 {
-    /**
-     * Show the user's security settings page.
-     */
-    public function edit(Request $request): Response
+    public function edit(): Response
     {
         return Inertia::render('settings/security', [
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);
     }
 
-    /**
-     * Show the forced password change page for new accounts.
-     */
+    /** Halaman wajib ganti sandi untuk akun yang memakai sandi sementara. */
     public function change(Request $request): Response|RedirectResponse
     {
         if (! $request->user()->must_change_password) {
@@ -36,9 +32,6 @@ class SecurityController extends Controller
         ]);
     }
 
-    /**
-     * Update the user's password.
-     */
     public function update(PasswordUpdateRequest $request): RedirectResponse
     {
         $user = $request->user();
@@ -51,8 +44,8 @@ class SecurityController extends Controller
         ])->save();
         $user->endSessions(keep: $request->session()->getId());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Kata sandi berhasil diganti.']);
+        $response = $this->success('Kata sandi berhasil diganti.');
 
-        return $wasForced ? to_route('dashboard') : back();
+        return $wasForced ? to_route('dashboard') : $response;
     }
 }

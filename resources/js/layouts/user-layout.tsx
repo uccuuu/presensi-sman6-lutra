@@ -543,10 +543,7 @@ function PanelBottomNav() {
                 </button>
             </div>
             <Sheet open={open} onOpenChange={setOpen}>
-                <SheetContent
-                    side="left"
-                    className="w-[min(20rem,85vw)] gap-0 overflow-y-auto bg-card p-4"
-                >
+                <SheetContent className="w-[min(20rem,85vw)] overflow-y-auto bg-card p-4">
                     <div className="mb-4 flex items-center gap-3 pr-10">
                         <SchoolLogo className="h-11 w-auto shrink-0" />
                         <div className="min-w-0">
