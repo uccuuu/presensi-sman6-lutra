@@ -199,13 +199,15 @@ class TeacherPageController extends Controller
     {
         $class = $this->homeroomClass($request);
 
+        $data = $request->validate(['tanggal' => ['nullable', 'date'], 'jenis' => ['nullable', 'string', 'max:20']]);
+
         return Inertia::render('teacher/correction', [
             'students' => $this->students($class)->values(),
             'today' => now()->toDateString(),
             'prefill' => [
                 'user_id' => $request->integer('siswa') ?: null,
-                'date' => $request->query('tanggal'),
-                'kind' => $request->query('jenis'),
+                'date' => $data['tanggal'] ?? null,
+                'kind' => $data['jenis'] ?? null,
             ],
         ]);
     }

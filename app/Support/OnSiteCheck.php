@@ -26,7 +26,7 @@ class OnSiteCheck
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
             'accuracy' => ['required', 'numeric', 'min:0'],
-            'photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048'],
+            'photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
         ];
     }
 

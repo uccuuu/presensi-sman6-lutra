@@ -68,6 +68,12 @@ class User extends Authenticatable
         ];
     }
 
+    /** Kunci penghitung salah sandi per akun; dihapus saat login berhasil atau sandi direset admin. */
+    public static function lockKey(string $username): string
+    {
+        return 'gagal-masuk:'.$username;
+    }
+
     /**
      * Putus semua sesi akun ini (kecuali sesi $keep) dan batalkan cookie "ingat saya", mis. setelah sandi
      * diganti atau direset, supaya orang yang sempat mencuri sandi atau sesi ikut keluar.

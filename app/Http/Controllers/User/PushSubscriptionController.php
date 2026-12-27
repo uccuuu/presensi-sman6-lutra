@@ -9,11 +9,14 @@ use Illuminate\Http\Response;
 /** Langganan web push per perangkat (FR-NOTIF-01). */
 class PushSubscriptionController extends Controller
 {
+    /** Chrome, Edge, dan Samsung Internet (Google), Firefox (Mozilla), Safari (Apple), serta Edge di Windows (Microsoft). */
+    private const PUSH_SERVICES = '~^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)*push\.apple\.com|([a-z0-9-]+\.)+notify\.windows\.com)/~';
+
     public function store(Request $request): Response
     {
         $data = $request->validate([
-            // Hanya HTTPS; layanan push peramban selalu memakai HTTPS.
-            'endpoint' => ['required', 'url:https', 'max:500'],
+            // Server mengirim permintaan ke alamat ini, jadi hanya layanan push milik peramban yang diterima (cegah SSRF).
+            'endpoint' => ['required', 'max:500', 'regex:'.self::PUSH_SERVICES],
             'keys.p256dh' => ['required', 'string', 'max:255'],
             'keys.auth' => ['required', 'string', 'max:255'],
             'contentEncoding' => ['nullable', 'in:aesgcm,aes128gcm'],

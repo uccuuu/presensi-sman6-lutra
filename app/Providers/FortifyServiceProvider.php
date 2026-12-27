@@ -16,6 +16,8 @@ use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
 {
+    private const DUMMY_HASH = '$2y$12$whTjtZiVuKEf2HPb36L1LuI7ciD38cJgO/1pZGAyBXhBho2LaIgHa';
+
     public function boot(): void
     {
         $this->configureActions();
@@ -29,7 +31,7 @@ class FortifyServiceProvider extends ServiceProvider
         // Akun dikunci 1 jam setelah 10 kali salah sandi dari perangkat mana pun (sandi awal hanya 2 angka acak).
         Fortify::authenticateUsing(function (Request $request) {
             $username = $request->string(Fortify::username())->lower()->value();
-            $lockKey = 'gagal-masuk:'.$username;
+            $lockKey = User::lockKey($username);
 
             if (RateLimiter::tooManyAttempts($lockKey, 10)) {
                 throw ValidationException::withMessages([
@@ -39,7 +41,9 @@ class FortifyServiceProvider extends ServiceProvider
 
             $user = User::where('username', $username)->first();
 
-            if (! $user || ! $user->is_active || ! Hash::check($request->string('password')->value(), $user->password)) {
+            // Username yang tidak ada tetap menghitung hash, supaya lama jawaban tidak membocorkan username mana yang terdaftar.
+            $passwordMatches = Hash::check($request->string('password')->value(), $user->password ?? self::DUMMY_HASH);
+            if (! $user || ! $user->is_active || ! $passwordMatches) {
                 RateLimiter::hit($lockKey, 3600);
 
                 return null;
@@ -65,7 +69,9 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureRateLimiting(): void
     {
         RateLimiter::for('login', function (Request $request) {
-            $throttleKey = Str::transliterate(Str::lower($request->input(Fortify::username())).'|'.$request->ip());
+            // Pembatas berjalan sebelum validasi, jadi isian bukan teks harus aman di sini.
+            $username = is_string($request->input(Fortify::username())) ? $request->input(Fortify::username()) : '';
+            $throttleKey = Str::transliterate(Str::lower($username).'|'.$request->ip());
 
             return Limit::perMinute(5)->by($throttleKey);
         });

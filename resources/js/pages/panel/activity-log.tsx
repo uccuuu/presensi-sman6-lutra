@@ -26,9 +26,11 @@ type Filters = {
 const KINDS: Record<string, string> = {
     akun: 'Akun',
     area: 'Area absensi',
+    keamanan: 'Login pengelola',
     kelas: 'Kelas dan jadwal',
     koreksi: 'Koreksi presensi',
     pengaturan: 'Pengaturan',
+    pengumuman: 'Pengumuman',
     presensi: 'Presensi',
 };
 const kindLabel = (kind: string | null) => (kind ? (KINDS[kind] ?? kind) : '-');
