@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Actions\BindDevice;
-use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -53,11 +52,6 @@ class FortifyServiceProvider extends ServiceProvider
             RateLimiter::clear($lockKey);
 
             app(BindDevice::class)($request, $user);
-
-            // Akun pengelola sering dibuka di komputer bersama, jadi sesinya habis sendiri setelah lama tidak dipakai.
-            if ($user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value])) {
-                $request->merge(['remember' => false]);
-            }
 
             return $user;
         });
