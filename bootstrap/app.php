@@ -17,8 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Global, supaya halaman galat (404, 500) dan /up ikut terlindungi.
+        $middleware->append(SecurityHeaders::class);
         $middleware->web(append: [
-            SecurityHeaders::class,
             EnsureUserIsActive::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

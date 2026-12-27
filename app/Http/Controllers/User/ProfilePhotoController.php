@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -12,13 +13,13 @@ use Intervention\Image\Format;
 use Intervention\Image\Laravel\Facades\Image;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Foto profil pilihan pengguna sendiri; terlihat oleh semua pengguna yang sudah masuk. */
+/** Foto profil pilihan pengguna sendiri; siswa hanya bisa melihat fotonya sendiri, guru dan pengelola melihat semua. */
 class ProfilePhotoController extends Controller
 {
     public function update(Request $request): RedirectResponse
     {
         $request->validate([
-            'photo' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200'],
+            'photo' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200,max_width=4096,max_height=4096'],
         ]);
 
         // Diencode ulang: potong pas foto 2x3 (400x600 piksel, sesuai kotak foto kartu pelajar), buang metadata EXIF termasuk lokasi.
@@ -51,8 +52,10 @@ class ProfilePhotoController extends Controller
         return $this->success('Foto profil dihapus.');
     }
 
-    public function show(User $user): StreamedResponse
+    public function show(Request $request, User $user): StreamedResponse
     {
+        abort_if($request->user()?->hasRole(Role::Siswa->value) && ! $user->is($request->user()), 403);
+
         // URL memuat versi (?v=), jadi aman disimpan lama di cache peramban pengguna.
         return $this->privateFile($user->avatar_path, 'private, max-age=604800, immutable');
     }

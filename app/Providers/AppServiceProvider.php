@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -70,6 +71,12 @@ class AppServiceProvider extends ServiceProvider
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);
+
+        if (app()->isProduction()) {
+            // Halaman debug membocorkan isi .env (sandi database), jadi tidak bisa menyala di production walau salah atur.
+            config(['app.debug' => false]);
+            URL::forceHttps();
+        }
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

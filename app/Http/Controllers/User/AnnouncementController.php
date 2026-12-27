@@ -42,6 +42,8 @@ class AnnouncementController extends Controller
 
         Notification::send($recipients->reject(fn (User $recipient) => $recipient->is($user)), new NewAnnouncement($announcement));
 
+        activity('pengumuman')->causedBy($user)->performedOn($announcement)->log("Pengumuman \"{$announcement->title}\" dikirim");
+
         return $this->success("Pengumuman dikirim ke {$recipients->count()} pengguna.");
     }
 
@@ -51,6 +53,7 @@ class AnnouncementController extends Controller
         abort_unless($user && ($announcement->author_id === $user->id || $user->hasRole(Role::Admin->value)), 403);
 
         $announcement->delete();
+        activity('pengumuman')->causedBy($user)->log("Pengumuman \"{$announcement->title}\" dihapus");
 
         return back();
     }
