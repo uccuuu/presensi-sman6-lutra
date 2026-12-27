@@ -5,11 +5,10 @@ namespace App\Http\Controllers\Panel;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
-use App\Models\Announcement;
 use App\Models\SchoolClass;
 use App\Models\User;
+use App\Support\AnnouncementFeed;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,7 +27,7 @@ class AnnouncementController extends Controller
         $active = fn ($query) => $query->where('status', 'aktif');
 
         $classes = $schoolWide
-            ? SchoolClass::whereHas('academicYear', fn ($year) => $year->where('is_active', true))
+            ? SchoolClass::inActiveYear()
                 ->withCount(['students' => $active])->orderBy('grade')->orderBy('name')->get()
             : collect();
         $activities = Activity::when(! $schoolWide, fn ($query) => $query->where('coach_id', $user->id))
@@ -46,27 +45,7 @@ class AnnouncementController extends Controller
             'activities' => $activities->map(fn (Activity $activity) => [
                 'id' => $activity->id, 'name' => $activity->name, 'count' => (int) $activity->getAttribute('members_count'),
             ]),
-            'sent' => Announcement::where('author_id', $user->id)->latest()->limit(6)->get()
-                ->map(fn (Announcement $announcement) => [
-                    'id' => $announcement->id,
-                    'title' => $announcement->title,
-                    'target' => $this->targetLabel($announcement, $classes, $activities),
-                    'date' => $announcement->created_at?->toDateString(),
-                ]),
+            'sent' => AnnouncementFeed::sentBy($user),
         ]);
-    }
-
-    /**
-     * @param  Collection<int, SchoolClass>  $classes
-     * @param  Collection<int, Activity>  $activities
-     */
-    private function targetLabel(Announcement $announcement, $classes, $activities): string
-    {
-        return match ($announcement->target_type) {
-            'semua' => 'Semua',
-            'jenjang' => "Kelas {$announcement->target_id}",
-            'kelas' => 'Kelas '.($classes->firstWhere('id', $announcement->target_id)->name ?? SchoolClass::find($announcement->target_id)->name ?? '-'),
-            default => $activities->firstWhere('id', $announcement->target_id)->name ?? Activity::find($announcement->target_id)->name ?? 'Kelas kegiatan',
-        };
     }
 }

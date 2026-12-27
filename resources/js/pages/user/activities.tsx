@@ -1,3 +1,4 @@
+import { usePoll } from '@inertiajs/react';
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,8 @@ export default function Activities({
 }) {
     const [capturing, setCapturing] = useState<SessionInfo | null>(null);
     const today = new Date().toLocaleDateString('sv-SE');
+    // Sesi dibuka dan ditutup oleh jam server.
+    usePoll(60_000, { only: ['activities'], onNetworkError: () => false });
 
     if (capturing) {
         return (

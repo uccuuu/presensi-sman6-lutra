@@ -76,9 +76,8 @@ class ActivityController extends Controller
         Gate::authorize('manage-school');
 
         $activity = Activity::create($this->validated($request));
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Kelas kegiatan {$activity->name} dibuat."]);
 
-        return back();
+        return $this->success("Kelas kegiatan {$activity->name} dibuat.");
     }
 
     public function update(Request $request, Activity $activity): RedirectResponse
@@ -86,9 +85,8 @@ class ActivityController extends Controller
         Gate::authorize('manage-school');
 
         $activity->update($this->validated($request));
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Kelas kegiatan diperbarui.']);
 
-        return back();
+        return $this->success('Kelas kegiatan diperbarui.');
     }
 
     public function syncMembers(Request $request, Activity $activity): RedirectResponse
@@ -101,9 +99,8 @@ class ActivityController extends Controller
         ]);
 
         $activity->members()->sync($data['student_ids']);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Anggota diperbarui.']);
 
-        return back();
+        return $this->success('Anggota diperbarui.');
     }
 
     public function storeSession(Request $request, Activity $activity): RedirectResponse
@@ -123,9 +120,8 @@ class ActivityController extends Controller
         }
 
         $activity->sessions()->create($data);
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Sesi ditambahkan.']);
 
-        return back();
+        return $this->success('Sesi ditambahkan.');
     }
 
     /** @return array<string, mixed> */

@@ -5,6 +5,8 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,8 +16,6 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Laravel\Fortify\Contracts\PasskeyUser;
-use Laravel\Fortify\PasskeyAuthenticatable;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -38,16 +38,11 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable(['name', 'username', 'email', 'password'])]
 #[Hidden(['password', 'initial_password', 'avatar_path', 'remember_token'])]
-class User extends Authenticatable implements PasskeyUser
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasPushSubscriptions, HasRoles, Notifiable, PasskeyAuthenticatable;
+    use HasFactory, HasPushSubscriptions, HasRoles, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     /** @var list<string> */
     protected $appends = ['avatar'];
 
@@ -63,6 +58,7 @@ class User extends Authenticatable implements PasskeyUser
             : null);
     }
 
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
@@ -72,6 +68,23 @@ class User extends Authenticatable implements PasskeyUser
             'must_change_password' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Tanpa izin, sakit, atau dinas luar yang disetujui pada tanggal ini.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function notOnLeave(Builder $query, string $date): void
+    {
+        $query->whereDoesntHave('leaveRequests', fn ($q) => $q->approvedOn($date)->whereIn('type', ['izin', 'sakit', 'dinas_luar']));
+    }
+
+    /** Kunci penghitung salah sandi per akun; dihapus saat login berhasil atau sandi direset admin. */
+    public static function lockKey(string $username): string
+    {
+        return 'gagal-masuk:'.$username;
     }
 
     /**

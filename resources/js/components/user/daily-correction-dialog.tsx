@@ -1,5 +1,6 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
+import { Field } from '@/components/field';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -9,7 +10,6 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented, Textarea } from '@/components/user/form';
 import { daily } from '@/routes/corrections';
@@ -76,10 +76,11 @@ export function DailyCorrectionDialog({
                                     />
                                 </fieldset>
                                 {status === 'terlambat' && (
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="late_minutes">
-                                            Terlambat (menit)
-                                        </Label>
+                                    <Field
+                                        id="late_minutes"
+                                        label="Terlambat (menit)"
+                                        error={errors.late_minutes}
+                                    >
                                         <Input
                                             id="late_minutes"
                                             name="late_minutes"
@@ -88,15 +89,13 @@ export function DailyCorrectionDialog({
                                             max={600}
                                             required
                                         />
-                                        <InputError
-                                            message={errors.late_minutes}
-                                        />
-                                    </div>
+                                    </Field>
                                 )}
-                                <div className="grid gap-2">
-                                    <Label htmlFor="reason">
-                                        Alasan koreksi (wajib)
-                                    </Label>
+                                <Field
+                                    id="reason"
+                                    label="Alasan koreksi (wajib)"
+                                    error={errors.reason}
+                                >
                                     <Textarea
                                         id="reason"
                                         name="reason"
@@ -105,8 +104,7 @@ export function DailyCorrectionDialog({
                                         required
                                         placeholder="Contoh: siswa hadir, ponsel bermasalah"
                                     />
-                                    <InputError message={errors.reason} />
-                                </div>
+                                </Field>
                                 <Button
                                     disabled={processing}
                                     className="w-full"

@@ -19,6 +19,7 @@ class AttendanceAreaChanged extends Notification
         return [
             'title' => 'Area absensi diubah',
             'body' => "{$this->description} oleh {$this->changedBy->name}.",
+            'url' => '/panel/area',
         ];
     }
 }

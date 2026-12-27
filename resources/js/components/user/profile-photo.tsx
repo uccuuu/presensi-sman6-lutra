@@ -3,34 +3,10 @@ import { useRef, useState } from 'react';
 import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { UserAvatar } from '@/components/user/user-avatar';
+import { shrinkImage } from '@/lib/image';
 import { destroy, update } from '@/routes/profil/photo';
 
-// Foto dari kamera HP bisa 5-12 MB; dikecilkan dulu di perangkat agar unggahan cepat
-// dan lolos batas 5 MB. Server tetap memotong 3:4 dan mengubahnya ke webp.
-async function shrink(file: File): Promise<File> {
-    const bitmap = await createImageBitmap(file, {
-        imageOrientation: 'from-image',
-    });
-    const ratio = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * ratio);
-    canvas.height = Math.round(bitmap.height * ratio);
-    canvas
-        .getContext('2d')
-        ?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', 0.9),
-    );
-
-    if (!blob) {
-        throw new Error('encode');
-    }
-
-    return new File([blob], 'foto-profil.jpg', { type: 'image/jpeg' });
-}
-
-/** Foto profil di halaman Profil: ketuk untuk memilih foto sendiri, terlihat oleh semua pengguna. */
+/** Foto profil di halaman Profil: ketuk untuk memilih foto sendiri, terlihat oleh guru dan pengelola. */
 export function ProfilePhoto({
     name,
     detail,
@@ -50,7 +26,7 @@ export function ProfilePhoto({
         try {
             router.post(
                 update.url(),
-                { photo: await shrink(file) },
+                { photo: await shrinkImage(file, 1200, 'foto-profil.jpg') },
                 {
                     forceFormData: true,
                     preserveScroll: true,
@@ -157,8 +133,7 @@ export function ProfilePhoto({
                 </p>
             )}
             <p className="text-sm text-muted-foreground">
-                Foto profil terlihat oleh semua guru dan siswa yang masuk ke
-                aplikasi.
+                Foto profil hanya terlihat oleh Anda, guru, dan admin sekolah.
             </p>
         </section>
     );

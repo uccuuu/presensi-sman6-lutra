@@ -9,7 +9,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Inertia;
 
 /** Anggota absen sesi kegiatan di dalam area dengan swafoto, hanya dalam jam sesi (FR-ACT-04). */
 class ActivityAttendanceController extends Controller
@@ -46,8 +45,6 @@ class ActivityAttendanceController extends Controller
             OnSiteCheck::fail('Anda sudah absen pada sesi ini.');
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Presensi kegiatan tercatat pukul '.$now->format('H:i').'.']);
-
-        return back();
+        return $this->success('Presensi kegiatan tercatat pukul '.$now->format('H:i').'.');
     }
 }

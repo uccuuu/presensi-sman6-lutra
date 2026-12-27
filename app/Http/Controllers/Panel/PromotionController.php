@@ -33,7 +33,7 @@ class PromotionController extends Controller
     public function index(): Response
     {
         Gate::authorize('manage-school');
-        $active = AcademicYear::where('is_active', true)->first();
+        $active = AcademicYear::active();
         $period = PromotionPeriod::open();
 
         return Inertia::render('panel/promotion', [
@@ -160,9 +160,8 @@ class PromotionController extends Controller
         });
 
         activity('kelas')->causedBy($user)->performedOn($promotionClass)->log("Kenaikan kelas {$class->name} dikonfirmasi");
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Keputusan kenaikan kelas terkirim.']);
 
-        return back();
+        return $this->success('Keputusan kenaikan kelas terkirim.');
     }
 
     /** Halaman isian admin untuk kelas tanpa wali kelas (atau setelah dibuka kembali). */
@@ -276,8 +275,7 @@ class PromotionController extends Controller
     private function saved(Request $request, string $description): RedirectResponse
     {
         activity('kelas')->causedBy($request->user())->log($description);
-        Inertia::flash('toast', ['type' => 'success', 'message' => $description.'.']);
 
-        return back();
+        return $this->success($description.'.');
     }
 }

@@ -4,11 +4,15 @@ namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
 use App\Models\CalendarEvent;
+use App\Models\DailyStatus;
+use App\Models\PrayerAttendance;
 use App\Models\PrayerWindow;
 use App\Models\SchoolDay;
+use App\Models\SchoolProfile;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -18,7 +22,7 @@ use Inertia\Response;
 /** Hari aktif, jam sekolah, waktu sholat, dan kalender akademik (FR-DATA-04, FR-DATA-05). */
 class SchoolSettingsController extends Controller
 {
-    /** Pengaturan (PA-12): tujuh hari sekolah dan empat waktu sholat; yang belum tersimpan diisi nilai awal. */
+    /** Pengaturan (PA-12): hari sekolah, toleransi terlambat, waktu sholat, dan isi kartu pelajar; yang belum tersimpan diisi nilai awal. */
     public function index(): Response
     {
         Gate::authorize('manage-school');
@@ -26,7 +30,18 @@ class SchoolSettingsController extends Controller
         $windows = PrayerWindow::all()->keyBy('type');
         $defaults = ['dhuha' => ['07:00', '07:30'], 'dzuhur' => ['12:00', '12:45'], 'jumat' => ['11:45', '12:45'], 'ashar' => ['15:15', '15:45']];
 
+        $profile = SchoolProfile::current();
+
         return Inertia::render('panel/settings', [
+            'lateTolerance' => $profile->late_tolerance_minutes,
+            'card' => [
+                'vision' => $profile->vision ?? '',
+                'missions' => $profile->missions ?: [''],
+                'principal' => $profile->principal ?? '',
+                'principal_nip' => $profile->principal_nip ?? '',
+                'card_date' => $profile->card_date?->toDateString() ?? '',
+            ],
+            'signatureBlock' => $profile->signatureBlock(),
             'days' => collect(range(1, 7))->map(fn (int $day) => [
                 'day' => $day,
                 'is_active' => (bool) ($days[$day]->is_active ?? $day <= 5),
@@ -51,12 +66,14 @@ class SchoolSettingsController extends Controller
             'days.*.is_active' => ['required', 'boolean'],
             'days.*.check_in_at' => ['required', 'date_format:H:i'],
             'days.*.check_out_at' => ['required', 'date_format:H:i', 'after:days.*.check_in_at'],
-        ]);
+            'late_tolerance_minutes' => ['nullable', 'integer', 'between:0,240'],
+        ], [], ['late_tolerance_minutes' => 'toleransi terlambat']);
 
         DB::transaction(function () use ($data) {
             foreach ($data['days'] as $day) {
                 SchoolDay::updateOrCreate(['day' => $day['day']], $day);
             }
+            SchoolProfile::current()->fill(['late_tolerance_minutes' => $data['late_tolerance_minutes'] ?? null])->save();
         });
 
         return $this->saved($request, 'Hari dan jam sekolah diperbarui', $data);
@@ -80,6 +97,29 @@ class SchoolSettingsController extends Controller
         });
 
         return $this->saved($request, 'Waktu sholat diperbarui', $data);
+    }
+
+    /** Isi kartu pelajar: visi, misi, dan tanda tangan kepala sekolah di sisi depan. */
+    public function updateCard(Request $request): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        $data = $request->validate([
+            'vision' => ['nullable', 'string', 'max:500'],
+            'missions' => ['present', 'array', 'max:10'],
+            'missions.*' => ['nullable', 'string', 'max:300'],
+            'principal' => ['nullable', 'string', 'max:150'],
+            'principal_nip' => ['nullable', 'string', 'max:30', 'regex:/^[0-9 ]+$/'],
+            'card_date' => ['nullable', 'date'],
+        ], ['principal_nip.regex' => 'NIP hanya berisi angka.'], [
+            'vision' => 'visi', 'missions' => 'misi', 'missions.*' => 'misi', 'principal' => 'nama kepala sekolah',
+            'principal_nip' => 'NIP kepala sekolah', 'card_date' => 'tanggal terbit',
+        ]);
+        $data['missions'] = array_values(array_filter(array_map('trim', $data['missions']), fn (string $mission) => $mission !== ''));
+
+        SchoolProfile::current()->fill($data)->save();
+
+        return $this->saved($request, 'Isi kartu pelajar diperbarui', $data);
     }
 
     /** Kalender akademik (PA-13): agenda satu bulan. */
@@ -108,7 +148,12 @@ class SchoolSettingsController extends Controller
             'description' => ['required', 'string', 'max:150'],
         ]);
 
-        CalendarEvent::create($data);
+        $event = CalendarEvent::create($data);
+        if ($event->isHoliday()) {
+            // Libur mendadak yang baru ditandai belakangan: tanda otomatis hari itu tidak berlaku lagi.
+            DailyStatus::whereDate('date', $event->date)->where('status', 'alpa')->where('source', 'otomatis')->delete();
+            PrayerAttendance::whereDate('date', $event->date)->where('status', 'tidak_sholat')->delete();
+        }
 
         return $this->saved($request, 'Kalender akademik ditambah', $data);
     }
@@ -118,6 +163,11 @@ class SchoolSettingsController extends Controller
         Gate::authorize('manage-school');
 
         $event->delete();
+        if ($event->isHoliday() && $event->date->isBefore(today())) {
+            // Ternyata hari sekolah: tetapkan lagi tanda yang tadi dihapus. Hari ini diurus penjadwal pada jam pulang.
+            Artisan::call('presensi:tandai-alpa', ['--tanggal' => $event->date->toDateString()]);
+            Artisan::call('presensi:tandai-tidak-sholat', ['--tanggal' => $event->date->toDateString()]);
+        }
 
         return $this->saved($request, 'Kalender akademik dihapus', $event->only(['date', 'type', 'description']));
     }
@@ -126,8 +176,7 @@ class SchoolSettingsController extends Controller
     private function saved(Request $request, string $description, array $changes): RedirectResponse
     {
         activity('pengaturan')->causedBy($request->user())->withProperties($changes)->log($description);
-        Inertia::flash('toast', ['type' => 'success', 'message' => $description.'.']);
 
-        return back();
+        return $this->success($description.'.');
     }
 }

@@ -1,22 +1,24 @@
 import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
-import {
-    CredentialsDialog,
-    EditButton,
-    Pagination,
-    SearchInput,
-    Table,
-    TD,
-    TH,
-} from '@/components/panel/ui';
-import type { Paginated } from '@/components/panel/ui';
 import { AccountSection } from '@/components/panel/account-section';
 import type { AccountDevice } from '@/components/panel/account-section';
 import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
 import type { ImportColumn } from '@/components/panel/import-dialog';
+import {
+    ActiveChip,
+    CredentialsDialog,
+    EditButton,
+    Pagination,
+    SearchInput,
+    TD,
+    TH,
+    Table,
+    Toolbar,
+} from '@/components/panel/ui';
+import type { Paginated } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -25,10 +27,9 @@ import {
     DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented } from '@/components/user/form';
-import { Chip, EmptyState, Panel } from '@/components/user/ui';
+import { EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { update as updateAccount } from '@/routes/panel/accounts';
@@ -59,14 +60,6 @@ const NOUN: Record<Kind, string> = {
 };
 const genderLabel = (gender: Person['gender']) =>
     gender === 'L' ? 'Laki-laki' : gender === 'P' ? 'Perempuan' : '-';
-
-function StatusChip({ active }: { active: boolean }) {
-    return active ? (
-        <Chip tone="hadir" icon="check_circle" label="Aktif" />
-    ) : (
-        <Chip tone="netral" icon="schedule" label="Nonaktif" />
-    );
-}
 
 /** Data guru dan tenaga kependidikan (PA-07, FR-DATA-01). Kunci internal tetap 'pegawai'. */
 export default function Staff({
@@ -139,12 +132,11 @@ export default function Staff({
                             onSearch={(q) => go({ q })}
                         />
                     </div>
-                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex min-[600px]:flex-wrap">
+                    <Toolbar>
                         <TemplateButton kind={kind} />
                         <Button
                             type="button"
                             variant="outline"
-                            className="min-h-12"
                             onClick={() => setImporting(true)}
                         >
                             <Icon name="upload_file" />
@@ -152,13 +144,13 @@ export default function Staff({
                         </Button>
                         <Button
                             type="button"
-                            className="col-span-2 min-h-12 min-[600px]:col-span-1"
+                            className="min-[380px]:col-span-2"
                             onClick={() => setAdding(true)}
                         >
                             <Icon name="add" />
                             {kind === 'guru' ? 'Tambah guru' : 'Tambah tendik'}
                         </Button>
-                    </div>
+                    </Toolbar>
                 </div>
             </Panel>
 
@@ -194,7 +186,7 @@ export default function Staff({
                                         {detail(person)}
                                     </p>
                                     <div className="mt-2">
-                                        <StatusChip active={person.is_active} />
+                                        <ActiveChip active={person.is_active} />
                                     </div>
                                 </div>
                                 {person.editable && (
@@ -258,7 +250,7 @@ export default function Staff({
                                     </td>
                                 )}
                                 <td className={TD}>
-                                    <StatusChip active={person.is_active} />
+                                    <ActiveChip active={person.is_active} />
                                 </td>
                                 <td className={cn(TD, 'py-1 text-right')}>
                                     {person.editable ? (
@@ -306,10 +298,7 @@ export default function Staff({
                                     />
                                 </Field>
                                 <PersonFields kind={kind} errors={errors} />
-                                <Button
-                                    disabled={processing}
-                                    className="min-h-12"
-                                >
+                                <Button disabled={processing}>
                                     {processing && <Spinner />}
                                     Simpan
                                 </Button>
@@ -358,26 +347,6 @@ export default function Staff({
             />
             <CredentialsDialog />
         </UserLayout>
-    );
-}
-
-function Field({
-    id,
-    label,
-    error,
-    children,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
     );
 }
 

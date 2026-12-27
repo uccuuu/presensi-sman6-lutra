@@ -13,4 +13,7 @@ enum Role: string
     case Pembina = 'pembina';
     case Pegawai = 'pegawai';
     case Siswa = 'siswa';
+
+    /** Peran yang wajib absen. */
+    public const ATTENDEES = ['guru', 'wali_kelas', 'pegawai', 'siswa'];
 }

@@ -18,6 +18,16 @@ export type IdentityCard = {
     academic_year: string | null;
 };
 
+/** Tempat, tanggal, dan kepala sekolah di kartu pelajar beserta gambar tanda tangan dan stempelnya. */
+export type SignatureBlock = {
+    place: string;
+    date: string | null;
+    principal: string | null;
+    principal_nip: string | null;
+    signature: string | null;
+    stamp: string | null;
+};
+
 export type StudentCard = {
     nis: string | null;
     nisn: string;
@@ -27,14 +37,10 @@ export type StudentCard = {
     birth: string | null;
     religion: string | null;
     address: string | null;
-    school: {
+    school: SignatureBlock & {
         agency: string;
         title: string;
         address: string;
-        place: string;
-        date: string | null;
-        principal: string | null;
-        principal_nip: string | null;
         vision: string | null;
         missions: string[];
     };
@@ -43,7 +49,11 @@ export type StudentCard = {
 export type Today = {
     date: string;
     now: string;
-    schoolDay: { check_in: string; check_out: string } | null;
+    schoolDay: {
+        check_in: string;
+        check_in_until: string;
+        check_out: string;
+    } | null;
     masuk: string | null;
     pulang: string | null;
     status: AttendanceStatus | null;

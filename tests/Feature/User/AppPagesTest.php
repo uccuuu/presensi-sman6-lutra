@@ -8,6 +8,7 @@ use App\Models\Activity;
 use App\Models\Announcement;
 use App\Models\PrayerWindow;
 use App\Models\SchoolClass;
+use App\Models\SchoolProfile;
 use App\Models\Subject;
 use App\Models\User;
 use App\Notifications\Reminder;
@@ -88,6 +89,7 @@ class AppPagesTest extends TestCase
             ->where('schedules.0.subject', 'Matematika')->where('schedules.0.teacher', 'Bu Rina')->where('forTeacher', false));
         $this->actingAs($this->user)->get(route('history', ['bulan' => '2027-01']))->assertInertia(fn (Assert $page) => $page
             ->where('summary.hadir', 1)->where('summary.terlambat', 1)->has('days', 1));
+        $this->actingAs($this->user)->get(route('history', ['bulan' => 'bukan-bulan']))->assertSessionHasErrors('bulan');
         $this->actingAs($this->user)->get(route('leave-requests.index'))->assertOk();
         $this->actingAs($this->user)->get(route('leave-requests.create'))->assertInertia(fn (Assert $page) => $page->where('isStudent', true));
         $this->actingAs($this->user)->get(route('profil'))->assertOk();
@@ -98,7 +100,8 @@ class AppPagesTest extends TestCase
     public function test_student_home_shows_the_printed_card_and_teachers_do_not()
     {
         $this->user->student?->update(['nis' => '5170', 'birth_place' => 'Amassangan 1', 'birth_date' => '2008-05-23', 'religion' => 'Islam']);
-        config(['school.principal' => '', 'school.missions' => ['Misi satu'], 'school.district' => 'Malangke Barat', 'school.address' => 'Jl. Poros Beton Km 2 Amassangan, Kecamatan Malangke Barat, Kabupaten Luwu Utara']);
+        SchoolProfile::create(['missions' => ['Misi satu'], 'card_date' => '2024-07-09']);
+        config(['school.district' => 'Malangke Barat', 'school.address' => 'Jl. Poros Beton Km 2 Amassangan, Kecamatan Malangke Barat, Kabupaten Luwu Utara']);
 
         $this->actingAs($this->user)->get(route('beranda'))->assertInertia(fn (Assert $page) => $page
             ->where('studentCard.nis', '5170')
@@ -106,6 +109,7 @@ class AppPagesTest extends TestCase
             ->where('studentCard.address', null)
             ->where('studentCard.school.principal', null)
             ->where('studentCard.school.missions', ['Misi satu'])
+            ->where('studentCard.school.date', '09 Juli 2024')
             ->where('studentCard.school.address', 'Jl. Poros Beton Km 2 Amassangan, Kecamatan Malangke Barat'));
 
         // Data alamat sampai provinsi, kartu hanya sampai kecamatan.
