@@ -1,7 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
-import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import {
@@ -94,8 +93,6 @@ export default function Login({ status }: Props) {
                     </>
                 )}
             </Form>
-
-            <PasskeyVerify />
         </>
     );
 }
@@ -108,7 +105,7 @@ function ForgotPassword() {
                     Lupa kata sandi?
                 </Button>
             </DialogTrigger>
-            <DialogContent className="text-center">
+            <DialogContent size="sm" className="text-center">
                 <span className="mx-auto flex size-12 items-center justify-center rounded-md bg-accent text-primary">
                     <Icon name="help" />
                 </span>

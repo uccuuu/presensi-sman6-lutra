@@ -33,7 +33,9 @@ export default function Attendance({
 }: Props) {
     const day = today.schoolDay;
     const pastCheckOut = day !== null && today.now >= day.check_out;
-    const canMasuk = day !== null && !today.masuk && !pastCheckOut;
+    const canMasuk =
+        day !== null && !today.masuk && today.now < day.check_in_until;
+    const masukClosed = day !== null && !today.masuk && !canMasuk;
     const canPulang =
         day !== null && !today.pulang && (pastCheckOut || today.earlyLeave);
     const [kind, setKind] = useState<Kind | null>(
@@ -73,16 +75,20 @@ export default function Attendance({
                                         ? 'Sedang dibuka'
                                         : today.masuk && today.pulang
                                           ? 'Selesai hari ini'
-                                          : 'Belum dibuka'
+                                          : masukClosed && !today.pulang
+                                            ? 'Masuk ditutup'
+                                            : 'Belum dibuka'
                                 }
                             />
                             <p className="mt-2 text-headline-md">
-                                {today.masuk ? 'Absen Pulang' : 'Absen Masuk'}
+                                {canMasuk ? 'Absen Masuk' : 'Absen Pulang'}
                             </p>
                             <p className="text-sm font-medium text-muted-foreground">
-                                {today.masuk && !today.pulang && !canPulang
-                                    ? `Dibuka pukul ${day.check_out}`
-                                    : `Jam sekolah ${day.check_in} sampai ${day.check_out}`}
+                                {masukClosed && !canPulang && !today.pulang
+                                    ? `Absen masuk ditutup ${day.check_in_until}. Absen pulang dibuka ${day.check_out}.`
+                                    : today.masuk && !today.pulang && !canPulang
+                                      ? `Dibuka pukul ${day.check_out}`
+                                      : `Jam sekolah ${day.check_in} sampai ${day.check_out}`}
                             </p>
                         </>
                     ) : (
@@ -116,7 +122,9 @@ export default function Attendance({
                             today.masuk
                                 ? `Tercatat ${today.masuk}`
                                 : day
-                                  ? `Dibuka sampai ${day.check_out}`
+                                  ? today.now < day.check_in_until
+                                      ? `Dibuka sampai ${day.check_in_until}`
+                                      : `Ditutup ${day.check_in_until}`
                                   : 'Tidak dibuka'
                         }
                         done={today.masuk !== null}

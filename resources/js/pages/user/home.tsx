@@ -81,7 +81,7 @@ export default function Home({
                                 (card.kind === 'guru'
                                     ? 'Guru'
                                     : card.kind === 'pegawai'
-                                      ? 'Pegawai'
+                                      ? 'Tenaga Kependidikan'
                                       : 'Siswa')}
                         </p>
                     </div>
@@ -146,7 +146,7 @@ export default function Home({
                             action={
                                 <Link
                                     href={prayers.url()}
-                                    className="inline-flex min-h-12 items-center text-label-md text-primary hover:underline"
+                                    className="-mr-2 inline-flex min-h-12 min-w-12 items-center justify-center text-label-md text-primary hover:underline"
                                 >
                                     Buka
                                 </Link>

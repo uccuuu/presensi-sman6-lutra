@@ -1,0 +1,3 @@
+# Pengaman bila folder proyek (bukan folder public) terpasang sebagai akar situs:
+# .env, storage, dan kode sumber tidak bisa dibuka dari luar.
+Require all denied

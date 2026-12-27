@@ -12,7 +12,7 @@ export function Textarea({ className, ...props }: ComponentProps<'textarea'>) {
 export function Select({ className, ...props }: ComponentProps<'select'>) {
     return (
         <select
-            className={cn(FIELD, 'h-13 cursor-pointer pr-10', className)}
+            className={cn(FIELD, 'h-13 cursor-pointer pr-12', className)}
             {...props}
         />
     );

@@ -30,7 +30,7 @@ async function shrink(file: File): Promise<File> {
     return new File([blob], 'foto-profil.jpg', { type: 'image/jpeg' });
 }
 
-/** Foto profil di halaman Profil: ketuk untuk memilih foto sendiri, terlihat oleh semua pengguna. */
+/** Foto profil di halaman Profil: ketuk untuk memilih foto sendiri, terlihat oleh guru dan pengelola. */
 export function ProfilePhoto({
     name,
     detail,
@@ -157,8 +157,7 @@ export function ProfilePhoto({
                 </p>
             )}
             <p className="text-sm text-muted-foreground">
-                Foto profil terlihat oleh semua guru dan siswa yang masuk ke
-                aplikasi.
+                Foto profil hanya terlihat oleh Anda, guru, dan admin sekolah.
             </p>
         </section>
     );

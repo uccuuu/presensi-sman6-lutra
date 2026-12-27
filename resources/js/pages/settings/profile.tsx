@@ -1,101 +1,95 @@
-import { Form, Head, usePage } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
-import Heading from '@/components/heading';
-import InputError from '@/components/input-error';
+import { Field } from '@/components/field';
+import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
-import type { Auth } from '@/types';
+import { Spinner } from '@/components/ui/spinner';
+import { Panel } from '@/components/user/ui';
+import UserLayout from '@/layouts/user-layout';
+import { edit as security } from '@/routes/security';
 
-type PageProps = {
-    auth: Auth;
-};
-
+/** Akun saya untuk pengguna panel (admin, kepala sekolah, pembina): nama, email, dan tautan keamanan. */
 export default function Profile() {
-    const { auth } = usePage<PageProps>().props;
+    const { auth } = usePage().props;
+    const canRename = (auth.roles as string[]).some((role) =>
+        ['admin', 'super_admin'].includes(role),
+    );
 
     return (
-        <>
-            <Head title="Profile settings" />
-
-            <h1 className="sr-only">Profile settings</h1>
-
-            <div className="space-y-6">
-                <Heading
-                    variant="small"
-                    title="Profile"
-                    description="Update your name and email address"
-                />
-
-                <Form
-                    {...ProfileController.update.form()}
-                    options={{
-                        preserveScroll: true,
-                    }}
-                    className="space-y-6"
-                >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-2">
-                                <Label htmlFor="name">Name</Label>
-
-                                <Input
+        <UserLayout title="Akun saya" panel>
+            <div className="flex w-full max-w-2xl flex-col gap-4">
+                <Panel title="Profil">
+                    <Form
+                        {...ProfileController.update.form()}
+                        options={{ preserveScroll: true }}
+                        className="flex flex-col gap-4"
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <Field
                                     id="name"
-                                    className="mt-1 block w-full"
-                                    defaultValue={auth.user.name}
-                                    name="name"
-                                    required
-                                    autoComplete="name"
-                                    placeholder="Full name"
-                                />
-
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.name}
-                                />
-                            </div>
-
-                            <div className="grid gap-2">
-                                <Label htmlFor="email">Email address</Label>
-
-                                <Input
+                                    label="Nama lengkap"
+                                    error={errors.name}
+                                >
+                                    <Input
+                                        id="name"
+                                        name="name"
+                                        defaultValue={auth.user.name}
+                                        required
+                                        readOnly={!canRename}
+                                        autoComplete="name"
+                                        aria-invalid={!!errors.name}
+                                    />
+                                    {!canRename && (
+                                        <p className="text-sm font-medium text-muted-foreground">
+                                            Nama hanya bisa diubah admin.
+                                            Hubungi admin bila ada salah tulis.
+                                        </p>
+                                    )}
+                                </Field>
+                                <Field
                                     id="email"
-                                    type="email"
-                                    className="mt-1 block w-full"
-                                    defaultValue={auth.user.email ?? ''}
-                                    name="email"
-                                    autoComplete="email"
-                                    placeholder="Email (opsional)"
-                                />
-
-                                <InputError
-                                    className="mt-2"
-                                    message={errors.email}
-                                />
-                            </div>
-
-                            <div className="flex items-center gap-4">
+                                    label="Email (opsional)"
+                                    error={errors.email}
+                                >
+                                    <Input
+                                        id="email"
+                                        type="email"
+                                        name="email"
+                                        defaultValue={auth.user.email ?? ''}
+                                        autoComplete="email"
+                                        aria-invalid={!!errors.email}
+                                    />
+                                </Field>
                                 <Button
                                     disabled={processing}
+                                    className="self-start max-[599px]:w-full"
                                     data-test="update-profile-button"
                                 >
-                                    Save
+                                    {processing && <Spinner />}
+                                    Simpan profil
                                 </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
+                            </>
+                        )}
+                    </Form>
+                </Panel>
+                <Panel title="Keamanan">
+                    <Link
+                        href={security.url()}
+                        className="-mx-2 flex min-h-12 items-center gap-3 rounded-md px-2 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <Icon name="lock" className="text-primary" />
+                        <span className="flex-1 text-label-lg">
+                            Ganti kata sandi
+                        </span>
+                        <Icon
+                            name="chevron_right"
+                            className="text-muted-foreground"
+                        />
+                    </Link>
+                </Panel>
             </div>
-        </>
+        </UserLayout>
     );
 }
-
-Profile.layout = {
-    breadcrumbs: [
-        {
-            title: 'Profile settings',
-            href: edit(),
-        },
-    ],
-};

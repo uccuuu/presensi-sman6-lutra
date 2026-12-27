@@ -75,11 +75,9 @@ class SendReminders extends Command
     {
         $date = today()->toDateString();
 
-        return User::role([Role::Guru->value, Role::WaliKelas->value, Role::Pegawai->value, Role::Siswa->value])
+        return User::role(Role::ATTENDEES)
             ->where('is_active', true)
-            ->whereDoesntHave('leaveRequests', fn ($q) => $q->where('status', 'disetujui')
-                ->whereIn('type', ['izin', 'sakit', 'dinas_luar'])
-                ->whereDate('starts_on', '<=', $date)->whereDate('ends_on', '>=', $date));
+            ->whereDoesntHave('leaveRequests', fn ($q) => $q->approvedOn($date)->whereIn('type', ['izin', 'sakit', 'dinas_luar']));
     }
 
     /** @param  Builder<User>  $recipients */
@@ -132,7 +130,7 @@ class SendReminders extends Command
     private function homeroomDigest(string $date): void
     {
         SchoolClass::whereNotNull('homeroom_teacher_id')
-            ->whereHas('academicYear', fn ($q) => $q->where('is_active', true))
+            ->inActiveYear()
             ->with('homeroomTeacher.user')
             ->get()
             ->each(function (SchoolClass $class) use ($date) {

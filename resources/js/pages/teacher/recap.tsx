@@ -38,7 +38,7 @@ const COLUMNS: [keyof Row, string, string][] = [
     ['berhalangan', 'B', 'Berhalangan'],
 ];
 
-/** Rekap kelas perwalian untuk rapor (PU-19, FR-REP-04). Unduhan memakai rekap PDF berkop. */
+/** Rekap kelas perwalian untuk rapor (PU-19, FR-REP-04). Unduhan berupa Excel rekap jumlah. */
 export default function Recap({
     class: schoolClass,
     period,
@@ -54,7 +54,7 @@ export default function Recap({
                 school_class_id: schoolClass.id,
                 from,
                 to,
-                format: 'pdf',
+                format: 'xlsx',
             },
         });
 
@@ -63,8 +63,8 @@ export default function Recap({
             title={`Rekap kelas ${schoolClass.name}`}
             back={homeroom.url()}
         >
-            <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card md:flex-row md:items-end">
-                <div className="grid gap-2 md:w-72">
+            <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-card min-[1280px]:flex-row min-[1280px]:items-end">
+                <div className="grid gap-2 min-[1280px]:w-72">
                     <Label htmlFor="periode">Periode rekap</Label>
                     <Select
                         id="periode"
@@ -86,7 +86,7 @@ export default function Recap({
                         </option>
                     </Select>
                 </div>
-                <div className="grid flex-1 grid-cols-1 gap-2 min-[400px]:grid-cols-2">
+                <div className="grid flex-1 grid-cols-1 gap-2 min-[700px]:grid-cols-2">
                     <Button asChild variant="outline">
                         <a href={download('kelas')}>
                             <Icon name="download" />

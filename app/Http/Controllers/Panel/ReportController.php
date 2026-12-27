@@ -8,20 +8,20 @@ use App\Models\Activity;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\AttendanceReport;
-use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Spatie\SimpleExcel\SimpleExcelWriter;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use OpenSpout\Common\Entity\Row;
+use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Unduh rekap presensi harian sebagai PDF berkop atau Excel (FR-REP-01 s.d. FR-REP-04). */
+/** Rekap jumlah presensi: pratinjau dengan ringkasan di layar dan unduhan Excel (FR-REP-01 s.d. FR-REP-04). */
 class ReportController extends Controller
 {
-    /** Rekap dan laporan (PA-04): pratinjau rekap di layar dengan tombol unduh PDF dan Excel. */
+    /** Rekap dan laporan (PA-04): ringkasan, pratinjau rekap di layar, dan tombol unduh Excel. */
     public function index(Request $request): InertiaResponse
     {
         abort_unless($request->user()?->hasAnyRole([Role::KepalaSekolah->value, Role::Admin->value]), 403);
@@ -36,14 +36,17 @@ class ReportController extends Controller
         $ready = $ready && ($data['group'] !== 'kegiatan' || ($data['activity_id'] ?? null));
 
         [$title, $headings, $rows] = $ready ? $this->build($data) : [null, [], []];
+        $totalRow = $rows ? AttendanceReport::total($rows) : null;
 
         return Inertia::render('panel/reports', [
             'filters' => collect($data)->only(['group', 'school_class_id', 'activity_id', 'from', 'to']),
             'title' => $title,
             'headings' => $headings,
             'rows' => array_map(fn (array $row) => array_values($row), array_slice($rows, 0, 100)),
+            'totalRow' => $totalRow ? array_values($totalRow) : null,
+            'summary' => $totalRow ? $this->summary($rows, $totalRow) : null,
             'total' => count($rows),
-            'classes' => SchoolClass::whereHas('academicYear', fn ($q) => $q->where('is_active', true))->orderBy('grade')->orderBy('name')->get(['id', 'name']),
+            'classes' => SchoolClass::inActiveYear()->orderBy('grade')->orderBy('name')->get(['id', 'name']),
             'activities' => Activity::orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -54,37 +57,54 @@ class ReportController extends Controller
         [$title, $headings, $rows, $from, $to] = $this->build($data, $request->user());
         $filename = Str::slug("{$title} {$from->toDateString()} {$to->toDateString()}");
 
-        if ($data['format'] === 'xlsx') {
-            $path = tempnam(sys_get_temp_dir(), 'rekap').'.xlsx';
-            SimpleExcelWriter::create($path)->noHeaderRow()->addRow($headings)->addRows($rows)->close();
-
-            return response()->download($path, "{$filename}.xlsx")->deleteFileAfterSend();
+        $path = tempnam(sys_get_temp_dir(), 'rekap').'.xlsx';
+        $writer = SimpleExcelWriter::create($path)->noHeaderRow();
+        // Nama bisa berawalan "=": jangan sampai menjadi rumus di Excel kepala sekolah.
+        foreach ([$headings, ...$rows, ...($rows ? [AttendanceReport::total($rows)] : [])] as $row) {
+            $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
         }
+        $writer->close();
 
-        $logoPath = public_path('images/logo-sekolah.png');
-        $principal = User::role(Role::KepalaSekolah->value)->where('is_active', true)->with('teacher')->first();
+        return response()->download($path, "{$filename}.xlsx")->deleteFileAfterSend();
+    }
 
-        return Pdf::loadView('reports.attendance', [
-            'title' => $title,
-            'period' => $from->translatedFormat('j F Y').' s.d. '.$to->translatedFormat('j F Y'),
-            'headings' => $headings,
-            'rows' => $rows,
-            'logo' => is_file($logoPath) ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logoPath)) : null,
-            'principal' => $principal ? ['name' => $principal->name, 'nip' => $principal->teacher->nip ?? ''] : null,
-            'printedOn' => now()->translatedFormat('j F Y'),
-        ])->setPaper('a4', 'landscape')->download("{$filename}.pdf");
+    /**
+     * Tiga angka yang paling dicari pimpinan: tingkat kehadiran keseluruhan, jumlah ketidakhadiran tanpa
+     * keterangan, dan berapa orang di bawah batas kehadiran.
+     *
+     * @param  array<int, array<string, int|float|string|null>>  $rows
+     * @param  array<string, int|float|string|null>  $total
+     * @return list<array{label: string, value: string, tone: string}>
+     */
+    private function summary(array $rows, array $total): array
+    {
+        $percentKey = array_key_exists('persen_sholat', $total) ? 'persen_sholat' : 'persen_hadir';
+        $missedKey = array_key_exists('tidak_sholat', $total) ? 'tidak_sholat' : 'alpa';
+        // Orang tanpa data (mis. belum ada hari sekolah) tidak dihitung di bawah batas.
+        $measured = array_filter($rows, fn (array $row) => $row[$percentKey] !== null);
+        $below = count(array_filter($measured, fn (array $row) => (float) $row[$percentKey] < AttendanceReport::THRESHOLD));
+        $threshold = (int) AttendanceReport::THRESHOLD;
+
+        return [
+            ['label' => $percentKey === 'persen_sholat' ? 'Tingkat sholat' : 'Tingkat kehadiran', 'value' => $total[$percentKey] === null ? '-' : str_replace('.', ',', (string) $total[$percentKey]).'%', 'tone' => $total[$percentKey] !== null && (float) $total[$percentKey] < AttendanceReport::THRESHOLD ? 'warning' : 'good'],
+            ['label' => $missedKey === 'tidak_sholat' ? 'Total tidak sholat' : 'Total alpa', 'value' => (string) $total[$missedKey], 'tone' => $total[$missedKey] > 0 ? 'warning' : 'good'],
+            ['label' => "Di bawah {$threshold}% (dari ".count($measured).' orang)', 'value' => (string) $below, 'tone' => $below > 0 ? 'warning' : 'good'],
+        ];
     }
 
     /** @return array<string, mixed> */
     private function validated(Request $request, bool $preview = false): array
     {
+        // Rentang paling lama satu tahun; tanggal awal divalidasi dulu karena dipakai menghitung batasnya.
+        $from = $request->validate(['from' => ['required', 'date']])['from'];
+
         return $request->validate([
             'group' => ['required', 'in:guru,pegawai,kelas,sholat,kegiatan'],
             'school_class_id' => [$preview ? 'nullable' : 'required_if:group,kelas,sholat', 'nullable', 'integer', 'exists:school_classes,id'],
             'activity_id' => [$preview ? 'nullable' : 'required_if:group,kegiatan', 'nullable', 'integer', 'exists:activities,id'],
             'from' => ['required', 'date'],
-            'to' => ['required', 'date', 'after_or_equal:from', 'before_or_equal:'.Carbon::parse($request->string('from'))->addYear()->toDateString()],
-            'format' => [$preview ? 'nullable' : 'required', 'in:pdf,xlsx'],
+            'to' => ['required', 'date', 'after_or_equal:from', 'before_or_equal:'.Carbon::parse($from)->addYear()->toDateString()],
+            'format' => ['nullable', 'in:xlsx'],
         ]);
     }
 
@@ -92,7 +112,7 @@ class ReportController extends Controller
      * Judul, judul kolom, dan baris rekap. Pemeriksaan hak akses ikut di sini agar pratinjau dan unduhan sama.
      *
      * @param  array<string, mixed>  $data
-     * @return array{0: string, 1: list<string>, 2: list<array<int|string, mixed>>, 3: Carbon, 4: Carbon}
+     * @return array{0: string, 1: list<string>, 2: list<array<string, int|float|string|null>>, 3: Carbon, 4: Carbon}
      */
     private function build(array $data, ?User $user = null): array
     {
@@ -106,9 +126,9 @@ class ReportController extends Controller
             ->with('student')->orderBy('name')->get();
 
         [$subject, $identifier, $columns, $rows] = match ($data['group']) {
-            'guru' => ['Presensi Guru', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Guru), $from, $to, 'nip')],
-            'pegawai' => ['Presensi Pegawai', 'nip', AttendanceReport::DAILY, AttendanceReport::rows($this->byRole(Role::Pegawai), $from, $to, 'nip')],
-            'kelas' => ["Presensi Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::DAILY, AttendanceReport::rows($classStudents(), $from, $to, 'nisn')],
+            'guru' => ['Presensi Guru', 'nip', AttendanceReport::STAFF, AttendanceReport::rows($this->byRole(Role::Guru), $from, $to, 'nip')],
+            'pegawai' => ['Presensi Tenaga Kependidikan', 'nip', AttendanceReport::STAFF, AttendanceReport::rows($this->byRole(Role::Pegawai), $from, $to, 'nip')],
+            'kelas' => ["Presensi Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::STUDENT, AttendanceReport::rows($classStudents(), $from, $to, 'nisn')],
             'sholat' => ["Sholat Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::PRAYER, AttendanceReport::prayerRows($classStudents(), $from, $to)],
             default => ["Kegiatan {$activity?->name}", 'nisn', AttendanceReport::ACTIVITY, AttendanceReport::activityRows(
                 $activity ?? abort(404),
@@ -118,10 +138,7 @@ class ReportController extends Controller
             )],
         };
 
-        $headings = array_map(
-            fn (string $key) => in_array($key, ['nip', 'nisn'], true) ? Str::upper($key) : Str::ucfirst(str_replace('_', ' ', $key)),
-            ['no', 'nama', $identifier, ...$columns],
-        );
+        $headings = array_map(fn (string $key) => AttendanceReport::LABELS[$key], ['no', 'nama', $identifier, ...$columns]);
 
         return ["Rekap {$subject}", $headings, array_values($rows), $from, $to];
     }

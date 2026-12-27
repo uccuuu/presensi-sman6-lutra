@@ -12,6 +12,7 @@ use App\Support\AttendanceReport;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Spatie\SimpleExcel\SimpleExcelReader;
 use Tests\TestCase;
 
 class ReportTest extends TestCase
@@ -40,22 +41,46 @@ class ReportTest extends TestCase
 
         [$row] = AttendanceReport::rows(collect([$guru]), Carbon::parse('2027-01-01'), Carbon::parse('2027-01-31'), 'nip');
 
-        $this->assertSame(['hadir' => 1, 'terlambat' => 2, 'cepat_pulang' => 1, 'sakit' => 1, 'alpa' => 0, 'menit_terlambat' => 15],
-            array_intersect_key($row, array_flip(['hadir', 'terlambat', 'cepat_pulang', 'sakit', 'alpa', 'menit_terlambat'])));
+        $this->assertSame(['hari_sekolah' => 4, 'hadir' => 1, 'terlambat' => 2, 'cepat_pulang' => 1, 'sakit' => 1, 'alpa' => 0, 'menit_terlambat' => 15, 'persen_hadir' => 75.0],
+            array_intersect_key($row, array_flip(['hari_sekolah', 'hadir', 'terlambat', 'cepat_pulang', 'sakit', 'alpa', 'menit_terlambat', 'persen_hadir'])));
+        $this->assertArrayHasKey('dinas_luar', $row);
+
+        // Baris jumlah menghitung ulang persentase dari jumlah hari, bukan rata-rata persentase.
+        $budi = User::factory()->create(['name' => 'Pak Budi', 'username' => '1981'])->assignRole(Role::Guru->value);
+        $this->day($budi, '2027-01-04', 'hadir');
+        $rows = AttendanceReport::rows(collect([$guru, $budi]), Carbon::parse('2027-01-01'), Carbon::parse('2027-01-31'), 'nip');
+        $total = AttendanceReport::total($rows);
+        $this->assertSame(['Jumlah', 5, 80.0], [$total['nama'], $total['hari_sekolah'], $total['persen_hadir']]);
     }
 
-    public function test_principal_downloads_teacher_report_as_pdf_and_excel()
+    public function test_principal_downloads_teacher_report_as_excel_only()
     {
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
         User::factory()->create()->assignRole(Role::Guru->value);
         $query = ['group' => 'guru', 'from' => '2027-01-01', 'to' => '2027-01-31'];
 
-        $pdf = $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'format' => 'pdf']));
-        $pdf->assertOk()->assertHeader('content-type', 'application/pdf');
-        $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
+        $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'format' => 'pdf']))->assertSessionHasErrors('format');
 
-        $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'format' => 'xlsx']))->assertOk();
+        $excel = $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'format' => 'xlsx']))->assertOk();
+        $sheet = SimpleExcelReader::create($excel->baseResponse->getFile()->getPathname(), 'xlsx')->noHeaderRow()->getRows()->all();
+        $this->assertSame('% Kehadiran', end($sheet[0]));
+        $this->assertSame('Jumlah', end($sheet)[1]);
         $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'to' => '2028-06-01', 'format' => 'xlsx']))->assertSessionHasErrors('to');
+    }
+
+    public function test_excel_export_writes_formula_like_names_as_text()
+    {
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        User::factory()->create(['name' => '=HYPERLINK("http://contoh.invalid","klik")'])->assignRole(Role::Guru->value);
+
+        $response = $this->actingAs($kepsek)->get(route('panel.reports.attendance', ['group' => 'guru', 'from' => '2027-01-01', 'to' => '2027-01-31', 'format' => 'xlsx']));
+
+        $zip = new \ZipArchive;
+        $zip->open($response->baseResponse->getFile()->getPathname());
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        $this->assertStringNotContainsString('<f>', $sheet);
+        $this->assertStringContainsString('HYPERLINK', $sheet);
     }
 
     public function test_homeroom_teacher_only_downloads_own_class()
@@ -95,8 +120,8 @@ class ReportTest extends TestCase
         $to = Carbon::parse('2027-01-31');
         $students = User::with('student')->whereKey($user->id)->get();
 
-        $this->assertSame(['hadir' => 1, 'berhalangan' => 1, 'tidak_sholat' => 1], array_slice(AttendanceReport::prayerRows($students, $from, $to)[0], 3));
-        $this->assertSame(['sesi' => 2, 'hadir' => 1, 'izin' => 0, 'sakit' => 0, 'alpa' => 1], array_slice(AttendanceReport::activityRows($activity, $students, $from, $to)[0], 3));
+        $this->assertSame(['hadir' => 1, 'berhalangan' => 1, 'tidak_sholat' => 1, 'persen_sholat' => 50.0], array_slice(AttendanceReport::prayerRows($students, $from, $to)[0], 3));
+        $this->assertSame(['sesi' => 2, 'hadir' => 1, 'izin' => 0, 'sakit' => 0, 'alpa' => 1, 'persen_hadir' => 50.0], array_slice(AttendanceReport::activityRows($activity, $students, $from, $to)[0], 3));
 
         $query = ['group' => 'kegiatan', 'activity_id' => $activity->id, 'from' => '2027-01-01', 'to' => '2027-01-31', 'format' => 'xlsx'];
         $this->actingAs($coach)->get(route('panel.reports.attendance', $query))->assertOk();
@@ -114,7 +139,10 @@ class ReportTest extends TestCase
                 ->where('filters.group', 'guru')
                 ->where('total', 1)
                 ->where('rows.0.1', 'Rina')
-                ->where('headings.2', 'NIP'));
+                ->where('headings.2', 'NIP')
+                ->where('totalRow.1', 'Jumlah')
+                ->where('summary.0.label', 'Tingkat kehadiran')
+                ->has('summary', 3));
 
         $this->actingAs($kepsek)->get(route('panel.reports.index', ['group' => 'kelas']))
             ->assertInertia(fn ($page) => $page->where('title', null));

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Location\Coordinate;
 use Location\Polygon;
 
@@ -26,10 +25,20 @@ class AttendanceArea extends Model
         return ['base_geojson' => 'array'];
     }
 
-    /** @return BelongsTo<User, $this> */
-    public function updatedBy(): BelongsTo
+    /**
+     * Bentuk area untuk peta di halaman; null bila Super Admin belum menggambarnya.
+     *
+     * @return array{geojson: array<string, mixed>, expansion_m: int, accuracy_limit_m: int}|null
+     */
+    public static function forMap(): ?array
     {
-        return $this->belongsTo(User::class, 'updated_by');
+        $area = self::first();
+
+        return $area ? [
+            'geojson' => $area->base_geojson,
+            'expansion_m' => $area->expansion_m,
+            'accuracy_limit_m' => $area->accuracy_limit_m,
+        ] : null;
     }
 
     /** Jarak (meter) dari titik ke batas polygon dasar: negatif di dalam, positif di luar. */

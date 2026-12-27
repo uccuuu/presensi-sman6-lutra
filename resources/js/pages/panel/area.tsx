@@ -2,8 +2,10 @@ import { router } from '@inertiajs/react';
 import 'leaflet/dist/leaflet.css';
 import { useState } from 'react';
 import { CircleMarker, MapContainer, Polygon, TileLayer } from 'react-leaflet';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
+import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -11,8 +13,6 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import PasswordInput from '@/components/password-input';
 import { Spinner } from '@/components/ui/spinner';
 import { Chip, EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
@@ -187,7 +187,6 @@ export default function AreaPage({
                         <Button
                             type="button"
                             variant="outline"
-                            className="min-h-12"
                             disabled={expansion <= 0}
                             onClick={() => setExpansion(expansion - step)}
                         >
@@ -196,7 +195,6 @@ export default function AreaPage({
                         <Button
                             type="button"
                             variant="outline"
-                            className="min-h-12"
                             disabled={expansion >= maxExpansion}
                             onClick={() => setExpansion(expansion + step)}
                         >
@@ -207,7 +205,7 @@ export default function AreaPage({
                     <Button
                         type="button"
                         variant="outline"
-                        className="mt-3 min-h-12 w-full"
+                        className="mt-3 w-full"
                         disabled={locating}
                         onClick={locate}
                     >
@@ -240,7 +238,7 @@ export default function AreaPage({
                         <Button
                             type="button"
                             variant="ghost"
-                            className="mt-3 min-h-12 w-full"
+                            className="mt-3 w-full"
                             onClick={() => setExpansion(area.expansion_m)}
                         >
                             <Icon name="refresh" />
@@ -250,7 +248,7 @@ export default function AreaPage({
 
                     <Button
                         type="button"
-                        className="mt-4 min-h-12 w-full"
+                        className="mt-4 w-full"
                         disabled={!changed}
                         onClick={() => setConfirming(true)}
                     >
@@ -274,8 +272,11 @@ export default function AreaPage({
                         }}
                         className="flex flex-col gap-4"
                     >
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Kata sandi Anda</Label>
+                        <Field
+                            id="password"
+                            label="Kata sandi Anda"
+                            error={errors.password ?? errors.expansion_m}
+                        >
                             <PasswordInput
                                 id="password"
                                 value={password}
@@ -285,14 +286,8 @@ export default function AreaPage({
                                 autoComplete="current-password"
                                 required
                             />
-                            <InputError
-                                message={errors.password ?? errors.expansion_m}
-                            />
-                        </div>
-                        <Button
-                            disabled={saving || !password}
-                            className="min-h-12"
-                        >
+                        </Field>
+                        <Button disabled={saving || !password}>
                             {saving && <Spinner />}
                             Simpan area
                         </Button>

@@ -1,9 +1,9 @@
 import { Form } from '@inertiajs/react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/user/form';
 import UserLayout from '@/layouts/user-layout';
@@ -47,8 +47,11 @@ export default function ClassAnnouncement({
                             </div>
                         </div>
                         <InputError message={errors.target_id} />
-                        <div className="grid gap-2">
-                            <Label htmlFor="title">Judul pengumuman</Label>
+                        <Field
+                            id="title"
+                            label="Judul pengumuman"
+                            error={errors.title}
+                        >
                             <Input
                                 id="title"
                                 name="title"
@@ -56,10 +59,12 @@ export default function ClassAnnouncement({
                                 required
                                 placeholder="Contoh: Jadwal pengumpulan buku penghubung"
                             />
-                            <InputError message={errors.title} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="body">Isi pengumuman</Label>
+                        </Field>
+                        <Field
+                            id="body"
+                            label="Isi pengumuman"
+                            error={errors.body}
+                        >
                             <Textarea
                                 id="body"
                                 name="body"
@@ -68,8 +73,7 @@ export default function ClassAnnouncement({
                                 required
                                 placeholder="Tuliskan informasi yang perlu diketahui siswa kelas perwalian Anda"
                             />
-                            <InputError message={errors.body} />
-                        </div>
+                        </Field>
                         <Button disabled={processing} className="w-full">
                             {processing ? (
                                 <Spinner />
