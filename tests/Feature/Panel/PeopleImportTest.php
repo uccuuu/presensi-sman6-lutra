@@ -69,11 +69,30 @@ class PeopleImportTest extends TestCase
         $this->assertNotEmpty($rows[0]['sandi_awal']);
     }
 
-    public function test_one_bad_row_cancels_the_whole_import()
+    public function test_valid_rows_are_saved_and_failed_rows_are_reported()
+    {
+        $response = $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
+            ['nama' => 'Andi', 'nisn' => '0071234567', 'jenis_kelamin' => 'L'],
+            ['nama' => 'Budi', 'nisn' => '0071234568', 'jenis_kelamin' => 'X'],
+            ['nama' => 'Cici', 'nisn' => '0071234569', 'jenis_kelamin' => 'P'],
+        ])])->assertOk()->assertHeader('X-Import-Saved', '2')->assertHeader('X-Import-Failed', '1');
+
+        $this->assertSame(['0071234567', '0071234569'], User::whereNot('id', $this->admin->id)->orderBy('username')->pluck('username')->all());
+
+        $path = $response->baseResponse->getFile()->getPathname();
+        $this->assertCount(2, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Akun')->getRows()->all());
+        $failed = SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Gagal')->getRows()->all();
+        $this->assertCount(1, $failed);
+        $this->assertSame('3', (string) $failed[0]['Baris']);
+        $this->assertSame('Budi', $failed[0]['Nama']);
+        $this->assertStringContainsStringIgnoringCase('jenis kelamin', $failed[0]['Alasan']);
+    }
+
+    public function test_nothing_is_saved_when_every_row_fails()
     {
         $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
             ['nama' => 'Andi', 'nisn' => '0071234567', 'jenis_kelamin' => 'L'],
-            ['nama' => 'Budi', 'nisn' => '0071234567', 'jenis_kelamin' => 'X'],
+            ['nama' => 'Budi', 'nisn' => '0071234567', 'jenis_kelamin' => 'L'],
         ])])->assertSessionHasErrors('file');
 
         $this->assertSame(1, User::count());
