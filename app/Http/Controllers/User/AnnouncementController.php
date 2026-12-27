@@ -39,7 +39,7 @@ class AnnouncementController extends Controller
             'target_id' => ['required_unless:target_type,semua', 'nullable', 'integer'],
             'title' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:5000'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:max_width=8000,max_height=8000'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:max_width=4096,max_height=4096'],
         ], [], ['image' => 'gambar']);
         unset($data['image']);
         $data['target_id'] = $data['target_type'] === 'semua' ? null : (int) $data['target_id'];

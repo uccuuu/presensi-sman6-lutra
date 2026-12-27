@@ -215,6 +215,7 @@ class PeopleController extends Controller
         $this->authorizeTarget($request, $user);
 
         $user->devices()->delete();
+        $user->endSessions();
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Perangkat {$user->name} direset");
 
         return $this->success('Perangkat direset. Pengguna dapat login dari perangkat baru.');
@@ -273,6 +274,7 @@ class PeopleController extends Controller
         $this->authorizeTarget($request, $user);
 
         $user->devices()->whereKey($device)->firstOrFail()->delete();
+        $user->endSessions(); // sesi tidak tercatat per perangkat, jadi semua keluar; perangkat yang tersisa tinggal masuk lagi
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Satu perangkat {$user->name} dihapus");
 
         return $this->success('Akses perangkat dihapus.');

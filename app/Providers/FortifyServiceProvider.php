@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Actions\BindDevice;
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -53,15 +54,22 @@ class FortifyServiceProvider extends ServiceProvider
 
             app(BindDevice::class)($request, $user);
 
+            // Akun pengelola sering dibuka di komputer bersama, jadi sesinya habis sendiri setelah lama tidak dipakai.
+            if ($user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value])) {
+                $request->merge(['remember' => false]);
+            }
+
             return $user;
         });
     }
 
     private function configureViews(): void
     {
-        Fortify::loginView(fn (Request $request) => Inertia::render('auth/login', [
-            'status' => $request->session()->get('status'),
-        ]));
+        Fortify::loginView(function (Request $request) {
+            Inertia::clearHistory();
+
+            return Inertia::render('auth/login', ['status' => $request->session()->get('status')]);
+        });
 
         Fortify::confirmPasswordView(fn () => Inertia::render('auth/confirm-password'));
     }
