@@ -66,14 +66,15 @@ class CorrectionController extends Controller
             throw ValidationException::withMessages(['status' => 'Berhalangan hanya untuk siswi.']);
         }
 
-        $record = $student->prayerAttendances()->firstOrNew(['date' => $data['date'], 'type' => $data['type']]);
+        $date = CarbonImmutable::parse($data['date'])->toDateString();
+        $record = $student->prayerAttendances()->firstOrNew(['date' => $date, 'type' => $data['type']]);
         $old = $record->status;
         $record->status = $data['status'];
         $record->save();
 
         activity('koreksi')->causedBy($user)->performedOn($record)
             ->withProperties(['old' => $old, 'new' => $data['status'], 'reason' => $data['reason']])
-            ->log("Koreksi sholat {$data['type']} {$student->user->name} tanggal {$data['date']}");
+            ->log("Koreksi sholat {$data['type']} {$student->user->name} tanggal {$date}");
 
         return $this->success('Koreksi tersimpan.');
     }

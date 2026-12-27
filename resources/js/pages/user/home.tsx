@@ -58,7 +58,7 @@ export default function Home({
     announcement,
 }: Props) {
     const isStudent = card.kind === 'siswa';
-    const avatar = usePage().props.auth.user.avatar;
+    const { user, prays } = usePage().props.auth;
 
     return (
         <UserLayout
@@ -67,7 +67,7 @@ export default function Home({
                 <div className="flex min-w-0 items-center gap-3">
                     <UserAvatar
                         name={card.name}
-                        src={avatar}
+                        src={user.avatar}
                         className="size-10 text-headline-sm"
                     />
                     {/* Dua baris setinggi avatar (40 px): tepi atas dan bawah teks sejajar dengan bulatan profil. */}
@@ -99,7 +99,7 @@ export default function Home({
                     {/* Di tablet dan laptop semua menu sudah ada di rel atau sidebar. */}
                     <Panel title="Menu" className="min-[600px]:hidden">
                         <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-4">
-                            {isStudent && (
+                            {prays && (
                                 <MenuLink
                                     href={prayers.url()}
                                     icon="mosque"

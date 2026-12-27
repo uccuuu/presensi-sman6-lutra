@@ -150,4 +150,19 @@ class LeaveRequestTest extends TestCase
         $this->actingAs($this->homeroom)->get(route('leave-requests.attachment', $leave))->assertOk();
         $this->actingAs($stranger)->get(route('leave-requests.attachment', $leave))->assertForbidden();
     }
+
+    public function test_admin_decides_when_the_class_has_no_homeroom_teacher()
+    {
+        SchoolClass::query()->update(['homeroom_teacher_id' => null]);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+
+        $this->submit($this->student)->assertSessionHasNoErrors();
+        $leave = LeaveRequest::firstOrFail();
+        Notification::assertSentTo($admin, LeaveRequestUpdate::class);
+
+        $this->actingAs($admin)->get(route('panel.approvals.index'))->assertInertia(fn ($page) => $page
+            ->has('requests', 1)->where('requests.0.role', 'Siswa'));
+        $this->actingAs($this->homeroom)->put(route('leave-requests.approve', $leave))->assertForbidden();
+        $this->actingAs($admin)->put(route('leave-requests.approve', $leave))->assertSessionHasNoErrors();
+    }
 }

@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -23,6 +25,22 @@ class Student extends Model
     protected function casts(): array
     {
         return ['birth_date' => 'date'];
+    }
+
+    /**
+     * Presensi sholat hanya untuk siswa beragama Islam; agama yang belum diisi tetap ikut agar tidak ada yang terlewat.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function praying(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('religion')->orWhere('religion', 'Islam'));
+    }
+
+    public function prays(): bool
+    {
+        return in_array($this->religion, [null, 'Islam'], true);
     }
 
     /** @return BelongsTo<User, $this> */

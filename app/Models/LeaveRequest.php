@@ -37,6 +37,17 @@ class LeaveRequest extends Model
         $query->where('status', 'disetujui')->whereDate('starts_on', '<=', $date)->whereDate('ends_on', '>=', $date);
     }
 
+    /**
+     * Diputuskan admin: pengajuan guru dan tenaga kependidikan, serta siswa yang kelasnya belum punya wali kelas.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function decidedByAdmin(Builder $query): void
+    {
+        $query->whereDoesntHave('user.student.schoolClass.homeroomTeacher');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

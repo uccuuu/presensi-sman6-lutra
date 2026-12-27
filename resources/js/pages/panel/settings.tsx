@@ -5,6 +5,7 @@ import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SignatureSettings } from '@/components/panel/signature-settings';
 import { DeleteButton } from '@/components/panel/ui';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/user/form';
@@ -16,6 +17,7 @@ import {
     prayerWindows,
     schoolDays,
 } from '@/routes/panel/settings';
+import type { SignatureBlock } from '@/types/app';
 
 type Day = {
     day: number;
@@ -59,6 +61,7 @@ export default function Settings(props: {
     windows: Window[];
     lateTolerance: number | null;
     card: CardProps;
+    signatureBlock: SignatureBlock;
 }) {
     const [days, setDays] = useState(props.days);
     const [tolerance, setTolerance] = useState(
@@ -282,6 +285,7 @@ export default function Settings(props: {
             </Button>
 
             <CardSettings card={props.card} />
+            <SignatureSettings block={props.signatureBlock} />
         </UserLayout>
     );
 }

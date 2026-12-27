@@ -9,6 +9,16 @@ function Toaster({ ...props }: ToasterProps) {
             theme="light"
             className="toaster group"
             position="bottom-right"
+            // Di atas navigasi bawah ponsel, supaya tombol Absen tidak tertutup.
+            mobileOffset={{
+                bottom: 'calc(5rem + env(safe-area-inset-bottom))',
+            }}
+            toastOptions={{
+                classNames: {
+                    success: '[&_[data-icon]]:text-on-status-hadir',
+                    error: '[&_[data-icon]]:text-destructive',
+                },
+            }}
             style={
                 {
                     '--normal-bg': 'var(--popover)',

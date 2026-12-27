@@ -1,6 +1,7 @@
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { Icon } from '@/components/icon';
+import { LoadingImage } from '@/components/loading-image';
 import { Chip, EmptyState } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { beranda } from '@/routes';
@@ -71,11 +72,9 @@ export default function Announcements({
                                         rel="noopener"
                                         className="mt-3 block w-fit rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     >
-                                        <img
+                                        <LoadingImage
                                             src={item.image}
                                             alt={`Gambar ${item.title}`}
-                                            loading="lazy"
-                                            decoding="async"
                                             className="max-h-96 w-auto max-w-full rounded-md border border-border object-contain"
                                         />
                                         <span className="sr-only">

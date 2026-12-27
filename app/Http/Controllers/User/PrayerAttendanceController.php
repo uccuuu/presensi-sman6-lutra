@@ -20,7 +20,8 @@ class PrayerAttendanceController extends Controller
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize('attend');
-        $student = $request->user()->student ?? abort(403, 'Presensi sholat hanya untuk siswa.');
+        $student = $request->user()->student;
+        abort_unless($student?->prays() ?? false, 403, 'Presensi sholat hanya untuk siswa beragama Islam.');
 
         $isHadir = $request->input('status') !== 'berhalangan';
         $data = $request->validate([

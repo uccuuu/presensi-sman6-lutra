@@ -123,7 +123,6 @@ export function OnSiteCapture({
     if (step === 'selfie' && fix) {
         return (
             <Selfie
-                title={title}
                 fix={fix}
                 onBack={() => setStep('map')}
                 onSubmit={(photo, setBusy) => {
@@ -470,17 +469,16 @@ function StampOverlay({ stamp }: { stamp: Stamp }) {
  * 360 x 480 di perangkat (FR-PHOTO-02) dengan stempel waktu dan lokasi.
  */
 function Selfie({
-    title,
     fix,
     onBack,
     onSubmit,
 }: {
-    title: string;
     fix: Fix;
     onBack: () => void;
     onSubmit: SubmitFn;
 }) {
     const video = useRef<HTMLVideoElement>(null);
+    const mounted = useRef(true);
     const [stream, setStream] = useState<MediaStream | null>(null);
     const [cameraError, setCameraError] = useState(false);
     const [photo, setPhoto] = useState<File | null>(null);
@@ -495,23 +493,38 @@ function Selfie({
                 video: { facingMode: 'user', width: { ideal: 960 } },
                 audio: false,
             });
-            setStream(media);
+
+            // Izin kamera baru diberikan setelah pengguna keluar dari layar ini: jangan biarkan kamera menyala.
+            if (mounted.current) {
+                setStream(media);
+            } else {
+                media.getTracks().forEach((track) => track.stop());
+            }
         } catch {
             setCameraError(true);
         }
     }, []);
 
     useEffect(() => {
+        mounted.current = true;
         void start();
+
+        return () => {
+            mounted.current = false;
+        };
     }, [start]);
 
+    useEffect(
+        () => () => stream?.getTracks().forEach((track) => track.stop()),
+        [stream],
+    );
+
+    // Elemen video dipasang ulang setelah "Ulangi foto", jadi siaran kamera disambungkan lagi.
     useEffect(() => {
-        if (video.current && stream) {
+        if (video.current) {
             video.current.srcObject = stream;
         }
-
-        return () => stream?.getTracks().forEach((track) => track.stop());
-    }, [stream]);
+    }, [stream, preview]);
 
     useEffect(
         () => () => {
@@ -582,7 +595,11 @@ function Selfie({
 
     return (
         <div className="flex flex-col gap-3">
-            <p className="text-label-lg">{title}</p>
+            <p className="text-sm font-medium text-muted-foreground">
+                {photo
+                    ? 'Pastikan wajah terlihat jelas sebelum dikirim.'
+                    : 'Hadapkan wajah ke kamera di tempat yang terang.'}
+            </p>
             <div className="relative mx-auto aspect-[3/4] w-full max-w-[min(28rem,45svh)] overflow-hidden rounded-lg bg-navy">
                 {preview ? (
                     <img
