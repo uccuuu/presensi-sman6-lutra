@@ -468,7 +468,7 @@ export default function Schedules({
                 open={importing}
                 onClose={() => setImporting(false)}
                 title="Impor jadwal pelajaran"
-                description="Berkas berbentuk jadwal sekolah: lembar Pembagian tugas berisi kode guru dan mapel per tingkat, lalu satu lembar per hari dengan kode guru di tiap jam dan kelas. Jadwal kelas yang ada di berkas diganti seluruhnya."
+                description="Berkas berbentuk jadwal sekolah: lembar Pembagian tugas berisi kode guru dan mapel per tingkat, lembar Jam pelajaran berisi jam mulai dan selesai, lalu satu lembar per hari dengan kode guru di tiap jam dan kelas. Jadwal kelas yang ada di berkas diganti seluruhnya."
                 templateUrl={template.url()}
                 templateLabel="Unduh templat jadwal"
                 form={importMethod.form()}

@@ -68,7 +68,9 @@ class ScheduleImportController extends Controller
             } elseif ($subject === '') {
                 $errors[] = "{$cell['at']}: kode {$cell['code']} tidak punya mapel kelas {$this->grade($class->grade)} di Pembagian tugas.";
             } else {
-                $rows[] = ['school_class_id' => $class->id, 'teacher_id' => $teacher->id, 'subject' => $subject, 'day' => $cell['day'], 'period' => $cell['period']];
+                $time = ScheduleSheet::timesFor($sheet['times'], $cell['day'], $cell['period']);
+                $rows[] = ['school_class_id' => $class->id, 'teacher_id' => $teacher->id, 'subject' => $subject, 'day' => $cell['day'], 'period' => $cell['period'],
+                    'starts_at' => $time[0] ?? null, 'ends_at' => $time[1] ?? null];
             }
         }
         $errors = array_values(array_unique($errors));

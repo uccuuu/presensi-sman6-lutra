@@ -47,11 +47,12 @@ class ScheduleImportTest extends TestCase
      * @param  list<string>  $classes
      * @param  list<array{code: int, name: string, subjects?: array<int, string>}>  $teachers
      * @param  array<int, array<int, array<string, int|string>>>  $grid
+     * @param  array<int, array{0: string, 1: string, 2?: string, 3?: string, 4?: string}>  $times
      */
-    private function file(array $classes, array $teachers, array $grid): UploadedFile
+    private function file(array $classes, array $teachers, array $grid, array $times = []): UploadedFile
     {
         $path = tempnam(sys_get_temp_dir(), 'jadwal').'.xlsx';
-        ScheduleSheet::write($path, $classes, $teachers, $grid, 'JADWAL PELAJARAN'); // dengan baris judul seperti berkas sekolah
+        ScheduleSheet::write($path, $classes, $teachers, $grid, 'JADWAL PELAJARAN', $times); // dengan baris judul seperti berkas sekolah
 
         return new UploadedFile($path, 'jadwal.xlsx', null, null, true);
     }
@@ -118,7 +119,7 @@ class ScheduleImportTest extends TestCase
             }
         }
         $reader->close();
-        $this->assertSame(['Pembagian tugas', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Petunjuk'], array_keys($sheets));
+        $this->assertSame(['Pembagian tugas', 'Jam pelajaran', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Petunjuk'], array_keys($sheets));
         $this->assertSame([5, 'Rina', '', '', ''], $sheets['Pembagian tugas'][1]);
         $this->assertSame(['Jam ke', 'X-1', 'XI-1', 'XII-1'], $sheets['Senin'][0]);
         $this->assertCount(ScheduleSheet::PERIODS + 1, $sheets['Senin']);
@@ -126,6 +127,30 @@ class ScheduleImportTest extends TestCase
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.schedules.template'))->assertForbidden();
         $this->actingAs($guru)->post(route('panel.schedules.import'))->assertForbidden();
+    }
+
+    public function test_lesson_times_follow_the_school_bell_table()
+    {
+        $this->teacher('Rina', 5);
+        $file = $this->file(['X-1'], [['code' => 5, 'name' => 'Rina', 'subjects' => [10 => 'Biologi']]], [
+            1 => [1 => ['X-1' => 5], 9 => ['X-1' => 5], 13 => ['X-1' => 5]],
+            5 => [1 => ['X-1' => 5], 9 => ['X-1' => 5]],
+        ], [1 => ['07.15', '8.00'], 8 => ['12.00', '12.45', '12.00', '13.00', 'Istirahat II'], 9 => ['12:45', '13.30', '13.00', '13.45']]);
+
+        $this->actingAs($this->admin)->post(route('panel.schedules.import'), ['file' => $file])->assertSessionHasNoErrors();
+
+        $at = fn (int $day, int $period) => Schedule::where(['day' => $day, 'period' => $period])->firstOrFail();
+        $this->assertSame(['07:15:00', '08:00:00'], [$at(1, 1)->starts_at, $at(1, 1)->ends_at]);
+        $this->assertSame(['07:15:00', '08:00:00'], [$at(5, 1)->starts_at, $at(5, 1)->ends_at]); // Jumat kosong: sama dengan Senin-Kamis
+        $this->assertSame(['12:45:00', '13:30:00'], [$at(1, 9)->starts_at, $at(1, 9)->ends_at]);
+        $this->assertSame(['13:00:00', '13:45:00'], [$at(5, 9)->starts_at, $at(5, 9)->ends_at]);
+        $this->assertNull($at(1, 13)->starts_at); // jam ke-13 belum ada waktunya
+
+        $this->actingAs($this->admin)->post(route('panel.schedules.import'), ['file' => $this->file(['X-1'], [['code' => 5, 'name' => 'Rina', 'subjects' => [10 => 'Biologi']]], [1 => [1 => ['X-1' => 5]]], [1 => ['08.00', '07.15'], 2 => ['07.15', '']])])
+            ->assertSessionHasErrors('file');
+        $errors = (string) session('errors')?->first('file');
+        $this->assertStringContainsString('Jam pelajaran jam ke-1:', $errors);
+        $this->assertStringContainsString('Jam pelajaran jam ke-2:', $errors);
     }
 
     public function test_manual_schedule_time_is_optional()
