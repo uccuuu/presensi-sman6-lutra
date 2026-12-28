@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
+import { FileImportDialog } from '@/components/panel/file-import-dialog';
 import {
     ConfirmDialog,
     DeleteButton,
@@ -72,7 +73,6 @@ export default function Schedules({
     const [adding, setAdding] = useState(false);
     const [subjectsOpen, setSubjectsOpen] = useState(false);
     const [importing, setImporting] = useState(false);
-    const [fileName, setFileName] = useState('');
     const [removing, setRemoving] = useState<Schedule | null>(null);
     const className = classes.find((item) => item.id === classId)?.name;
     const rows = schedules.filter((item) => item.day === day);
@@ -464,92 +464,18 @@ export default function Schedules({
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={importing} onOpenChange={setImporting}>
-                <DialogContent>
-                    <DialogTitle>Impor jadwal pelajaran</DialogTitle>
-                    <DialogDescription>
-                        Berkas berbentuk jadwal sekolah: lembar Pembagian tugas
-                        berisi kode guru dan mapel per tingkat, lalu satu lembar
-                        per hari dengan kode guru di tiap jam dan kelas. Jadwal
-                        kelas yang ada di berkas diganti seluruhnya.
-                    </DialogDescription>
-                    <Button asChild variant="outline" className="self-start">
-                        <a href={template.url()}>
-                            <Icon name="download" />
-                            Unduh templat jadwal
-                        </a>
-                    </Button>
-                    <Form
-                        {...importMethod.form()}
-                        options={{ preserveScroll: true, preserveState: true }}
-                        onSuccess={() => {
-                            setImporting(false);
-                            setFileName('');
-                        }}
-                        className="flex flex-col gap-4"
-                    >
-                        {({ processing, errors }) => (
-                            <>
-                                <label
-                                    className={cn(
-                                        'flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-4 py-4 text-center focus-within:ring-2 focus-within:ring-ring',
-                                        fileName
-                                            ? 'border-primary bg-accent'
-                                            : 'border-input bg-background hover:border-primary',
-                                    )}
-                                >
-                                    <Icon
-                                        name="upload_file"
-                                        className="text-3xl text-primary"
-                                    />
-                                    <span className="text-label-lg break-all text-primary">
-                                        {fileName ||
-                                            'Pilih berkas jadwal Excel'}
-                                    </span>
-                                    <span className="text-sm font-medium text-muted-foreground">
-                                        .xlsx, paling besar 2 MB
-                                    </span>
-                                    <input
-                                        name="file"
-                                        type="file"
-                                        accept=".xlsx"
-                                        required
-                                        className="sr-only"
-                                        onChange={(event) =>
-                                            setFileName(
-                                                event.target.files?.[0]?.name ??
-                                                    '',
-                                            )
-                                        }
-                                    />
-                                </label>
-                                {errors.file && (
-                                    <div
-                                        role="alert"
-                                        className="max-h-48 overflow-y-auto rounded-md bg-status-pelanggaran p-3 text-sm font-medium text-on-status-pelanggaran"
-                                    >
-                                        <p className="text-label-md">
-                                            Jadwal belum diubah:
-                                        </p>
-                                        <ul className="mt-1 list-disc pl-5">
-                                            {errors.file
-                                                .split('\n')
-                                                .map((line) => (
-                                                    <li key={line}>{line}</li>
-                                                ))}
-                                        </ul>
-                                    </div>
-                                )}
-                                <FormActions
-                                    processing={processing}
-                                    onCancel={() => setImporting(false)}
-                                    label="Impor"
-                                />
-                            </>
-                        )}
-                    </Form>
-                </DialogContent>
-            </Dialog>
+            <FileImportDialog
+                open={importing}
+                onClose={() => setImporting(false)}
+                title="Impor jadwal pelajaran"
+                description="Berkas berbentuk jadwal sekolah: lembar Pembagian tugas berisi kode guru dan mapel per tingkat, lalu satu lembar per hari dengan kode guru di tiap jam dan kelas. Jadwal kelas yang ada di berkas diganti seluruhnya."
+                templateUrl={template.url()}
+                templateLabel="Unduh templat jadwal"
+                form={importMethod.form()}
+                fileLabel="Pilih berkas jadwal Excel"
+                accept=".xlsx"
+                hint=".xlsx, paling besar 2 MB"
+            />
 
             <ConfirmDialog
                 open={removing !== null}
