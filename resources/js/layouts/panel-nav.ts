@@ -68,15 +68,6 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
     },
     {
         item: () => ({
-            label: 'Jadwal pelajaran',
-            short: 'Jadwal',
-            href: schedulesIndex.url(),
-            icon: 'calendar_month',
-        }),
-        roles: ['admin'],
-    },
-    {
-        item: () => ({
             label: 'Pengaturan',
             href: settings.url(),
             icon: 'settings',
