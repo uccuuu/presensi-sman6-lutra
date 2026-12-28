@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
+import { FileImportDialog } from '@/components/panel/file-import-dialog';
 import {
     ConfirmDialog,
     DeleteButton,
@@ -28,19 +29,25 @@ import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import {
     destroy,
+    importMethod,
     index,
     store as storeSchedule,
+    template,
 } from '@/routes/panel/schedules';
 import { index as students } from '@/routes/panel/students';
 import { store as storeSubject } from '@/routes/panel/subjects';
 
 type Option = { id: number; name: string };
+
+/** "07:30–08:15", atau kosong bila waktu jam pelajaran belum diisi sekolah. */
+const time = (item: Schedule) =>
+    item.starts_at ? `${item.starts_at}–${item.ends_at}` : '';
 type Schedule = {
     id: number;
     day: number;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
     subject: string;
     teacher: string;
 };
@@ -65,6 +72,7 @@ export default function Schedules({
     const [day, setDay] = useState(today >= 1 && today <= 6 ? today : 1);
     const [adding, setAdding] = useState(false);
     const [subjectsOpen, setSubjectsOpen] = useState(false);
+    const [importing, setImporting] = useState(false);
     const [removing, setRemoving] = useState<Schedule | null>(null);
     const className = classes.find((item) => item.id === classId)?.name;
     const rows = schedules.filter((item) => item.day === day);
@@ -123,6 +131,14 @@ export default function Schedules({
                         >
                             <Icon name="menu_book" />
                             Mata pelajaran
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setImporting(true)}
+                        >
+                            <Icon name="upload_file" />
+                            Impor jadwal
                         </Button>
                         <Button type="button" onClick={() => setAdding(true)}>
                             <Icon name="add" />
@@ -186,8 +202,9 @@ export default function Schedules({
                                         {item.subject}
                                     </p>
                                     <p className="truncate text-sm font-medium text-muted-foreground">
-                                        {item.starts_at}–{item.ends_at} ·{' '}
-                                        {item.teacher}
+                                        {[time(item), item.teacher]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </p>
                                 </div>
                                 <DeleteButton
@@ -222,7 +239,7 @@ export default function Schedules({
                                         'whitespace-nowrap text-muted-foreground tabular-nums',
                                     )}
                                 >
-                                    {item.starts_at}–{item.ends_at}
+                                    {time(item) || '-'}
                                 </td>
                                 <td className={cn(TD, 'text-base font-medium')}>
                                     {item.subject}
@@ -303,29 +320,27 @@ export default function Schedules({
                                     </Field>
                                     <Field
                                         id="starts_at"
-                                        label="Jam mulai"
+                                        label="Jam mulai (opsional)"
                                         error={errors.starts_at}
                                     >
                                         <Input
                                             id="starts_at"
                                             name="starts_at"
                                             type="time"
-                                            required
                                             defaultValue={
-                                                rows.at(-1)?.ends_at ?? '07:30'
+                                                rows.at(-1)?.ends_at ?? ''
                                             }
                                         />
                                     </Field>
                                     <Field
                                         id="ends_at"
-                                        label="Jam selesai"
+                                        label="Jam selesai (opsional)"
                                         error={errors.ends_at}
                                     >
                                         <Input
                                             id="ends_at"
                                             name="ends_at"
                                             type="time"
-                                            required
                                         />
                                     </Field>
                                 </div>
@@ -448,6 +463,19 @@ export default function Schedules({
                     </Form>
                 </DialogContent>
             </Dialog>
+
+            <FileImportDialog
+                open={importing}
+                onClose={() => setImporting(false)}
+                title="Impor jadwal pelajaran"
+                description="Unggah berkas jadwal dari Waka Kurikulum apa adanya (sheet DESIGN, SUSUN, dan JAM MASUK). Kode guru, kelas dan wali kelas, mapel, jadwal, dan jam pelajaran ikut terisi. Jadwal kelas yang ada di berkas diganti seluruhnya."
+                templateUrl={template.url()}
+                templateLabel="Unduh jadwal (format Waka)"
+                form={importMethod.form()}
+                fileLabel="Pilih berkas jadwal dari Waka"
+                accept=".xlsx"
+                hint=".xlsx, paling besar 5 MB"
+            />
 
             <ConfirmDialog
                 open={removing !== null}

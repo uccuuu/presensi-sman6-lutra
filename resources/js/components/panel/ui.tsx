@@ -301,9 +301,11 @@ export function Toolbar({ children }: { children: ReactNode }) {
 export function FormActions({
     processing,
     onCancel,
+    label = 'Simpan',
 }: {
     processing: boolean;
     onCancel: () => void;
+    label?: string;
 }) {
     return (
         <div className="grid grid-cols-2 gap-3">
@@ -312,7 +314,7 @@ export function FormActions({
             </Button>
             <Button disabled={processing}>
                 {processing && <Spinner />}
-                Simpan
+                {label}
             </Button>
         </div>
     );
