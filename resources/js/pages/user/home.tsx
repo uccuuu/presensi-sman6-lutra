@@ -33,8 +33,8 @@ type Lesson = {
     class: string;
     subject: string;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
     journal: boolean;
 };
 
@@ -315,8 +315,9 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                         {lesson.class} · {lesson.subject}
                                     </p>
                                     <p className="text-sm font-medium text-muted-foreground tabular-nums">
-                                        Jam ke-{lesson.period} ·{' '}
-                                        {lesson.starts_at}–{lesson.ends_at}
+                                        Jam ke-{lesson.period}
+                                        {lesson.starts_at &&
+                                            ` · ${lesson.starts_at}–${lesson.ends_at}`}
                                     </p>
                                 </div>
                                 {lesson.journal && (

@@ -42,8 +42,8 @@ class ClassController extends Controller
                     'id' => $schedule->id,
                     'day' => $schedule->day,
                     'period' => $schedule->period,
-                    'starts_at' => substr((string) $schedule->starts_at, 0, 5),
-                    'ends_at' => substr((string) $schedule->ends_at, 0, 5),
+                    'starts_at' => $schedule->starts_at ? substr($schedule->starts_at, 0, 5) : null,
+                    'ends_at' => $schedule->ends_at ? substr($schedule->ends_at, 0, 5) : null,
                     'subject' => $schedule->subject->name ?? '',
                     'teacher' => $schedule->teacher->user->name ?? '',
                 ]) : [],
@@ -125,8 +125,9 @@ class ClassController extends Controller
             'day' => ['required', 'integer', 'between:1,6'],
             'period' => ['required', 'integer', 'between:1,15',
                 Rule::unique('schedules')->where('school_class_id', $class->id)->where('day', $request->integer('day'))],
-            'starts_at' => ['required', 'date_format:H:i'],
-            'ends_at' => ['required', 'date_format:H:i', 'after:starts_at'],
+            // Boleh kosong: jadwal sekolah baru memakai jam ke-n, waktunya diisi kemudian.
+            'starts_at' => ['nullable', 'required_with:ends_at', 'date_format:H:i'],
+            'ends_at' => ['nullable', 'required_with:starts_at', 'date_format:H:i', 'after:starts_at'],
         ], [
             'period.unique' => 'Jam ke-:input hari '.(self::DAYS[$request->integer('day')] ?? '').' sudah terisi di kelas ini.',
         ]);

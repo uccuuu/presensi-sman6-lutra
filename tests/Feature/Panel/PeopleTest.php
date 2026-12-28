@@ -63,6 +63,24 @@ class PeopleTest extends TestCase
         $this->assertSame('Wakasek kurikulum', $user->teacher?->fresh()?->position);
     }
 
+    public function test_teacher_code_is_optional_and_unique()
+    {
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Rina', 'identifier' => '19800102', 'gender' => 'P', 'position' => 'Guru mata pelajaran', 'code' => '12'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Budi', 'identifier' => '19800103', 'gender' => 'L', 'position' => 'Guru mata pelajaran', 'code' => '12'])
+            ->assertSessionHasErrors('code');
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'guru'), ['name' => 'Budi', 'identifier' => '19800103', 'gender' => 'L', 'position' => 'Guru mata pelajaran'])
+            ->assertSessionHasNoErrors();
+
+        $rina = User::where('username', '19800102')->firstOrFail();
+        $this->assertSame(12, $rina->teacher?->code);
+        $this->actingAs($this->admin)->put(route('panel.people.update', $rina), ['name' => 'Rina', 'gender' => 'P', 'position' => 'Guru mata pelajaran', 'code' => '12'])
+            ->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put(route('panel.people.update', $rina), ['name' => 'Rina', 'gender' => 'P', 'position' => 'Guru mata pelajaran', 'code' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertNull($rina->teacher?->fresh()?->code);
+    }
+
     public function test_admin_edits_a_student_and_archives_on_graduation()
     {
         $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => 'Cici', 'identifier' => '0070000001', 'gender' => 'P']);

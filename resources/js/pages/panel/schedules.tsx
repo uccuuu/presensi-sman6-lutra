@@ -28,19 +28,25 @@ import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import {
     destroy,
+    importMethod,
     index,
     store as storeSchedule,
+    template,
 } from '@/routes/panel/schedules';
 import { index as students } from '@/routes/panel/students';
 import { store as storeSubject } from '@/routes/panel/subjects';
 
 type Option = { id: number; name: string };
+
+/** "07:30–08:15", atau kosong bila waktu jam pelajaran belum diisi sekolah. */
+const time = (item: Schedule) =>
+    item.starts_at ? `${item.starts_at}–${item.ends_at}` : '';
 type Schedule = {
     id: number;
     day: number;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
     subject: string;
     teacher: string;
 };
@@ -65,6 +71,8 @@ export default function Schedules({
     const [day, setDay] = useState(today >= 1 && today <= 6 ? today : 1);
     const [adding, setAdding] = useState(false);
     const [subjectsOpen, setSubjectsOpen] = useState(false);
+    const [importing, setImporting] = useState(false);
+    const [fileName, setFileName] = useState('');
     const [removing, setRemoving] = useState<Schedule | null>(null);
     const className = classes.find((item) => item.id === classId)?.name;
     const rows = schedules.filter((item) => item.day === day);
@@ -123,6 +131,14 @@ export default function Schedules({
                         >
                             <Icon name="menu_book" />
                             Mata pelajaran
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setImporting(true)}
+                        >
+                            <Icon name="upload_file" />
+                            Impor jadwal
                         </Button>
                         <Button type="button" onClick={() => setAdding(true)}>
                             <Icon name="add" />
@@ -186,8 +202,9 @@ export default function Schedules({
                                         {item.subject}
                                     </p>
                                     <p className="truncate text-sm font-medium text-muted-foreground">
-                                        {item.starts_at}–{item.ends_at} ·{' '}
-                                        {item.teacher}
+                                        {[time(item), item.teacher]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </p>
                                 </div>
                                 <DeleteButton
@@ -222,7 +239,7 @@ export default function Schedules({
                                         'whitespace-nowrap text-muted-foreground tabular-nums',
                                     )}
                                 >
-                                    {item.starts_at}–{item.ends_at}
+                                    {time(item) || '-'}
                                 </td>
                                 <td className={cn(TD, 'text-base font-medium')}>
                                     {item.subject}
@@ -303,29 +320,27 @@ export default function Schedules({
                                     </Field>
                                     <Field
                                         id="starts_at"
-                                        label="Jam mulai"
+                                        label="Jam mulai (opsional)"
                                         error={errors.starts_at}
                                     >
                                         <Input
                                             id="starts_at"
                                             name="starts_at"
                                             type="time"
-                                            required
                                             defaultValue={
-                                                rows.at(-1)?.ends_at ?? '07:30'
+                                                rows.at(-1)?.ends_at ?? ''
                                             }
                                         />
                                     </Field>
                                     <Field
                                         id="ends_at"
-                                        label="Jam selesai"
+                                        label="Jam selesai (opsional)"
                                         error={errors.ends_at}
                                     >
                                         <Input
                                             id="ends_at"
                                             name="ends_at"
                                             type="time"
-                                            required
                                         />
                                     </Field>
                                 </div>
@@ -443,6 +458,93 @@ export default function Schedules({
                                     </Button>
                                 </div>
                                 <InputError message={errors.name} />
+                            </>
+                        )}
+                    </Form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={importing} onOpenChange={setImporting}>
+                <DialogContent>
+                    <DialogTitle>Impor jadwal pelajaran</DialogTitle>
+                    <DialogDescription>
+                        Berkas berbentuk jadwal sekolah: lembar Pembagian tugas
+                        berisi kode guru dan mapel per tingkat, lalu satu lembar
+                        per hari dengan kode guru di tiap jam dan kelas. Jadwal
+                        kelas yang ada di berkas diganti seluruhnya.
+                    </DialogDescription>
+                    <Button asChild variant="outline" className="self-start">
+                        <a href={template.url()}>
+                            <Icon name="download" />
+                            Unduh templat jadwal
+                        </a>
+                    </Button>
+                    <Form
+                        {...importMethod.form()}
+                        options={{ preserveScroll: true, preserveState: true }}
+                        onSuccess={() => {
+                            setImporting(false);
+                            setFileName('');
+                        }}
+                        className="flex flex-col gap-4"
+                    >
+                        {({ processing, errors }) => (
+                            <>
+                                <label
+                                    className={cn(
+                                        'flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-4 py-4 text-center focus-within:ring-2 focus-within:ring-ring',
+                                        fileName
+                                            ? 'border-primary bg-accent'
+                                            : 'border-input bg-background hover:border-primary',
+                                    )}
+                                >
+                                    <Icon
+                                        name="upload_file"
+                                        className="text-3xl text-primary"
+                                    />
+                                    <span className="text-label-lg break-all text-primary">
+                                        {fileName ||
+                                            'Pilih berkas jadwal Excel'}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        .xlsx, paling besar 2 MB
+                                    </span>
+                                    <input
+                                        name="file"
+                                        type="file"
+                                        accept=".xlsx"
+                                        required
+                                        className="sr-only"
+                                        onChange={(event) =>
+                                            setFileName(
+                                                event.target.files?.[0]?.name ??
+                                                    '',
+                                            )
+                                        }
+                                    />
+                                </label>
+                                {errors.file && (
+                                    <div
+                                        role="alert"
+                                        className="max-h-48 overflow-y-auto rounded-md bg-status-pelanggaran p-3 text-sm font-medium text-on-status-pelanggaran"
+                                    >
+                                        <p className="text-label-md">
+                                            Jadwal belum diubah:
+                                        </p>
+                                        <ul className="mt-1 list-disc pl-5">
+                                            {errors.file
+                                                .split('\n')
+                                                .map((line) => (
+                                                    <li key={line}>{line}</li>
+                                                ))}
+                                        </ul>
+                                    </div>
+                                )}
+                                <FormActions
+                                    processing={processing}
+                                    onCancel={() => setImporting(false)}
+                                    label="Impor"
+                                />
                             </>
                         )}
                     </Form>
