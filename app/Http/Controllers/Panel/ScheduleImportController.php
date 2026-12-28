@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
 use App\Models\Schedule;
 use App\Models\SchoolClass;
 use App\Models\Subject;
@@ -16,92 +18,155 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Impor jadwal pelajaran (PA-11) dari berkas berbentuk jadwal sekolah. Semua sel diperiksa dulu; satu galat
- * membatalkan seluruh impor agar jadwal tidak setengah terganti.
+ * Impor jadwal pelajaran (PA-11) langsung dari berkas penyusun jadwal Waka Kurikulum (sheet DESIGN, SUSUN, dan
+ * JAM MASUK): kode guru, kelas dan wali kelas, mapel, jadwal, serta jam pelajaran. Semua isi diperiksa dulu;
+ * satu kesalahan membatalkan seluruh impor agar data tidak setengah terganti.
  */
 class ScheduleImportController extends Controller
 {
+    /** Templat sekaligus salinan jadwal yang berlaku, dalam format berkas Waka Kurikulum. */
     public function template(): BinaryFileResponse
     {
         Gate::authorize('manage-school');
 
-        return response()->download(ScheduleSheet::template(), 'templat-jadwal-pelajaran.xlsx', ['Cache-Control' => 'no-store'])
+        return response()->download(ScheduleSheet::export(), 'jadwal-pelajaran.xlsx', ['Cache-Control' => 'no-store'])
             ->setPrivate()->deleteFileAfterSend();
     }
 
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize('manage-school');
-        $request->validate(['file' => ['required', 'file', 'max:2048', 'mimes:xlsx']]);
+        $request->validate(['file' => ['required', 'file', 'max:5120', 'mimes:xlsx']]);
+        $year = AcademicYear::active();
+        if (! $year) {
+            return back()->withErrors(['file' => 'Aktifkan tahun ajaran terlebih dahulu.']);
+        }
 
         $sheet = ScheduleSheet::read((string) $request->file('file')?->getRealPath());
         $errors = $sheet['errors'];
-        $classes = SchoolClass::inActiveYear()->get(['id', 'name', 'grade'])->keyBy(fn (SchoolClass $class) => Str::upper($class->name));
-        // Kolom kelas yang tidak ada di aplikasi hanya ditolak bila berisi kode (jadwal sekolah memuat kelas kosong).
-        foreach (array_diff(array_unique(array_column($sheet['cells'], 'class')), $classes->keys()->all()) as $name) {
-            $errors[] = "Kelas {$name} tidak ada di tahun ajaran aktif.";
+        $warnings = [];
+        $existing = SchoolClass::where('academic_year_id', $year->id)->get(['id', 'name', 'grade', 'homeroom_teacher_id'])
+            ->keyBy(fn (SchoolClass $class) => Str::upper($class->name));
+        $gradeOf = fn (string $name) => $existing->get($name)->grade ?? $sheet['classes'][$name] ?? null;
+        foreach (array_unique(array_column($sheet['cells'], 'class')) as $name) {
+            if ($gradeOf($name) === null) {
+                $errors[] = "Kelas {$name} ada di SUSUN tetapi tidak punya jam pelajaran di DESIGN dan belum ada di tahun ajaran aktif.";
+            }
         }
 
-        // Kode dari pembagian tugas yang belum dimiliki guru mana pun diisi ke guru dengan nama yang sama.
+        // Guru dicocokkan lewat kode; guru tanpa kode di aplikasi dicocokkan lewat nama lalu diberi kode dari berkas.
         $teachers = Teacher::with('user:id,name')->get();
         $byCode = $teachers->whereNotNull('code')->keyBy('code');
         $named = $teachers->whereNull('code')->groupBy(fn (Teacher $teacher) => ScheduleSheet::personKey($teacher->user->name ?? ''));
+        $resolved = [];
         $newCodes = [];
-        foreach ($sheet['assignments'] as $code => $assignment) {
-            $match = $named->get(ScheduleSheet::personKey($assignment['name']));
-            if (! $byCode->has($code) && $match?->count() === 1) {
-                $newCodes[$code] = $match->first();
-                $byCode->put($code, $match->first());
+        foreach ($sheet['teachers'] as $code => $row) {
+            $match = $named->get(ScheduleSheet::personKey($row['name']));
+            if ($byCode->has($code)) {
+                $resolved[$code] = $byCode->get($code);
+            } elseif ($match?->count() === 1) {
+                $resolved[$code] = $newCodes[$code] = $match->first();
+                $named->forget(ScheduleSheet::personKey($row['name']));
             }
         }
+        $missing = fn (int $code) => "Guru kode {$code} (".($sheet['teachers'][$code]['name'] ?? '').') belum ada di Data guru atau namanya berbeda. Tambahkan gurunya atau isi kode gurunya di Data guru.';
 
         $rows = [];
         foreach ($sheet['cells'] as $cell) {
-            $teacher = $byCode->get($cell['code']);
-            $class = $classes->get($cell['class']);
-            if ($class === null) {
-                continue; // sudah dilaporkan sebagai kelas tidak dikenal
+            $grade = $gradeOf($cell['class']);
+            if ($grade === null) {
+                continue; // sudah dilaporkan
             }
-            $subject = ScheduleSheet::subjectName($sheet['assignments'][$cell['code']]['subjects'][$class->grade] ?? '');
-            if ($teacher === null) {
-                $errors[] = "{$cell['at']}: kode {$cell['code']} belum dimiliki guru. Isi kode di Data guru atau samakan nama di Pembagian tugas.";
-            } elseif ($subject === '') {
-                $errors[] = "{$cell['at']}: kode {$cell['code']} tidak punya mapel kelas {$this->grade($class->grade)} di Pembagian tugas.";
-            } else {
-                $time = ScheduleSheet::timesFor($sheet['times'], $cell['day'], $cell['period']);
-                $rows[] = ['school_class_id' => $class->id, 'teacher_id' => $teacher->id, 'subject' => $subject, 'day' => $cell['day'], 'period' => $cell['period'],
-                    'starts_at' => $time[0] ?? null, 'ends_at' => $time[1] ?? null];
+            if (! isset($sheet['teachers'][$cell['code']])) {
+                $errors[] = "{$cell['at']}: kode {$cell['code']} tidak ada di DESIGN.";
+
+                continue;
             }
-        }
-        $errors = array_values(array_unique($errors));
-        if ($errors === [] && $sheet['classes'] === []) {
-            $errors[] = 'Lembar Senin sampai Sabtu tidak ditemukan. Gunakan templat jadwal.';
-        }
-        if ($errors !== []) {
-            return back()->withErrors(['file' => collect($errors)->take(20)->implode("\n").(count($errors) > 20 ? "\n…dan ".(count($errors) - 20).' galat lain.' : '')]);
+            if (! isset($resolved[$cell['code']])) {
+                $errors[] = $missing($cell['code']);
+
+                continue;
+            }
+            $subjects = $sheet['teachers'][$cell['code']]['subjects'];
+            $subject = ScheduleSheet::subjectName($subjects[$grade] ?? '');
+            $others = collect($subjects)->map(ScheduleSheet::subjectName(...))->filter()->unique();
+            if ($subject === '' && $others->count() === 1) {
+                // Berkas Waka kadang lupa mengisi mapel satu tingkat; guru dengan satu mapel saja aman diisi otomatis.
+                $subject = (string) $others->first();
+                $warnings[] = "kode {$cell['code']} belum punya mapel kelas ".ScheduleSheet::GRADES[$grade]." di DESIGN, dipakai {$subject}";
+            }
+            if ($subject === '') {
+                $errors[] = "{$cell['at']}: kode {$cell['code']} tidak punya mapel kelas ".ScheduleSheet::GRADES[$grade].' di DESIGN.';
+
+                continue;
+            }
+            $time = ScheduleSheet::timesFor($sheet['times'], $cell['day'], $cell['period']);
+            $rows[] = ['class' => $cell['class'], 'teacher_id' => $resolved[$cell['code']]->id, 'subject' => $subject, 'day' => $cell['day'],
+                'period' => $cell['period'], 'starts_at' => $time[0] ?? null, 'ends_at' => $time[1] ?? null];
         }
 
-        $classIds = collect($sheet['classes'])->map(fn (string $name) => $classes->get($name)?->id)->filter()->values()->all();
-        DB::transaction(function () use ($rows, $classIds, $newCodes) {
+        // Wali kelas dari kolom WALI KELAS di DESIGN.
+        $homerooms = [];
+        foreach ($sheet['teachers'] as $code => $row) {
+            $class = $row['homeroom'];
+            if ($class === '') {
+                continue;
+            }
+            if ($gradeOf($class) === null) {
+                $errors[] = "Wali kelas kode {$code}: kelas {$class} tidak ada.";
+            } elseif (isset($homerooms[$class])) {
+                $errors[] = "Kelas {$class} punya dua wali kelas di DESIGN.";
+            } elseif (! isset($resolved[$code])) {
+                $errors[] = $missing($code);
+            } else {
+                $homerooms[$class] = $resolved[$code];
+            }
+        }
+        foreach ($homerooms as $class => $teacher) {
+            $current = $existing->first(fn (SchoolClass $other) => $other->homeroom_teacher_id === $teacher->id && Str::upper($other->name) !== $class);
+            if ($current && ! isset($homerooms[Str::upper($current->name)])) {
+                $errors[] = "Kode {$teacher->code} ({$teacher->user?->name}) masih wali kelas {$current->name}. Ubah wali kelas {$current->name} dulu atau cantumkan di DESIGN.";
+            }
+        }
+
+        $errors = array_values(array_unique($errors));
+        if ($errors !== []) {
+            return back()->withErrors(['file' => collect($errors)->take(20)->implode("\n").(count($errors) > 20 ? "\n…dan ".(count($errors) - 20).' kesalahan lain.' : '')]);
+        }
+
+        $created = 0;
+        $classIds = DB::transaction(function () use ($rows, $newCodes, $sheet, $existing, $homerooms, $year, &$created) {
             foreach ($newCodes as $code => $teacher) {
                 $teacher->update(['code' => $code]);
             }
+            foreach ($sheet['classes'] as $name => $grade) {
+                if (! $existing->has($name)) {
+                    $existing->put($name, SchoolClass::create(['academic_year_id' => $year->id, 'name' => $name, 'grade' => $grade]));
+                    $created++;
+                }
+            }
+            foreach ($homerooms as $name => $teacher) {
+                $existing[$name]->update(['homeroom_teacher_id' => $teacher->id]);
+                $teacher->user?->assignRole(Role::WaliKelas->value);
+            }
+
+            $classIds = collect($sheet['gridClasses'])->map(fn (string $name) => $existing->get($name)?->id)->filter()->values()->all();
             $subjects = Subject::all()->keyBy(fn (Subject $subject) => Str::lower($subject->name));
             Schedule::whereIn('school_class_id', $classIds)->delete();
             foreach ($rows as $row) {
                 $subject = $subjects[Str::lower($row['subject'])] ??= Subject::create(['name' => $row['subject']]);
-                Schedule::create([...collect($row)->except('subject')->all(), 'subject_id' => $subject->id]);
+                Schedule::create([...collect($row)->except(['subject', 'class'])->all(), 'school_class_id' => $existing[$row['class']]->id, 'subject_id' => $subject->id]);
             }
+
+            return $classIds;
         });
 
-        $message = 'Jadwal '.count($classIds).' kelas diimpor: '.count($rows).' jam pelajaran'.($newCodes ? ', kode '.count($newCodes).' guru diisi dari nama' : '');
+        $message = 'Jadwal diimpor: '.count($rows).' jam pelajaran untuk '.count($classIds).' kelas'
+            .($created ? ", {$created} kelas baru" : '').($homerooms ? ', '.count($homerooms).' wali kelas' : '')
+            .($newCodes ? ', kode '.count($newCodes).' guru diisi dari nama' : '');
         activity('kelas')->causedBy($request->user())->log($message);
+        $warnings = array_values(array_unique($warnings));
 
-        return $this->success($message.'.');
-    }
-
-    private function grade(int $grade): string
-    {
-        return [10 => 'X', 11 => 'XI', 12 => 'XII'][$grade] ?? (string) $grade;
+        return $this->success($message.'.'.($warnings ? ' Perlu dicek: '.implode('; ', $warnings).'.' : ''));
     }
 }
