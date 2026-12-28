@@ -55,7 +55,7 @@ class AdminAccountController extends Controller
         [$user, $password] = $createPerson(Role::from($data['role']), $data);
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Akun {$data['role']} {$user->name} dibuat");
 
-        Inertia::flash('credentials', ['username' => $user->username, 'password' => $password, 'must_change' => true]);
+        Inertia::flash('credentials', ['username' => $user->username, 'password' => $password, 'once' => true]);
 
         return $this->success('Akun dibuat.');
     }

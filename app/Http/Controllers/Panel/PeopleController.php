@@ -343,7 +343,7 @@ class PeopleController extends Controller
     /** Sandi awal ditampilkan kepada admin untuk diserahkan ke pengguna. */
     private function withCredentials(User $user, string $password, string $message): RedirectResponse
     {
-        Inertia::flash('credentials', ['username' => $user->username, 'password' => $password, 'must_change' => $user->must_change_password]);
+        Inertia::flash('credentials', ['username' => $user->username, 'password' => $password, 'once' => $user->initial_password === null]);
 
         return $this->success($message);
     }
