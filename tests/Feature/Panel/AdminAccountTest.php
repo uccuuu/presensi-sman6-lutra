@@ -39,7 +39,7 @@ class AdminAccountTest extends TestCase
         $admin = User::where('username', '198504122010011005')->firstOrFail();
         $this->assertTrue($admin->hasRole(Role::Admin->value));
         $this->assertNull($admin->teacher);
-        $this->assertTrue($admin->must_change_password);
+        $this->assertNull($admin->initial_password);
 
         $this->actingAs($this->super)->post(route('panel.admins.store'), [
             'name' => 'X', 'identifier' => 'baru', 'role' => 'super_admin',
@@ -77,7 +77,7 @@ class AdminAccountTest extends TestCase
 
         $this->actingAs($admin)->put(route('panel.accounts.update', $old), ['is_active' => false])->assertSessionHasNoErrors();
         $store('kepsek2')->assertSessionHasNoErrors()->assertSessionHas('inertia.flash_data.credentials');
-        $this->assertTrue(User::where('username', 'kepsek2')->firstOrFail()->must_change_password);
+        $this->assertTrue(User::where('username', 'kepsek2')->firstOrFail()->hasRole(Role::KepalaSekolah->value));
 
         // Akun lama tidak bisa diaktifkan lagi selama yang baru aktif, termasuk lewat Super Admin.
         $this->actingAs($admin)->put(route('panel.accounts.update', $old), ['is_active' => true])->assertSessionHasErrors('role');

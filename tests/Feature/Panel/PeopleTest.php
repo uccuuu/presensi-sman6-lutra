@@ -34,7 +34,6 @@ class PeopleTest extends TestCase
         $response->assertSessionHasNoErrors();
         $user = User::where('username', '0071234567')->firstOrFail();
         $this->assertTrue($user->hasRole(Role::Siswa->value));
-        $this->assertFalse($user->must_change_password);
         $this->assertMatchesRegularExpression('/^saputr\d{2}$/', (string) $user->initial_password);
         $this->assertTrue(Hash::check((string) $user->initial_password, $user->password));
         $this->assertSame('0071234567', $user->student?->nisn);
@@ -81,14 +80,13 @@ class PeopleTest extends TestCase
 
     public function test_admin_resets_password_and_devices()
     {
-        $user = User::factory()->create(['must_change_password' => false])->assignRole(Role::Guru->value);
+        $user = User::factory()->create()->assignRole(Role::Guru->value);
         $user->devices()->create(['token_hash' => hash('sha256', 'x'), 'last_used_at' => now()]);
         $oldHash = $user->password;
 
         $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $user))->assertSessionHasNoErrors();
         $user->refresh();
         $this->assertNotSame($oldHash, $user->password);
-        $this->assertFalse($user->must_change_password);
         $this->assertNotNull($user->initial_password);
 
         $this->actingAs($this->admin)->delete(route('panel.accounts.reset-devices', $user));
@@ -219,9 +217,9 @@ class PeopleTest extends TestCase
         $this->actingAs($this->admin)->put(route('panel.accounts.update', $this->admin), ['roles' => ['kepala_sekolah']])->assertForbidden();
         $this->assertTrue($otherAdmin->fresh()?->is_active);
 
-        // Kepala sekolah: sandi baru wajib diganti dan perannya tidak hilang saat peran guru diubah.
-        $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $kepsek))->assertSessionHasNoErrors();
-        $this->assertTrue($kepsek->fresh()?->must_change_password);
+        // Kepala sekolah: sandinya acak dan tidak disimpan, dan perannya tidak hilang saat peran guru diubah.
+        $this->actingAs($this->admin)->put(route('panel.accounts.reset-password', $kepsek))->assertSessionHas('inertia.flash_data.credentials.once', true);
+        $this->assertNull($kepsek->fresh()?->initial_password);
         $this->actingAs($this->admin)->put(route('panel.accounts.update', $kepsek), ['roles' => ['guru', 'wali_kelas']])->assertSessionHasNoErrors();
         $this->assertTrue($kepsek->fresh()?->hasAllRoles(['kepala_sekolah', 'guru', 'wali_kelas']));
         $this->assertDatabaseHas('activity_log', ['description' => 'Sandi Kepsek direset']);

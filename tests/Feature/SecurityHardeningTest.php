@@ -132,12 +132,11 @@ class SecurityHardeningTest extends TestCase
         $this->actingAs($coach)->get(route('users.photo', $member))->assertOk();
     }
 
-    public function test_principal_account_starts_with_a_random_password_that_must_be_changed()
+    public function test_principal_account_starts_with_a_random_password_that_is_not_stored()
     {
         [$password, $fields] = CreatePerson::passwordFor(Role::KepalaSekolah, 'Muhammad Arif');
         $this->assertSame(10, strlen($password));
         $this->assertStringStartsNotWith('muha', strtolower($password));
-        $this->assertTrue($fields['must_change_password']);
         $this->assertNull($fields['initial_password']);
     }
 
