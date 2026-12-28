@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import { EmptyState, longDate, StatusChip } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
+import { currentMonthWita } from '@/lib/date';
 import { history } from '@/routes';
 import type { AttendanceStatus } from '@/types/app';
 
@@ -50,7 +51,7 @@ function times(day: Props['days'][number]): string {
 
 /** Riwayat presensi per bulan (PU-07). */
 export default function History({ month, summary, days }: Props) {
-    const thisMonth = new Date().toISOString().slice(0, 7);
+    const thisMonth = currentMonthWita();
     const [busy, setBusy] = useState(false);
     const label = format(parseISO(month + '-01'), 'MMMM yyyy', { locale: id });
 
