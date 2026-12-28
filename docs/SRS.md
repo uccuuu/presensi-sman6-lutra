@@ -80,7 +80,7 @@ Super Admin, Admin, Kepala Sekolah, Guru, Wali Kelas, Pembina Kegiatan, Pegawai,
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ----- |
 | FR-AUTH-01 | Sistem menerima login dengan username dan kata sandi.                                                                                                                                                                                                                                                                                              | W         | BE-04 |
 | FR-AUTH-02 | Sistem mengunci percobaan login sementara setelah 5 kali gagal dalam 1 menit untuk kombinasi username dan IP, dan mengunci akun 1 jam setelah 10 kali salah sandi dari perangkat mana pun.                                                                                                                                                         | W         | BE-04 |
-| FR-AUTH-03 | Sandi awal siswa = kata kedua nama (maks. 6 huruf) + angka acak hingga 8 karakter; sandi awal non-admin lain = 4 huruf pertama nama + 2 angka acak; ganti sandi opsional (min. 8 karakter, huruf dan angka). Admin dapat melihat sandi awal (terenkripsi, tercatat) sampai pengguna menggantinya; akun admin tetap wajib ganti saat login pertama. | W         | BE-05 |
+| FR-AUTH-03 | Sandi awal siswa = kata kedua nama (maks. 6 huruf) + angka acak hingga 8 karakter; sandi awal non-admin lain = 4 huruf pertama nama + 2 angka acak; ganti sandi opsional (min. 8 karakter, huruf dan angka). Admin dapat melihat sandi awal (terenkripsi, tercatat) sampai pengguna menggantinya; sandi admin dan kepala sekolah acak 10 karakter, hanya ditampilkan sekali. | W         | BE-05 |
 | FR-AUTH-04 | Dicabut (27 Desember 2026, keputusan pemilik proyek): 2FA tidak dipakai. Sebelumnya Super Admin dan Admin wajib 2FA berbasis aplikasi autentikator.                                                                                                                                                                                                | -         | BE-06 |
 | FR-AUTH-05 | Sistem mencatat token perangkat saat login. Login dari perangkat baru ditolak bila batas perangkat akun sudah tercapai, dengan pesan untuk menghubungi admin.                                                                                                                                                                                      | W         | BE-08 |
 | FR-AUTH-06 | Batas perangkat awal 1. Admin dapat mengubah batas per akun dan mereset perangkat; setiap perubahan tercatat.                                                                                                                                                                                                                                      | W         | BE-08 |
@@ -141,23 +141,23 @@ Tabel 3.3.1 Penentuan status harian:
 
 ### 3.5 Presensi sholat
 
-| ID         | Kebutuhan                                                                                                              | Prioritas | Kode         |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------- | --------- | ------------ |
-| FR-PRAY-01 | Siswa dapat absen Dhuha, Dzuhur, dan Ashar hanya dalam rentang waktu yang diatur admin, di dalam area, dengan swafoto. | W         | BE-17, PU-05 |
-| FR-PRAY-02 | Pada hari Jumat, siswa laki-laki absen Jumat sebagai ganti Dzuhur.                                                     | W         | BE-17        |
-| FR-PRAY-03 | Siswi dapat memilih Berhalangan sebagai ganti absen sholat. Pilihan ini tidak tampil untuk siswa laki-laki.            | W         | BE-17        |
-| FR-PRAY-04 | Siswa laki-laki yang tidak absen dalam rentang waktu mendapat tanda Tidak sholat setelah rentang berakhir.             | W         | BE-17        |
-| FR-PRAY-05 | Tanda Tidak sholat dan data berhalangan hanya dapat dilihat oleh siswa yang bersangkutan, wali kelasnya, dan admin.    | W         | BE-18        |
+| ID         | Kebutuhan                                                                                                                                                                                  | Prioritas | Kode         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------ |
+| FR-PRAY-01 | Siswa dapat absen Dhuha, Dzuhur, dan Ashar hanya dalam rentang waktu yang diatur admin, di dalam area, dengan swafoto.                                                                     | W         | BE-17, PU-05 |
+| FR-PRAY-02 | Pada hari Jumat, siswa laki-laki absen Jumat sebagai ganti Dzuhur.                                                                                                                         | W         | BE-17        |
+| FR-PRAY-03 | Siswi dapat memilih Berhalangan sebagai ganti absen sholat. Pilihan ini tidak tampil untuk siswa laki-laki.                                                                                | W         | BE-17        |
+| FR-PRAY-04 | Siswa laki-laki yang tidak absen dalam rentang waktu mendapat tanda Tidak sholat setelah rentang berakhir, kecuali yang izin atau sakit. Presensi sholat hanya untuk siswa beragama Islam. | W         | BE-17        |
+| FR-PRAY-05 | Tanda Tidak sholat dan data berhalangan hanya dapat dilihat oleh siswa yang bersangkutan, wali kelasnya, dan admin.                                                                        | W         | BE-18        |
 
 ### 3.6 Pengajuan dan persetujuan
 
-| ID        | Kebutuhan                                                                                       | Prioritas | Kode         |
-| --------- | ----------------------------------------------------------------------------------------------- | --------- | ------------ |
-| FR-REQ-01 | Siswa mengajukan izin atau sakit dengan foto surat bertanda tangan orang tua, dan cepat pulang. | W         | BE-16, PU-09 |
-| FR-REQ-02 | Guru dan pegawai mengajukan izin, sakit, dinas luar, dan cepat pulang dengan lampiran.          | W         | BE-16, PU-09 |
-| FR-REQ-03 | Pengajuan siswa disetujui wali kelas; pengajuan guru dan pegawai disetujui admin.               | W         | BE-16        |
-| FR-REQ-04 | Pengajuan berstatus Menunggu, Disetujui, atau Ditolak. Penolakan wajib menyertakan alasan.      | W         | BE-16        |
-| FR-REQ-05 | Pengajuan yang disetujui mengubah status harian pada tanggal terkait.                           | W         | BE-12, BE-16 |
+| ID        | Kebutuhan                                                                                                                      | Prioritas | Kode         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------ |
+| FR-REQ-01 | Siswa mengajukan izin atau sakit dengan foto surat bertanda tangan orang tua, dan cepat pulang.                                | W         | BE-16, PU-09 |
+| FR-REQ-02 | Guru dan pegawai mengajukan izin, sakit, dinas luar, dan cepat pulang dengan lampiran.                                         | W         | BE-16, PU-09 |
+| FR-REQ-03 | Pengajuan siswa disetujui wali kelas; pengajuan guru, pegawai, dan siswa yang kelasnya belum punya wali kelas disetujui admin. | W         | BE-16        |
+| FR-REQ-04 | Pengajuan berstatus Menunggu, Disetujui, atau Ditolak. Penolakan wajib menyertakan alasan.                                     | W         | BE-16        |
+| FR-REQ-05 | Pengajuan yang disetujui mengubah status harian pada tanggal terkait.                                                          | W         | BE-12, BE-16 |
 
 ### 3.7 Koreksi presensi
 
@@ -202,13 +202,13 @@ Tabel 3.3.1 Penentuan status harian:
 
 ### 3.11 Laporan dan dasbor
 
-| ID        | Kebutuhan                                                                                              | Prioritas | Kode         |
-| --------- | ------------------------------------------------------------------------------------------------------ | --------- | ------------ |
-| FR-REP-01 | Rekap harian, bulanan, dan semester untuk guru, pegawai, siswa per kelas, sholat, dan kelas kegiatan.  | W         | BE-25        |
-| FR-REP-02 | Rekap guru dan pegawai menampilkan jumlah menit terlambat dan jumlah cepat pulang per orang.           | W         | BE-25        |
-| FR-REP-03 | Laporan dapat diunduh sebagai PDF berkop dengan tempat tanda tangan kepala sekolah, dan sebagai Excel. | W         | BE-26        |
-| FR-REP-04 | Wali kelas mengunduh rekap rapor: jumlah sakit, izin, alpa per siswa per semester.                     | W         | BE-25, PU-19 |
-| FR-REP-05 | Dasbor menampilkan ringkasan hari ini per kelompok status dan daftar yang perlu ditindaklanjuti.       | W         | BE-27, PA-03 |
+| ID        | Kebutuhan                                                                                                                                                                            | Prioritas | Kode         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------ |
+| FR-REP-01 | Rekap harian, bulanan, dan semester untuk guru, pegawai, siswa per kelas, sholat, dan kelas kegiatan.                                                                                | W         | BE-25        |
+| FR-REP-02 | Rekap guru dan pegawai menampilkan jumlah menit terlambat dan jumlah cepat pulang per orang.                                                                                         | W         | BE-25        |
+| FR-REP-03 | Laporan diunduh sebagai Excel berisi jumlah per orang (hari sekolah, rincian status, % kehadiran) dan baris jumlah. PDF berkop dihapus (27 Desember 2026, keputusan pemilik proyek). | W         | BE-26        |
+| FR-REP-04 | Wali kelas mengunduh rekap rapor: jumlah sakit, izin, alpa per siswa per semester.                                                                                                   | W         | BE-25, PU-19 |
+| FR-REP-05 | Dasbor menampilkan ringkasan hari ini per kelompok status dan daftar yang perlu ditindaklanjuti.                                                                                     | W         | BE-27, PA-03 |
 
 ### 3.12 Notifikasi
 
@@ -336,7 +336,7 @@ Tabel 3.12.1 Kejadian notifikasi:
 
 | Entitas                                                               | Atribut kunci                                                                                    |
 | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| users                                                                 | id, username, password, must_change_password, device_limit, is_active                            |
+| users                                                                 | id, username, password, device_limit, is_active                                                 |
 | devices                                                               | id, user_id, token_hash, last_used_at                                                            |
 | teachers, staff, students                                             | id, user_id, nama, NIP atau NISN, jenis kelamin (siswa), kelas_id (siswa)                        |
 | classes                                                               | id, nama, jenjang, wali_kelas_id, tahun_ajaran                                                   |
@@ -383,7 +383,7 @@ Tabel 3.12.1 Kejadian notifikasi:
 | AC-13 | Wali kelas mengoreksi alpa menjadi sakit dengan alasan          | Status berubah, koreksi tercatat                                                               |
 | AC-14 | Sesi kokurikuler dibuat pada tanggal di luar kalender           | Ditolak                                                                                        |
 | AC-15 | Impor Excel dengan 3 baris tidak valid                          | Baris valid tersimpan, 3 baris gagal ditampilkan dengan alasan                                 |
-| AC-16 | Kepala sekolah mengunduh rekap bulanan guru                     | PDF berkop berisi menit terlambat dan cepat pulang per guru                                    |
+| AC-16 | Kepala sekolah mengunduh rekap bulanan guru                     | Excel berisi menit terlambat, cepat pulang, dan % kehadiran per guru                           |
 | AC-17 | Pengguna membuka Presensi di luar area                          | Peta dan jarak ke batas tampil, tombol Absen sekarang tidak tampil                             |
 | AC-18 | Pengguna berjalan masuk ke area dengan halaman tetap terbuka    | Kartu status berubah menjadi Di dalam area dan tombol Absen sekarang muncul tanpa memuat ulang |
 | AC-19 | Siswi membuka halaman pembuka Absen Masuk                       | Ilustrasi tokoh perempuan tampil                                                               |

@@ -12,6 +12,7 @@ import {
     useMapEvents,
     ZoomControl,
 } from 'react-leaflet';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import InputError from '@/components/input-error';
@@ -380,7 +381,6 @@ export default function AreaDraw({ area }: { area: Area | null }) {
                     )}
                     <Button
                         type="button"
-                        className="min-h-12"
                         disabled={!canSave}
                         onClick={() => setConfirming(true)}
                     >
@@ -389,7 +389,6 @@ export default function AreaDraw({ area }: { area: Area | null }) {
                     <Button
                         type="button"
                         variant="outline"
-                        className="min-h-12"
                         disabled={!changed}
                         onClick={reset}
                     >
@@ -412,8 +411,11 @@ export default function AreaDraw({ area }: { area: Area | null }) {
                         }}
                         className="flex flex-col gap-4"
                     >
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Kata sandi</Label>
+                        <Field
+                            id="password"
+                            label="Kata sandi"
+                            error={errors.password}
+                        >
                             <PasswordInput
                                 id="password"
                                 value={password}
@@ -424,21 +426,16 @@ export default function AreaDraw({ area }: { area: Area | null }) {
                                 placeholder="Masukkan kata sandi Super Admin"
                                 required
                             />
-                            <InputError message={errors.password} />
-                        </div>
+                        </Field>
                         <div className="grid grid-cols-2 gap-3">
                             <Button
                                 type="button"
                                 variant="outline"
-                                className="min-h-12"
                                 onClick={() => setConfirming(false)}
                             >
                                 Batal
                             </Button>
-                            <Button
-                                disabled={saving || !password}
-                                className="min-h-12"
-                            >
+                            <Button disabled={saving || !password}>
                                 {saving && <Spinner />}
                                 Simpan area
                             </Button>

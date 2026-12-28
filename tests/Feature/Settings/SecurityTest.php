@@ -23,18 +23,18 @@ class SecurityTest extends TestCase
             ->get(route('security.edit'))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('settings/security')
-                ->where('canManagePasskeys', true)
-                ->where('passkeys', [])
+                ->missing('canManagePasskeys')
+                ->missing('passkeys')
                 ->missing('canManageTwoFactor')
                 ->missing('twoFactorEnabled'),
             );
     }
 
-    public function test_security_page_requires_password_confirmation()
+    public function test_security_page_opens_without_asking_the_password_again()
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get(route('security.edit'))->assertRedirect(route('password.confirm'));
+        $this->actingAs($user)->get(route('security.edit'))->assertOk();
     }
 
     public function test_two_factor_routes_no_longer_exist()

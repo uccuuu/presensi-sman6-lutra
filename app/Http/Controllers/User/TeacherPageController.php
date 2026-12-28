@@ -16,6 +16,7 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Support\AnnouncementFeed;
 use App\Support\AttendanceReport;
 use App\Support\ClassAccess;
 use Carbon\CarbonImmutable;
@@ -164,7 +165,7 @@ class TeacherPageController extends Controller
     {
         $class = $this->homeroomClass($request);
         $period = in_array($request->query('periode'), ['bulan-lalu', 'tahun'], true) ? $request->query('periode') : 'bulan';
-        $year = $class->academicYear ?? AcademicYear::where('is_active', true)->first();
+        $year = $class->academicYear ?? AcademicYear::active();
         [$from, $to] = match ($period) {
             'bulan-lalu' => [now()->subMonthNoOverflow()->startOfMonth(), now()->subMonthNoOverflow()->endOfMonth()],
             'tahun' => [CarbonImmutable::parse($year->starts_on ?? now()->startOfYear()), now()],
@@ -199,13 +200,15 @@ class TeacherPageController extends Controller
     {
         $class = $this->homeroomClass($request);
 
+        $data = $request->validate(['tanggal' => ['nullable', 'date'], 'jenis' => ['nullable', 'string', 'max:20']]);
+
         return Inertia::render('teacher/correction', [
             'students' => $this->students($class)->values(),
             'today' => now()->toDateString(),
             'prefill' => [
                 'user_id' => $request->integer('siswa') ?: null,
-                'date' => $request->query('tanggal'),
-                'kind' => $request->query('jenis'),
+                'date' => $data['tanggal'] ?? null,
+                'kind' => $data['jenis'] ?? null,
             ],
         ]);
     }
@@ -214,7 +217,10 @@ class TeacherPageController extends Controller
     {
         $class = $this->homeroomClass($request);
 
-        return Inertia::render('teacher/class-announcement', ['class' => ['id' => $class->id, 'name' => $class->name]]);
+        return Inertia::render('teacher/class-announcement', [
+            'class' => ['id' => $class->id, 'name' => $class->name],
+            'sent' => AnnouncementFeed::sentBy($request->user() ?? abort(403)),
+        ]);
     }
 
     /** Konfirmasi kenaikan kelas oleh wali kelas (FR-DATA-03). */
@@ -250,7 +256,7 @@ class TeacherPageController extends Controller
     private function taughtClasses(Teacher $teacher): Collection
     {
         return SchoolClass::whereIn('id', $teacher->schedules()->select('school_class_id'))
-            ->whereHas('academicYear', fn ($q) => $q->where('is_active', true))
+            ->inActiveYear()
             ->orderBy('name')->get(['id', 'name'])
             ->map(fn (SchoolClass $c) => ['id' => $c->id, 'name' => $c->name]);
     }

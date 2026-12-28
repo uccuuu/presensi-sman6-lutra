@@ -1,9 +1,8 @@
 import { Form } from '@inertiajs/react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Select, Textarea } from '@/components/user/form';
 import { EmptyState, Panel, shortDate } from '@/components/user/ui';
@@ -47,10 +46,11 @@ export default function Journals({ classes, journals, prefill, today }: Props) {
                             {({ processing, errors }) => (
                                 <>
                                     <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="date">
-                                                Tanggal
-                                            </Label>
+                                        <Field
+                                            id="date"
+                                            label="Tanggal"
+                                            error={errors.date}
+                                        >
                                             <Input
                                                 id="date"
                                                 name="date"
@@ -59,12 +59,12 @@ export default function Journals({ classes, journals, prefill, today }: Props) {
                                                 defaultValue={today}
                                                 required
                                             />
-                                            <InputError message={errors.date} />
-                                        </div>
-                                        <div className="grid gap-2">
-                                            <Label htmlFor="period">
-                                                Jam ke-
-                                            </Label>
+                                        </Field>
+                                        <Field
+                                            id="period"
+                                            label="Jam ke-"
+                                            error={errors.period}
+                                        >
                                             <Input
                                                 id="period"
                                                 name="period"
@@ -77,15 +77,13 @@ export default function Journals({ classes, journals, prefill, today }: Props) {
                                                 placeholder="1"
                                                 required
                                             />
-                                            <InputError
-                                                message={errors.period}
-                                            />
-                                        </div>
+                                        </Field>
                                     </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="school_class_id">
-                                            Kelas
-                                        </Label>
+                                    <Field
+                                        id="school_class_id"
+                                        label="Kelas"
+                                        error={errors.school_class_id}
+                                    >
                                         <Select
                                             id="school_class_id"
                                             name="school_class_id"
@@ -103,12 +101,12 @@ export default function Journals({ classes, journals, prefill, today }: Props) {
                                                 </option>
                                             ))}
                                         </Select>
-                                        <InputError
-                                            message={errors.school_class_id}
-                                        />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="material">Materi</Label>
+                                    </Field>
+                                    <Field
+                                        id="material"
+                                        label="Materi"
+                                        error={errors.material}
+                                    >
                                         <Textarea
                                             id="material"
                                             name="material"
@@ -117,10 +115,12 @@ export default function Journals({ classes, journals, prefill, today }: Props) {
                                             placeholder="Tuliskan pokok bahasan"
                                             required
                                         />
-                                        <InputError message={errors.material} />
-                                    </div>
-                                    <div className="grid gap-2">
-                                        <Label htmlFor="notes">Catatan</Label>
+                                    </Field>
+                                    <Field
+                                        id="notes"
+                                        label="Catatan"
+                                        error={errors.notes}
+                                    >
                                         <Textarea
                                             id="notes"
                                             name="notes"
@@ -128,8 +128,7 @@ export default function Journals({ classes, journals, prefill, today }: Props) {
                                             maxLength={2000}
                                             placeholder="Catatan pertemuan (opsional)"
                                         />
-                                        <InputError message={errors.notes} />
-                                    </div>
+                                    </Field>
                                     <Button
                                         disabled={processing}
                                         className="w-full"

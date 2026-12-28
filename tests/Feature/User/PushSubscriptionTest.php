@@ -33,11 +33,18 @@ class PushSubscriptionTest extends TestCase
         $this->assertSame(0, $second->pushSubscriptions()->count());
     }
 
-    public function test_only_https_endpoints_are_accepted()
+    public function test_only_browser_push_services_are_accepted_as_endpoint()
     {
-        $this->actingAs(User::factory()->create())
-            ->post(route('push.store'), [...$this->subscription, 'endpoint' => 'http://10.0.0.1/push'])
-            ->assertSessionHasErrors('endpoint');
+        $user = User::factory()->create();
+        $post = fn (string $endpoint) => $this->actingAs($user)->post(route('push.store'), [...$this->subscription, 'endpoint' => $endpoint]);
+
+        // Alamat lain ditolak supaya server tidak bisa disuruh menghubungi jaringan dalam (SSRF).
+        foreach (['http://fcm.googleapis.com/x', 'https://10.0.0.1/push', 'https://localhost/x', 'https://fcm.googleapis.com.jahat.com/x', 'https://fcm.googleapis.com@10.0.0.1/x', 'https://jahatpush.apple.com/x'] as $endpoint) {
+            $post($endpoint)->assertSessionHasErrors('endpoint');
+        }
+        foreach (['https://updates.push.services.mozilla.com/wpush/v2/a', 'https://web.push.apple.com/a', 'https://db5p.notify.windows.com/w/?token=a'] as $endpoint) {
+            $post($endpoint)->assertNoContent();
+        }
     }
 
     public function test_push_channel_is_used_only_with_vapid_keys()

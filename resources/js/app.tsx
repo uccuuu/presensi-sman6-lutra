@@ -1,35 +1,30 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { startTransition, StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/sonner';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import '@/lib/back'; // daftarkan pelacak tombol kembali sebelum halaman pertama dirender
+import '@/lib/request-errors';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'Presensi SMAN 6 Luwu Utara';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
-    layout: (name) => {
-        switch (true) {
-            // Halaman pengguna dan panel memakai UserLayout sendiri (navigasi bawah).
-            case name.startsWith('user/') ||
-                name.startsWith('teacher/') ||
-                name.startsWith('panel/') ||
-                name.startsWith('settings/'):
-                return null;
-            case name.startsWith('auth/'):
-                return AuthLayout;
-            default:
-                return AppLayout;
+    // Halaman lain memasang UserLayout sendiri karena judul dan navigasinya berbeda-beda.
+    layout: (name) => (name.startsWith('auth/') ? AuthLayout : null),
+    setup({ el, App, props }) {
+        if (!el) {
+            return;
         }
-    },
-    strictMode: true,
-    withApp(app) {
-        return (
-            <TooltipProvider delayDuration={0}>
-                {app}
-                <Toaster />
-            </TooltipProvider>
+
+        // Render pertama dicicil lewat transition, agar ponsel lambat tidak macet sesaat waktu aplikasi dibuka.
+        startTransition(() =>
+            createRoot(el).render(
+                <StrictMode>
+                    <App {...props} />
+                    <Toaster />
+                </StrictMode>,
+            ),
         );
     },
     progress: {

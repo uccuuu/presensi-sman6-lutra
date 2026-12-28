@@ -11,11 +11,16 @@ use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
+use App\Support\PeopleSheet;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,6 +31,9 @@ class PeopleController extends Controller
     // Pembina dari luar sekolah hanya punya akun dengan peran pembina (FR-ACT-05).
     private const KINDS = ['guru' => Role::Guru, 'pegawai' => Role::Pegawai, 'siswa' => Role::Siswa, 'pembina' => Role::Pembina];
 
+    /** Kolom biodata siswa yang tampil di kartu pelajar. */
+    private const STUDENT_CARD_FIELDS = ['nis', 'birth_place', 'birth_date', 'religion', 'address'];
+
     /** Data siswa dan kelas (PA-08): siswa per halaman dengan cari dan saring kelas, serta kelas tahun ajaran aktif. */
     public function students(Request $request): Response
     {
@@ -34,14 +42,12 @@ class PeopleController extends Controller
             'q' => ['nullable', 'string', 'max:100'],
             'kelas' => ['nullable', 'integer'],
         ]);
-        $year = AcademicYear::where('is_active', true)->first();
+        $year = AcademicYear::active();
         $search = $filters['q'] ?? null;
 
         $students = Student::query()
             ->with(['user:id,name,is_active,device_limit,initial_password', 'user.devices' => fn ($query) => $query->latest('last_used_at'), 'schoolClass:id,name'])
-            ->when($search, fn ($query) => $query->where(fn ($query) => $query
-                ->where('nisn', 'like', "%{$search}%")
-                ->orWhereHas('user', fn ($query) => $query->where('name', 'like', "%{$search}%"))))
+            ->when($search, $this->matching('nisn'))
             ->when($filters['kelas'] ?? null, fn ($query, $class) => $query->where('school_class_id', $class))
             ->orderBy(User::select('name')->whereColumn('users.id', 'students.user_id'))
             ->paginate(10)->withQueryString()
@@ -50,6 +56,8 @@ class PeopleController extends Controller
                 'nisn' => $student->nisn,
                 'name' => $student->user->name ?? '',
                 'gender' => $student->gender,
+                ...$student->only(self::STUDENT_CARD_FIELDS),
+                'birth_date' => $student->birth_date?->toDateString(),
                 'class_id' => $student->school_class_id,
                 'class' => $student->schoolClass->name ?? null,
                 'status' => $student->status,
@@ -73,7 +81,8 @@ class PeopleController extends Controller
                 ->map(fn (Teacher $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
                 ->sortBy('name')->values(),
             'canManageClasses' => $request->user()->can('manage-school'),
-            'importColumns' => PeopleImportController::columns('siswa'),
+            'importColumns' => PeopleSheet::columns('siswa'),
+            'religions' => PeopleSheet::RELIGIONS,
         ]);
     }
 
@@ -94,10 +103,8 @@ class PeopleController extends Controller
         $people = $model::query()
             ->with('user:id,name,is_active,device_limit,initial_password', 'user.roles:id,name', 'user.devices')
             ->when($kind === 'guru', fn ($query) => $query->with(['homeroomClasses' => fn ($query) => $query
-                ->whereHas('academicYear', fn ($year) => $year->where('is_active', true))]))
-            ->when($search, fn ($query) => $query->where(fn ($query) => $query
-                ->where('nip', 'like', "%{$search}%")
-                ->orWhereHas('user', fn ($query) => $query->where('name', 'like', "%{$search}%"))))
+                ->inActiveYear()]))
+            ->when($search, $this->matching('nip'))
             ->orderBy(User::select('name')->whereColumn('users.id', "{$table}.user_id"))
             ->paginate(10)->withQueryString()
             ->through(fn (Teacher|Staff $person) => [
@@ -116,7 +123,7 @@ class PeopleController extends Controller
         return Inertia::render('panel/staff', [
             'people' => $people,
             'filters' => ['jenis' => $kind, 'q' => $search],
-            'importColumns' => PeopleImportController::columns($kind),
+            'importColumns' => PeopleSheet::columns($kind),
         ]);
     }
 
@@ -143,16 +150,16 @@ class PeopleController extends Controller
         // NISN siswa boleh dikoreksi; username login ikut berubah agar tetap sama dengan NISN.
         $user->update(['name' => $data['name'], ...(isset($data['identifier']) ? ['username' => strtolower($data['identifier'])] : [])]);
         match ($role) {
-            Role::Siswa => $user->student?->update(['nisn' => $data['identifier'], 'gender' => $data['gender'], 'school_class_id' => $data['school_class_id'] ?? null]),
+            Role::Siswa => $user->student?->update(['nisn' => $data['identifier'], 'gender' => $data['gender'], 'school_class_id' => $data['school_class_id'] ?? null,
+                ...Arr::only($data, self::STUDENT_CARD_FIELDS)]),
             Role::Pegawai => $user->staff?->update(['position' => $data['position'] ?? null]),
             Role::Pembina => null,
             default => $user->teacher?->update(['gender' => $data['gender'], 'position' => $data['position'] ?? null]),
         };
 
         activity('akun')->causedBy($request->user())->performedOn($user)->withProperties($data)->log("Data {$user->name} diubah");
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Data diperbarui.']);
 
-        return back();
+        return $this->success('Data diperbarui.');
     }
 
     /** Siswa lulus atau pindah diarsipkan tanpa menghapus riwayat (FR-DATA-03). */
@@ -169,9 +176,13 @@ class PeopleController extends Controller
             'roles.*' => [Rule::in($this->assignableRoles($request->user()))],
         ]);
 
+        if (($data['is_active'] ?? false) && ! $user->is_active && $user->hasRole(Role::KepalaSekolah->value)) {
+            User::ensureNoActivePrincipal($user);
+        }
+
         if (isset($data['roles'])) {
-            // Super Admin tidak dapat diberikan atau dicabut lewat panel.
-            $keep = $user->hasRole(Role::SuperAdmin->value) ? [Role::SuperAdmin->value] : [];
+            // Peran yang tidak bisa diberikan pengubah (Super Admin, Admin, Kepala Sekolah) tetap dipertahankan.
+            $keep = $user->getRoleNames()->diff($this->assignableRoles($request->user()))->all();
             $user->syncRoles([...$keep, ...$data['roles']]);
         }
 
@@ -182,21 +193,20 @@ class PeopleController extends Controller
         }
 
         activity('akun')->causedBy($request->user())->performedOn($user)->withProperties($data)->log("Akun {$user->name} diubah");
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Akun diperbarui.']);
 
-        return back();
+        return $this->success('Akun diperbarui.');
     }
 
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-accounts');
-        abort_if($user->hasRole(Role::SuperAdmin->value), 403);
         $this->authorizeTarget($request, $user);
 
         $role = collect(Role::cases())->first(fn (Role $role) => $user->hasRole($role->value)) ?? Role::Guru;
         [$password, $fields] = CreatePerson::passwordFor($role, $user->name);
         $user->forceFill($fields)->save();
         $user->endSessions();
+        RateLimiter::clear(User::lockKey($user->username)); // akun yang terkunci bisa langsung dipakai lagi
 
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi {$user->name} direset");
 
@@ -209,23 +219,20 @@ class PeopleController extends Controller
         $this->authorizeTarget($request, $user);
 
         $user->devices()->delete();
+        $user->endSessions();
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Perangkat {$user->name} direset");
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Perangkat direset. Pengguna dapat login dari perangkat baru.']);
 
-        return back();
+        return $this->success('Perangkat direset. Pengguna dapat login dari perangkat baru.');
     }
 
     /** Tampilkan lagi sandi awal selama pengguna belum menggantinya; setiap kali dilihat tercatat di riwayat. */
     public function showPassword(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-accounts');
-        abort_if($user->hasRole(Role::SuperAdmin->value), 403);
         $this->authorizeTarget($request, $user);
 
         if ($user->initial_password === null) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Pengguna sudah mengganti sandi. Reset sandi untuk membuat sandi awal baru.']);
-
-            return back();
+            return $this->failure('Pengguna sudah mengganti sandi. Reset sandi untuk membuat sandi awal baru.');
         }
 
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi awal {$user->name} dilihat");
@@ -241,7 +248,11 @@ class PeopleController extends Controller
     {
         Gate::authorize('manage-accounts');
         $this->authorizeTarget($request, $user);
-        abort_if($user->is($request->user()) || $user->hasRole(Role::SuperAdmin->value), 403);
+        abort_if($user->is($request->user()), 403);
+
+        if ($user->teacher?->homeroomClasses()->exists()) {
+            return $this->failure('Guru ini masih wali kelas. Lepaskan dulu sebagai wali kelas di tab Kelas.');
+        }
 
         if ($user->teacher?->homeroomClasses()->exists()) {
             Inertia::flash('toast', ['type' => 'error', 'message' => 'Guru ini masih wali kelas. Lepaskan dulu sebagai wali kelas di tab Kelas.']);
@@ -258,15 +269,12 @@ class PeopleController extends Controller
                 $user->delete();
             });
         } catch (QueryException) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Akun sudah punya riwayat (presensi, izin, jadwal mengajar, atau jurnal), jadi tidak bisa dihapus. Ubah statusnya menjadi Pindah/Keluar untuk siswa atau Nonaktif untuk guru.']);
-
-            return back();
+            return $this->failure('Akun sudah punya riwayat (presensi, izin, jadwal mengajar, atau jurnal), jadi tidak bisa dihapus. Ubah statusnya menjadi Pindah/Keluar untuk siswa atau Nonaktif untuk guru.');
         }
 
         activity('akun')->causedBy($request->user())->log("Akun {$user->name} ({$user->username}) dihapus");
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Akun dihapus.']);
 
-        return back();
+        return $this->success('Akun dihapus.');
     }
 
     /** Cabut akses satu perangkat; perangkat harus milik akun di alamat agar tidak bisa menghapus milik akun lain. */
@@ -276,10 +284,18 @@ class PeopleController extends Controller
         $this->authorizeTarget($request, $user);
 
         $user->devices()->whereKey($device)->firstOrFail()->delete();
+        $user->endSessions(); // sesi tidak tercatat per perangkat, jadi semua keluar; perangkat yang tersisa tinggal masuk lagi
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Satu perangkat {$user->name} dihapus");
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Akses perangkat dihapus.']);
 
-        return back();
+        return $this->success('Akses perangkat dihapus.');
+    }
+
+    /** Pencarian pada nomor induk atau nama. */
+    private function matching(string $identifierColumn): Closure
+    {
+        return fn (Builder $query, string $search) => $query->where(fn (Builder $query) => $query
+            ->where($identifierColumn, 'like', "%{$search}%")
+            ->orWhereRelation('user', 'name', 'like', "%{$search}%"));
     }
 
     /**
@@ -301,8 +317,8 @@ class PeopleController extends Controller
     }
 
     /**
-     * Akun pimpinan (Super Admin, Admin, Kepala Sekolah) hanya dikelola Super Admin (PA-18).
-     * Tanpa ini Admin bisa mereset sandi kepala sekolah lalu masuk sebagai dia, atau mencabut peran admin lain.
+     * Akun Super Admin dan Admin hanya dikelola Super Admin (PA-18), supaya Admin tidak bisa mereset sandi admin lain
+     * lalu masuk sebagai dia. Kepala sekolah dikelola Admin; tiap reset sandi dan perangkatnya tercatat di Riwayat aktivitas.
      *
      * @return list<string>
      */
@@ -310,7 +326,7 @@ class PeopleController extends Controller
     {
         return $actor->hasRole(Role::SuperAdmin->value)
             ? [Role::SuperAdmin->value]
-            : [Role::SuperAdmin->value, Role::Admin->value, Role::KepalaSekolah->value];
+            : [Role::SuperAdmin->value, Role::Admin->value];
     }
 
     private function authorizeTarget(Request $request, User $user): void
@@ -333,10 +349,9 @@ class PeopleController extends Controller
     /** Sandi awal ditampilkan kepada admin untuk diserahkan ke pengguna. */
     private function withCredentials(User $user, string $password, string $message): RedirectResponse
     {
-        Inertia::flash('credentials', ['username' => $user->username, 'password' => $password, 'must_change' => $user->must_change_password]);
-        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
+        Inertia::flash('credentials', ['username' => $user->username, 'password' => $password, 'once' => $user->initial_password === null]);
 
-        return back();
+        return $this->success($message);
     }
 
     /** @return array<string, mixed> */
@@ -360,7 +375,19 @@ class PeopleController extends Controller
             },
             'gender' => in_array($role, [Role::Siswa, Role::Guru], true) ? ['required', 'in:L,P'] : null,
             'school_class_id' => $role === Role::Siswa ? ['nullable', 'integer', 'exists:school_classes,id'] : null,
-            'position' => in_array($role, [Role::Pegawai, Role::Guru], true) ? ['nullable', 'string', 'max:100'] : null,
+            'position' => match ($role) {
+                Role::Guru => ['required', 'string', 'max:100'],
+                Role::Pegawai => ['nullable', 'string', 'max:100'],
+                default => null,
+            },
+            // Biodata kartu pelajar: sama dengan kolom templat impor siswa.
+            ...($role === Role::Siswa ? [
+                'nis' => ['nullable', 'alpha_num', 'max:30', Rule::unique('students', 'nis')->ignore($user?->student?->id)],
+                'birth_place' => ['nullable', 'string', 'max:100'],
+                'birth_date' => ['nullable', 'date', 'before:today', 'after:1940-01-01'],
+                'religion' => ['nullable', Rule::in(PeopleSheet::RELIGIONS)],
+                'address' => ['nullable', 'string', 'max:255'],
+            ] : []),
         ]);
     }
 }

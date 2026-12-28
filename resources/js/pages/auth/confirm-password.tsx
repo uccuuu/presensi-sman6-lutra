@@ -1,15 +1,9 @@
 import { Form, Head } from '@inertiajs/react';
-import InputError from '@/components/input-error';
+import { Field } from '@/components/field';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/password/confirm';
-import {
-    index as confirmOptions,
-    store as confirmStore,
-} from '@/actions/Laravel/Passkeys/Http/Controllers/PasskeyConfirmationController';
-import PasskeyVerify from '@/components/passkey-verify';
 
 export default function ConfirmPassword() {
     return (
@@ -19,8 +13,11 @@ export default function ConfirmPassword() {
             <Form {...store.form()} resetOnSuccess={['password']}>
                 {({ processing, errors }) => (
                     <div className="flex flex-col gap-4">
-                        <div className="grid gap-2">
-                            <Label htmlFor="password">Kata sandi</Label>
+                        <Field
+                            id="password"
+                            label="Kata sandi"
+                            error={errors.password}
+                        >
                             <PasswordInput
                                 id="password"
                                 name="password"
@@ -28,9 +25,7 @@ export default function ConfirmPassword() {
                                 autoComplete="current-password"
                                 autoFocus
                             />
-
-                            <InputError message={errors.password} />
-                        </div>
+                        </Field>
 
                         <div className="flex items-center">
                             <Button
@@ -45,16 +40,6 @@ export default function ConfirmPassword() {
                     </div>
                 )}
             </Form>
-
-            <PasskeyVerify
-                routes={{
-                    options: confirmOptions(),
-                    submit: confirmStore(),
-                }}
-                label="Konfirmasi dengan passkey"
-                loadingLabel="Memeriksa passkey..."
-                separator="atau"
-            />
         </>
     );
 }

@@ -1,6 +1,6 @@
-import { router } from '@inertiajs/react';
 import { useRef, useState } from 'react';
-import { Pagination } from '@/components/panel/ui';
+import { Field } from '@/components/field';
+import { Pagination, applyFilters } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,15 +45,7 @@ export default function Journals({
         journals.data[0];
     const detail = useRef<HTMLDivElement>(null);
     const go = (changes: Partial<Filters>) =>
-        router.get(
-            index.url(),
-            Object.fromEntries(
-                Object.entries({ ...filters, ...changes }).filter(
-                    ([, value]) => value,
-                ),
-            ),
-            { preserveState: true, replace: true },
-        );
+        applyFilters(index.url(), { ...filters, ...changes });
 
     return (
         <UserLayout title="Jurnal mengajar" panel>
@@ -98,8 +90,7 @@ export default function Journals({
                             ))}
                         </Select>
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="dari">Dari tanggal</Label>
+                    <Field id="dari" label="Dari tanggal">
                         <Input
                             id="dari"
                             type="date"
@@ -110,9 +101,8 @@ export default function Journals({
                                 go({ dari: event.target.value })
                             }
                         />
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="sampai">Sampai tanggal</Label>
+                    </Field>
+                    <Field id="sampai" label="Sampai tanggal">
                         <Input
                             id="sampai"
                             type="date"
@@ -124,7 +114,7 @@ export default function Journals({
                                 go({ sampai: event.target.value })
                             }
                         />
-                    </div>
+                    </Field>
                 </div>
             </Panel>
 

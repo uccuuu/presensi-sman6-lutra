@@ -30,12 +30,6 @@ class PromotionPeriod extends Model
     }
 
     /** @return BelongsTo<AcademicYear, $this> */
-    public function fromYear(): BelongsTo
-    {
-        return $this->belongsTo(AcademicYear::class, 'from_year_id');
-    }
-
-    /** @return BelongsTo<AcademicYear, $this> */
     public function toYear(): BelongsTo
     {
         return $this->belongsTo(AcademicYear::class, 'to_year_id');

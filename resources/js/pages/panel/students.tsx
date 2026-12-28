@@ -1,7 +1,12 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
+import { AccountSection } from '@/components/panel/account-section';
+import type { AccountDevice } from '@/components/panel/account-section';
+import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
+import type { ImportColumn } from '@/components/panel/import-dialog';
 import {
     CredentialsDialog,
     EditButton,
@@ -10,12 +15,9 @@ import {
     Table,
     TD,
     TH,
+    Toolbar,
 } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
-import { AccountSection } from '@/components/panel/account-section';
-import type { AccountDevice } from '@/components/panel/account-section';
-import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
-import type { ImportColumn } from '@/components/panel/import-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -48,6 +50,11 @@ type Student = {
     nisn: string;
     name: string;
     gender: 'L' | 'P' | null;
+    nis: string | null;
+    birth_place: string | null;
+    birth_date: string | null;
+    religion: string | null;
+    address: string | null;
     class_id: number | null;
     class: string | null;
     status: 'aktif' | 'lulus' | 'pindah' | 'keluar';
@@ -74,6 +81,7 @@ type Props = {
     teachers: { id: number; name: string }[];
     canManageClasses: boolean;
     importColumns: ImportColumn[];
+    religions: string[];
 };
 
 /** Membuka dialog impor; kelas tujuan terisi bila dibuka dari baris kelas. */
@@ -199,38 +207,29 @@ function StudentsTab({
                             ))}
                         </Select>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex min-[600px]:flex-wrap">
+                    <Toolbar>
                         <TemplateButton kind="siswa" />
                         <Button
                             type="button"
                             variant="outline"
-                            className="min-h-12"
                             onClick={() => onImport(filters.kelas ?? null)}
                         >
                             <Icon name="upload_file" />
                             Impor Excel
                         </Button>
                         {canManageClasses && (
-                            <Button
-                                asChild
-                                variant="outline"
-                                className="min-h-12"
-                            >
+                            <Button asChild variant="outline">
                                 <Link href={promotions.url()}>
                                     <Icon name="school" />
                                     Kenaikan kelas
                                 </Link>
                             </Button>
                         )}
-                        <Button
-                            type="button"
-                            className="min-h-12"
-                            onClick={() => setAdding(true)}
-                        >
+                        <Button type="button" onClick={() => setAdding(true)}>
                             <Icon name="add" />
                             Tambah siswa
                         </Button>
-                    </div>
+                    </Toolbar>
                 </div>
             </Panel>
 
@@ -383,10 +382,7 @@ function StudentsTab({
                                     classes={classes}
                                     errors={errors}
                                 />
-                                <Button
-                                    disabled={processing}
-                                    className="min-h-12"
-                                >
+                                <Button disabled={processing}>
                                     {processing && <Spinner />}
                                     Simpan
                                 </Button>
@@ -429,26 +425,6 @@ function StudentsTab({
     );
 }
 
-function Field({
-    id,
-    label,
-    error,
-    children,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    children: React.ReactNode;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
-    );
-}
-
 function StudentFields({
     classes,
     errors,
@@ -459,6 +435,23 @@ function StudentFields({
     student?: Student;
 }) {
     const [gender, setGender] = useState<'L' | 'P'>(student?.gender ?? 'L');
+    const { religions } = usePage<{ religions: string[] }>().props;
+    const text = (
+        id: keyof Student,
+        label: string,
+        placeholder?: string,
+        maxLength = 100,
+    ) => (
+        <Field id={id} label={label} error={errors[id]}>
+            <Input
+                id={id}
+                name={id}
+                defaultValue={(student?.[id] as string | null) ?? ''}
+                maxLength={maxLength}
+                placeholder={placeholder}
+            />
+        </Field>
+    );
 
     return (
         <>
@@ -505,6 +498,52 @@ function StudentFields({
                     ))}
                 </Select>
             </Field>
+            <fieldset className="flex flex-col gap-4 border-t pt-4">
+                <legend className="text-label-md">
+                    Biodata kartu pelajar (opsional)
+                </legend>
+                {text('nis', 'NIS', 'Contoh: 2024001', 30)}
+                <div className="grid gap-4 min-[480px]:grid-cols-2">
+                    {text('birth_place', 'Tempat lahir', 'Contoh: Masamba')}
+                    <Field
+                        id="birth_date"
+                        label="Tanggal lahir"
+                        error={errors.birth_date}
+                    >
+                        <Input
+                            id="birth_date"
+                            name="birth_date"
+                            type="date"
+                            defaultValue={student?.birth_date ?? ''}
+                            min="1940-01-01"
+                        />
+                    </Field>
+                </div>
+                <Field id="religion" label="Agama" error={errors.religion}>
+                    <Select
+                        id="religion"
+                        name="religion"
+                        defaultValue={student?.religion ?? ''}
+                    >
+                        <option value="">Belum diisi</option>
+                        {religions.map((religion) => (
+                            <option key={religion} value={religion}>
+                                {religion}
+                            </option>
+                        ))}
+                    </Select>
+                </Field>
+                {text(
+                    'address',
+                    'Alamat lengkap',
+                    'Contoh: Jl. Poros Masamba, Desa Baloli, Kec. Masamba, Kab. Luwu Utara',
+                    255,
+                )}
+                <p className="text-sm font-medium text-muted-foreground">
+                    Pisahkan dengan koma dan tulis "Kec." di depan kecamatan.
+                    Kartu pelajar hanya menampilkan sampai kecamatan.
+                </p>
+            </fieldset>
         </>
     );
 }
@@ -624,11 +663,10 @@ function ClassesTab({
                             ))}
                         </Select>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex">
+                    <Toolbar>
                         <Button
                             type="button"
                             variant="outline"
-                            className="min-h-12"
                             onClick={() => setAddingYear(true)}
                         >
                             <Icon name="event" />
@@ -636,14 +674,13 @@ function ClassesTab({
                         </Button>
                         <Button
                             type="button"
-                            className="min-h-12"
                             disabled={!year}
                             onClick={() => setEditing('new')}
                         >
                             <Icon name="add" />
                             Tambah kelas
                         </Button>
-                    </div>
+                    </Toolbar>
                 </div>
             </Panel>
 
@@ -702,7 +739,7 @@ function ClassesTab({
                                     <Button
                                         type="button"
                                         variant="ghost"
-                                        className="min-h-12 min-w-12 px-0 text-primary min-[840px]:px-4"
+                                        className="min-w-12 px-0 text-primary min-[840px]:px-4"
                                         aria-label={`Impor siswa kelas ${schoolClass.name}`}
                                         onClick={() => onImport(schoolClass.id)}
                                     >
@@ -796,10 +833,7 @@ function ClassesTab({
                                         />
                                     </Field>
                                 </div>
-                                <Button
-                                    disabled={processing}
-                                    className="min-h-12"
-                                >
+                                <Button disabled={processing}>
                                     {processing && <Spinner />}
                                     Simpan
                                 </Button>
@@ -886,7 +920,7 @@ function ClassForm({
                             ))}
                         </Select>
                     </Field>
-                    <Button disabled={processing} className="min-h-12">
+                    <Button disabled={processing}>
                         {processing && <Spinner />}
                         Simpan
                     </Button>

@@ -1,10 +1,9 @@
 import { Form, Link, usePage } from '@inertiajs/react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
-import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
@@ -13,6 +12,9 @@ import { edit as security } from '@/routes/security';
 /** Akun saya untuk pengguna panel (admin, kepala sekolah, pembina): nama, email, dan tautan keamanan. */
 export default function Profile() {
     const { auth } = usePage().props;
+    const canRename = (auth.roles as string[]).some((role) =>
+        ['admin', 'super_admin'].includes(role),
+    );
 
     return (
         <UserLayout title="Akun saya" panel>
@@ -25,22 +27,32 @@ export default function Profile() {
                     >
                         {({ processing, errors }) => (
                             <>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="name">Nama lengkap</Label>
+                                <Field
+                                    id="name"
+                                    label="Nama lengkap"
+                                    error={errors.name}
+                                >
                                     <Input
                                         id="name"
                                         name="name"
                                         defaultValue={auth.user.name}
                                         required
+                                        readOnly={!canRename}
                                         autoComplete="name"
                                         aria-invalid={!!errors.name}
                                     />
-                                    <InputError message={errors.name} />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="email">
-                                        Email (opsional)
-                                    </Label>
+                                    {!canRename && (
+                                        <p className="text-sm font-medium text-muted-foreground">
+                                            Nama hanya bisa diubah admin.
+                                            Hubungi admin bila ada salah tulis.
+                                        </p>
+                                    )}
+                                </Field>
+                                <Field
+                                    id="email"
+                                    label="Email (opsional)"
+                                    error={errors.email}
+                                >
                                     <Input
                                         id="email"
                                         type="email"
@@ -49,8 +61,7 @@ export default function Profile() {
                                         autoComplete="email"
                                         aria-invalid={!!errors.email}
                                     />
-                                    <InputError message={errors.email} />
-                                </div>
+                                </Field>
                                 <Button
                                     disabled={processing}
                                     className="self-start max-[599px]:w-full"
@@ -70,7 +81,7 @@ export default function Profile() {
                     >
                         <Icon name="lock" className="text-primary" />
                         <span className="flex-1 text-label-lg">
-                            Kata sandi dan passkey
+                            Ganti kata sandi
                         </span>
                         <Icon
                             name="chevron_right"

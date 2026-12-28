@@ -117,4 +117,13 @@ class TeacherPagesTest extends TestCase
         $this->actingAs($this->wali)->get(route('homeroom.recap'))->assertInertia(fn (Assert $page) => $page
             ->where('rows.0.alpa', 1)->where('rows.0.tidak_sholat', 1));
     }
+
+    public function test_schedules_of_a_past_school_year_no_longer_count()
+    {
+        AcademicYear::query()->update(['is_active' => false]);
+
+        $this->actingAs($this->guru)->get(route('beranda'))->assertInertia(fn (Assert $page) => $page->has('teaching', 0));
+        $this->actingAs($this->guru)->get(route('schedule'))->assertInertia(fn (Assert $page) => $page->has('schedules', 0));
+        $this->actingAs($this->guru)->get(route('classes.attendance', $this->class))->assertForbidden();
+    }
 }

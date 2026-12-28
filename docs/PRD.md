@@ -25,7 +25,7 @@ Sekolah saat ini memakai mesin sidik jari. Rekap absensi hanya bisa dikeluarkan 
 
 | Kode | Tujuan                                                                          | Cara mengukur                                                                                |
 | ---- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| G-1  | Kepala sekolah dan admin dapat mengunduh rekap bulanan tanpa bantuan pihak lain | Rekap PDF berkop dan Excel dapat diunduh dari panel dalam satu alur                          |
+| G-1  | Kepala sekolah dan admin dapat mengunduh rekap bulanan tanpa bantuan pihak lain | Rekap jumlah (Excel) dapat diunduh dari panel dalam satu alur                                |
 | G-2  | Seluruh guru, pegawai, dan siswa dapat presensi dari ponsel masing-masing       | Presensi hanya berhasil di dalam area sekolah dan tercatat dengan waktu, lokasi, dan swafoto |
 | G-3  | Keterlambatan dan cepat pulang dihitung otomatis                                | Laporan menampilkan menit terlambat dan status cepat pulang per orang                        |
 | G-4  | Pengajuan izin dan persetujuannya tercatat                                      | Setiap pengajuan memiliki status menunggu, disetujui, atau ditolak beserta penyetujunya      |
@@ -43,7 +43,7 @@ Angka keberhasilan kuantitatif (misalnya persentase kehadiran) belum ditetapkan 
 | Pegawai          | Ponsel pribadi     | Absen masuk dan pulang; ajukan izin                                                                   |
 | Pembina Kegiatan | Ponsel atau laptop | Kelola presensi kelas kegiatan yang dibina                                                            |
 | Admin            | Laptop sekolah     | Kelola data, akun, perangkat, jadwal, pengaturan, kalender, kegiatan, persetujuan guru dan pegawai    |
-| Kepala Sekolah   | Ponsel dan laptop  | Dasbor, rekap, laporan berkop, jurnal seluruh guru, penyesuaian area absensi                          |
+| Kepala Sekolah   | Ponsel dan laptop  | Dasbor, rekap jumlah, jurnal seluruh guru, penyesuaian area absensi                                   |
 | Super Admin      | Laptop             | Pengembang: gambar area absensi, akun admin dan kepala sekolah, pemantauan teknis                     |
 
 Perkiraan jumlah akun: 500 sampai 600, sesuai isian sekolah.
@@ -58,7 +58,7 @@ Perkiraan jumlah akun: 500 sampai 600, sesuai isian sekolah.
 - Pengajuan izin, sakit, dinas luar, cepat pulang, beserta persetujuan.
 - Jadwal pelajaran, jurnal mengajar, pengumuman bersasaran, notifikasi web push.
 - Pengelolaan data, impor Excel, pengaturan, kalender akademik.
-- Dasbor, rekap, laporan PDF berkop dan Excel, rekap untuk rapor.
+- Dasbor, rekap jumlah (Excel), rekap untuk rapor.
 - PWA yang dapat dipasang di layar utama Android dan iPhone.
 
 ### 5.2 Tidak termasuk
@@ -127,7 +127,7 @@ Kode fitur mengikuti dokumen pembagian tugas: BE (backend), PU (halaman pengguna
 | ID    | Kebutuhan                                                                 | Halaman |
 | ----- | ------------------------------------------------------------------------- | ------- |
 | US-K1 | Melihat ringkasan kehadiran hari ini dan siapa yang perlu ditindaklanjuti | PA-03   |
-| US-K2 | Mengunduh rekap dan laporan berkop tanpa bantuan orang lain               | PA-04   |
+| US-K2 | Mengunduh rekap jumlah tanpa bantuan orang lain                           | PA-04   |
 | US-K3 | Membaca jurnal mengajar seluruh guru tanpa perlu menyetujui               | PA-05   |
 | US-K4 | Memperluas atau memperkecil area absensi dengan tombol sederhana          | PA-06   |
 
@@ -201,7 +201,7 @@ Sistem direncanakan dipakai sekolah mulai awal Januari 2027. Rincian jadwal peng
 | No. | Pertanyaan                                                                | Pemilik           |
 | --- | ------------------------------------------------------------------------- | ----------------- |
 | Q-1 | Logo sekolah resolusi tinggi dan kecocokan warna utama dengan logo        | Sekolah           |
-| Q-2 | Contoh format laporan resmi berkop                                        | Sekolah           |
+| Q-2 | Tidak berlaku lagi: laporan berkop dihapus                                | Sekolah           |
 | Q-3 | Rentang waktu Dhuha, Dzuhur, Jumat, dan Ashar                             | Sekolah           |
 | Q-4 | Daftar kelas kegiatan, pembina, dan anggota                               | Sekolah           |
 | Q-5 | Domain .sch.id sekolah atau pengurusan baru                               | Sekolah dan Yusuf |
