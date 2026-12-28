@@ -18,7 +18,7 @@ use OpenSpout\Writer\XLSX\Validation\ValidationDisplay;
 use OpenSpout\Writer\XLSX\Validation\ValidationOperator;
 use OpenSpout\Writer\XLSX\Writer as XlsxWriter;
 
-/** Bentuk berkas impor siswa, guru, dan tenaga kependidikan: daftar kolom, templat Excel, dan pembacaan selnya. */
+/** Bentuk berkas impor siswa, guru, tenaga kependidikan, dan kelas: daftar kolom, templat Excel, dan pembacaan selnya. */
 class PeopleSheet
 {
     public const MAX_ROWS = 1500;
@@ -56,6 +56,12 @@ class PeopleSheet
                 ['agama', 'Agama', false, 'Pilih salah satu: '.implode(', ', self::RELIGIONS), 'Islam'],
                 ['alamat', 'Alamat', false, 'Alamat lengkap dipisah koma, tulis "Kec." di depan kecamatan. Kartu pelajar hanya menampilkan sampai kecamatan', 'Jl. Poros Masamba, Desa Baloli, Kec. Masamba, Kab. Luwu Utara, Sulawesi Selatan'],
             ],
+            // Sama dengan formulir Tambah kelas; masuk ke tahun ajaran aktif.
+            'kelas' => [
+                ['nama_kelas', 'Nama Kelas', true, 'Nama kelas, tidak boleh sama di satu tahun ajaran', 'X-1'],
+                ['tingkat', 'Tingkat', true, 'Pilih 10, 11, atau 12', '10'],
+                ['wali_kelas', 'Wali Kelas', false, 'Pilih nama guru, kosongkan bila belum ditentukan. Bila ada dua guru bernama sama, tulis NIP-nya', 'Rina Sari, S.Pd.'],
+            ],
             'pegawai' => [
                 ['nama', 'Nama', true, 'Nama lengkap beserta gelar', 'Siti Aminah, S.E.'],
                 ['nip', 'NIP', true, 'NIP atau nomor induk, tidak boleh sama. Menjadi username. Ketik dengan tanda petik di depan', '198703152010012004'],
@@ -77,7 +83,7 @@ class PeopleSheet
     /**
      * Tulis templat Excel ke berkas sementara: lembar Data yang diisi, Petunjuk, dan Pilihan (sumber dropdown).
      *
-     * @param  array<int, string>  $openHomerooms  pilihan kolom Wali Kelas; kosong untuk selain guru
+     * @param  array<int, string>  $openHomerooms  pilihan kolom Wali Kelas: kelas yang belum punya wali (guru) atau nama guru (kelas)
      */
     public static function writeTemplate(string $kind, array $openHomerooms): string
     {
@@ -87,6 +93,7 @@ class PeopleSheet
             'jenis_kelamin' => array_values(self::GENDERS),
             'agama' => self::RELIGIONS,
             'wali_kelas' => $openHomerooms,
+            'tingkat' => ['10', '11', '12'],
         ]);
         $last = self::MAX_ROWS + 1;
         $options = new XlsxOptions;
