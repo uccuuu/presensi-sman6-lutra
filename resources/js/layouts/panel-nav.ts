@@ -27,44 +27,20 @@ export type NavItem = {
 type Role = 'super_admin' | 'admin' | 'kepala_sekolah' | 'pembina';
 
 /**
- * Menu panel manajemen per peran (PA-01 sampai PA-18). Urutan mengikuti Stitch.
+ * Menu panel manajemen per peran (PA-01 sampai PA-18). Urutan mengikuti urutan isi data awal dari dasar:
+ * pengaturan, kalender, tahun ajaran dan kelas (di Data siswa dan kelas), guru, jadwal, lalu menu harian.
+ * bar: tampil di navigasi bawah ponsel lebih dulu, karena halaman persiapan jarang dibuka setelah terisi.
  * Hanya halaman yang sudah ada yang dicantumkan, agar tidak ada tautan ke halaman kosong.
  */
-const MENU: { item: () => NavItem; roles: Role[] }[] = [
+const MENU: { item: () => NavItem; roles: Role[]; bar?: true }[] = [
     {
+        bar: true,
         item: () => ({
             label: 'Dasbor',
             href: dashboard.url(),
             icon: 'dashboard',
         }),
         roles: ['super_admin', 'admin', 'kepala_sekolah'],
-    },
-    {
-        item: () => ({
-            label: 'Data guru dan tenaga kependidikan',
-            short: 'GTK',
-            href: staffIndex.url(),
-            icon: 'badge',
-        }),
-        roles: ['admin', 'super_admin'],
-    },
-    {
-        item: () => ({
-            label: 'Data siswa dan kelas',
-            short: 'Siswa',
-            href: students.url(),
-            icon: 'school',
-        }),
-        roles: ['admin', 'super_admin'],
-    },
-    {
-        item: () => ({
-            label: 'Jadwal pelajaran',
-            short: 'Jadwal',
-            href: schedulesIndex.url(),
-            icon: 'calendar_month',
-        }),
-        roles: ['admin'],
     },
     {
         item: () => ({
@@ -79,6 +55,36 @@ const MENU: { item: () => NavItem; roles: Role[] }[] = [
             label: 'Kalender',
             href: calendar.url(),
             icon: 'event',
+        }),
+        roles: ['admin'],
+    },
+    {
+        bar: true,
+        item: () => ({
+            label: 'Data siswa dan kelas',
+            short: 'Siswa',
+            href: students.url(),
+            icon: 'school',
+        }),
+        roles: ['admin', 'super_admin'],
+    },
+    {
+        bar: true,
+        item: () => ({
+            label: 'Data guru dan tenaga kependidikan',
+            short: 'GTK',
+            href: staffIndex.url(),
+            icon: 'badge',
+        }),
+        roles: ['admin', 'super_admin'],
+    },
+    {
+        bar: true,
+        item: () => ({
+            label: 'Jadwal pelajaran',
+            short: 'Jadwal',
+            href: schedulesIndex.url(),
+            icon: 'calendar_month',
         }),
         roles: ['admin'],
     },
@@ -179,9 +185,25 @@ const ROLE_LABELS: [Role, string][] = [
 ];
 
 export function panelMenu(roles: string[]): NavItem[] {
+    return allowed(roles).map(({ item }) => item());
+}
+
+/** Empat menu navigasi bawah ponsel: menu harian (bar) dulu, sisanya menurut urutan menu. */
+export function panelBarMenu(roles: string[]): NavItem[] {
+    const menu = allowed(roles);
+
+    return [
+        ...menu.filter((entry) => entry.bar),
+        ...menu.filter((entry) => !entry.bar),
+    ]
+        .slice(0, 4)
+        .map(({ item }) => item());
+}
+
+function allowed(roles: string[]) {
     return MENU.filter(({ roles: allowed }) =>
         allowed.some((role) => roles.includes(role)),
-    ).map(({ item }) => item());
+    );
 }
 
 /** Peran tertinggi pengguna, untuk keterangan di bawah nama sekolah. */

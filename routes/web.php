@@ -135,6 +135,9 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('panel/tahun-ajaran', [ClassController::class, 'storeYear'])->name('panel.years.store');
     Route::put('panel/tahun-ajaran/{year}/aktifkan', [ClassController::class, 'activateYear'])->name('panel.years.activate');
+    Route::delete('panel/tahun-ajaran/{year}', [ClassController::class, 'destroyYear'])->name('panel.years.destroy');
+    Route::get('panel/kelas/templat', [ClassController::class, 'classTemplate'])->name('panel.classes.template');
+    Route::post('panel/kelas/impor', [ClassController::class, 'importClasses'])->middleware('throttle:10,1')->name('panel.classes.import');
     Route::post('panel/kelas', [ClassController::class, 'storeClass'])->name('panel.classes.store');
     Route::put('panel/kelas/{class}', [ClassController::class, 'updateClass'])->name('panel.classes.update');
     Route::post('panel/mapel', [ClassController::class, 'storeSubject'])->name('panel.subjects.store');
