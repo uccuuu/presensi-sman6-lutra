@@ -68,6 +68,19 @@ class ClassImportTest extends TestCase
         $this->assertTrue($rina->user?->hasRole(Role::WaliKelas->value));
     }
 
+    public function test_school_style_headings_and_numbered_empty_rows_are_read()
+    {
+        $this->year();
+        $this->teacher('Rina', '1981');
+
+        $this->actingAs($this->admin)->post(route('panel.classes.import'), ['file' => $this->xlsx([
+            ['NO' => 1, 'KELAS *' => 'X-1', 'TINGKAT *' => 'X', 'WALI KELAS' => 'Rina'],
+            ['NO' => 2, 'KELAS *' => '', 'TINGKAT *' => '', 'WALI KELAS' => ''],
+        ])])->assertSessionHasNoErrors();
+
+        $this->assertSame(['X-1'], SchoolClass::pluck('name')->all());
+    }
+
     public function test_one_wrong_row_cancels_the_file()
     {
         $year = $this->year();
@@ -101,10 +114,10 @@ class ClassImportTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('panel.classes.template'))->assertOk();
         $path = $response->baseResponse->getFile()->getPathname();
 
-        $this->assertSame(['Nama Kelas', 'Tingkat', 'Wali Kelas'], SimpleExcelReader::create($path, 'xlsx')->getHeaders());
+        $this->assertSame(['NO', 'KELAS *', 'TINGKAT *', 'WALI KELAS'], SimpleExcelReader::create($path, 'xlsx')->getHeaders());
         $choices = SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Pilihan')->getRows()->all();
-        $this->assertSame(['10', '11', '12'], array_map('strval', array_values(array_filter(array_column($choices, 'Tingkat')))));
-        $this->assertContains('Rina Sari, S.Pd.', array_column($choices, 'Wali Kelas'));
+        $this->assertSame(['10', '11', '12'], array_map('strval', array_values(array_filter(array_column($choices, 'TINGKAT')))));
+        $this->assertContains('Rina Sari, S.Pd.', array_column($choices, 'WALI KELAS'));
 
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.classes.template'))->assertForbidden();

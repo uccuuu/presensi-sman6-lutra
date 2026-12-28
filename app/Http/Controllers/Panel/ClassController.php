@@ -127,7 +127,7 @@ class ClassController extends Controller
         $rows = SimpleExcelReader::create((string) $file?->getRealPath(), $file?->getClientOriginalExtension() === 'xlsx' ? 'xlsx' : 'csv')
             ->formatHeadersUsing(PeopleSheet::key(...))->take(101)->getRows()
             ->map(fn (array $row) => array_map(fn ($value) => Str::squish((string) (is_scalar($value) ? $value : '')), $row))
-            ->filter(fn (array $row) => implode('', $row) !== '')->all();
+            ->reject(PeopleSheet::blank(...))->all();
         if ($rows === [] || count($rows) > 100) {
             return back()->withErrors(['file' => 'Berkas harus berisi 1 sampai 100 kelas.']);
         }
