@@ -8,14 +8,15 @@ use App\Models\Activity;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\AttendanceReport;
+use App\Support\SheetStyle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
-use OpenSpout\Common\Entity\Row;
-use Spatie\SimpleExcel\SimpleExcelWriter;
+use OpenSpout\Writer\XLSX\Options;
+use OpenSpout\Writer\XLSX\Writer;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Rekap jumlah presensi: pratinjau dengan ringkasan di layar dan unduhan Excel (FR-REP-01 s.d. FR-REP-04). */
@@ -58,11 +59,17 @@ class ReportController extends Controller
         $filename = Str::slug("{$title} {$from->toDateString()} {$to->toDateString()}");
 
         $path = tempnam(sys_get_temp_dir(), 'rekap').'.xlsx';
-        $writer = SimpleExcelWriter::create($path)->noHeaderRow();
-        // Nama bisa berawalan "=": jangan sampai menjadi rumus di Excel kepala sekolah.
-        foreach ([$headings, ...$rows, ...($rows ? [AttendanceReport::total($rows)] : [])] as $row) {
-            $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
-        }
+        $options = new Options;
+        $writer = new Writer($options);
+        $writer->openToFile($path);
+        $writer->getCurrentSheet()->setName('Rekap');
+        $keys = array_keys($rows[0] ?? []);
+        // Isi sel selalu teks atau angka, tidak pernah rumus: nama bisa berawalan "=".
+        SheetStyle::table($writer, $options, 0, Str::upper($title).' - '.SheetStyle::SCHOOL,
+            'Periode '.$from->format('d/m/Y').' s.d. '.$to->format('d/m/Y').', diunduh '.now()->format('d/m/Y H:i').' WITA',
+            array_map(Str::upper(...), $headings), $rows, $rows ? AttendanceReport::total($rows) : null,
+            left: array_keys(array_intersect($keys, ['nama'])),
+            widths: array_map(fn (string $key) => ['no' => 6, 'nama' => 34, 'nip' => 22, 'nisn' => 14][$key] ?? 12, $keys));
         $writer->close();
 
         return response()->download($path, "{$filename}.xlsx")->deleteFileAfterSend();
