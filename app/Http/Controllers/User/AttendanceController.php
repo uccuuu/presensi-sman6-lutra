@@ -4,6 +4,7 @@ namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
+use App\Models\SchoolProfile;
 use App\Support\DailyStatusUpdater;
 use App\Support\OnSiteCheck;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -39,14 +40,14 @@ class AttendanceController extends Controller
         }
 
         $checkOutTime = $now->setTimeFromTimeString($schoolDay->check_out_at);
-        if ($data['type'] === 'masuk' && $now->gte($checkOutTime)) {
-            $fail('Absen masuk sudah ditutup karena jam pulang telah lewat.');
+        $checkInCloses = SchoolProfile::current()->checkInClosesAt($now->setTimeFromTimeString($schoolDay->check_in_at), $checkOutTime);
+        if ($data['type'] === 'masuk' && $now->gte($checkInCloses)) {
+            $fail($checkInCloses->eq($checkOutTime)
+                ? 'Absen masuk sudah ditutup karena jam pulang telah lewat.'
+                : 'Absen masuk sudah ditutup pukul '.$checkInCloses->format('H:i').'. Ajukan izin bila ada keperluan.');
         }
 
-        if ($data['type'] === 'pulang' && $now->lt($checkOutTime) && ! $user->leaveRequests()
-            ->where('type', 'cepat_pulang')->where('status', 'disetujui')
-            ->whereDate('starts_on', '<=', $now->toDateString())->whereDate('ends_on', '>=', $now->toDateString())
-            ->exists()) {
+        if ($data['type'] === 'pulang' && $now->lt($checkOutTime) && ! $user->leaveRequests()->approvedOn($now->toDateString())->where('type', 'cepat_pulang')->exists()) {
             $fail('Belum jam pulang. Ajukan cepat pulang bila perlu pulang lebih awal.');
         }
 
@@ -91,8 +92,7 @@ class AttendanceController extends Controller
     public function photo(Attendance $attendance): StreamedResponse
     {
         Gate::authorize('viewPhoto', $attendance);
-        abort_unless($attendance->photo_path && Storage::disk('local')->exists($attendance->photo_path), 404);
 
-        return Storage::disk('local')->response($attendance->photo_path, headers: ['Cache-Control' => 'private, no-store']);
+        return $this->privateFile($attendance->photo_path);
     }
 }

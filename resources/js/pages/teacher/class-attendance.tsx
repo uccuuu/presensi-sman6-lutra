@@ -42,7 +42,7 @@ export default function ClassAttendance({
 
     return (
         <UserLayout
-            title={`${schoolClass.name}${period ? ` · Jam ke-${period}` : ''}`}
+            title={`Kelas ${schoolClass.name}${period ? ` · Jam ke-${period}` : ''}`}
             back={beranda.url()}
         >
             <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">

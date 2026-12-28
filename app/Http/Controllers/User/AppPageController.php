@@ -12,6 +12,7 @@ use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\PrayerWindow;
 use App\Models\Schedule;
+use App\Models\SchoolProfile;
 use App\Models\Student;
 use App\Models\Teacher;
 use App\Models\User;
@@ -20,9 +21,11 @@ use App\Support\ClassAccess;
 use App\Support\SchoolCalendar;
 use App\Support\StudentAddress;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,7 +58,7 @@ class AppPageController extends Controller
 
         return Inertia::render('user/attendance', [
             'today' => $this->today($user),
-            'area' => $this->area(),
+            'area' => AttendanceArea::forMap(),
             'nextPrayer' => $nextPrayer,
             'activityToday' => $student ? $this->sessionsToday($student)->first() : null,
             'isStudent' => $student !== null,
@@ -64,13 +67,14 @@ class AppPageController extends Controller
 
     public function prayers(Request $request): Response
     {
-        $student = $this->attendee($request)->student ?? abort(403, 'Presensi sholat hanya untuk siswa.');
+        $student = $this->attendee($request)->student;
+        abort_unless($student?->prays() ?? false, 403, 'Presensi sholat hanya untuk siswa beragama Islam.');
 
         return Inertia::render('user/prayers', [
             'prayers' => $this->prayerToday($student),
             'gender' => $student->gender,
             'isSchoolDay' => SchoolCalendar::schoolDay(now()) !== null,
-            'area' => $this->area(),
+            'area' => AttendanceArea::forMap(),
         ]);
     }
 
@@ -93,15 +97,15 @@ class AppPageController extends Controller
 
         return Inertia::render('user/activities', [
             'activities' => $activities,
-            'area' => $this->area(),
+            'area' => AttendanceArea::forMap(),
         ]);
     }
 
     public function history(Request $request): Response
     {
         $user = $this->attendee($request);
-        $month = CarbonImmutable::createFromFormat('Y-m', (string) $request->query('bulan', now()->format('Y-m')))?->startOfMonth()
-            ?? now()->toImmutable()->startOfMonth();
+        $data = $request->validate(['bulan' => ['nullable', 'date_format:Y-m']]);
+        $month = CarbonImmutable::parse(($data['bulan'] ?? now()->format('Y-m')).'-01');
         $end = $month->endOfMonth()->min(now());
 
         $statuses = $user->dailyStatuses()->whereBetween('date', [$month->toDateString(), $end->toDateString()])->orderByDesc('date')->get();
@@ -133,15 +137,15 @@ class AppPageController extends Controller
         $teacherId = $user->teacher?->id;
 
         $schedules = Schedule::query()
-            ->when($classId, fn ($q) => $q->where('school_class_id', $classId), fn ($q) => $q->where('teacher_id', $teacherId ?? 0))
+            ->when($classId, fn ($q) => $q->where('school_class_id', $classId), fn ($q) => $q->where('teacher_id', $teacherId ?? 0)->inActiveYear())
             ->with(['subject:id,name', 'teacher.user:id,name', 'schoolClass:id,name'])
             ->orderBy('day')->orderBy('period')->get()
             ->map(fn ($s) => [
                 'id' => $s->id,
                 'day' => $s->day,
                 'period' => $s->period,
-                'starts_at' => substr($s->starts_at, 0, 5),
-                'ends_at' => substr($s->ends_at, 0, 5),
+                'starts_at' => $s->starts_at ? substr($s->starts_at, 0, 5) : null,
+                'ends_at' => $s->ends_at ? substr($s->ends_at, 0, 5) : null,
                 'subject' => $s->subject->name ?? '',
                 'teacher' => $s->teacher->user->name ?? '',
                 'class' => $s->schoolClass->name ?? '',
@@ -160,6 +164,7 @@ class AppPageController extends Controller
                 'id' => $a->id,
                 'title' => $a->title,
                 'body' => $a->body,
+                'image' => $a->image,
                 'target_type' => $a->target_type,
                 'created_at' => $a->created_at?->toIso8601String(),
             ]),
@@ -224,7 +229,9 @@ class AppPageController extends Controller
     {
         $this->attendee($request);
 
-        return Inertia::render('user/password');
+        return Inertia::render('user/password', [
+            'passwordRules' => Password::defaults()->toPasswordRulesString(),
+        ]);
     }
 
     public function profile(Request $request): Response
@@ -235,8 +242,7 @@ class AppPageController extends Controller
     }
 
     /**
-     * Alamat di kop kartu: alamat sekolah sampai nama kecamatan (seperti kartu cetak),
-     * tanpa kabupaten dan provinsi. Kop laporan tetap memakai alamat lengkap.
+     * Alamat di kop kartu: alamat sekolah sampai nama kecamatan, seperti kartu cetak.
      */
     private function cardAddress(): string
     {
@@ -255,6 +261,7 @@ class AppPageController extends Controller
     private function studentCard(Student $student, User $user): array
     {
         $birth = array_filter([$student->birth_place, $student->birth_date?->format('d-m-Y')]);
+        $profile = SchoolProfile::current();
 
         return [
             'nis' => $student->nis,
@@ -269,12 +276,9 @@ class AppPageController extends Controller
                 'agency' => config('school.agency'),
                 'title' => config('school.card_title'),
                 'address' => $this->cardAddress(),
-                'place' => config('school.district'),
-                'date' => config('school.card_date') ?: null,
-                'principal' => config('school.principal') ?: null,
-                'principal_nip' => config('school.principal_nip') ?: null,
-                'vision' => config('school.vision'),
-                'missions' => config('school.missions'),
+                ...$profile->signatureBlock(),
+                'vision' => $profile->vision,
+                'missions' => $profile->missions ?? [],
             ],
         ];
     }
@@ -289,7 +293,7 @@ class AppPageController extends Controller
         $today = now();
         $filled = $teacher->hasMany(Journal::class)->whereDate('date', $today->toDateString())->get(['school_class_id', 'period']);
 
-        return $teacher->schedules()->where('day', $today->isoWeekday())->with(['schoolClass:id,name', 'subject:id,name'])
+        return $teacher->schedules()->inActiveYear()->where('day', $today->isoWeekday())->with(['schoolClass:id,name', 'subject:id,name'])
             ->orderBy('period')->get()
             ->map(fn (Schedule $s) => [
                 'id' => $s->id,
@@ -297,8 +301,8 @@ class AppPageController extends Controller
                 'class' => $s->schoolClass->name ?? '',
                 'subject' => $s->subject->name ?? '',
                 'period' => $s->period,
-                'starts_at' => substr($s->starts_at, 0, 5),
-                'ends_at' => substr($s->ends_at, 0, 5),
+                'starts_at' => $s->starts_at ? substr($s->starts_at, 0, 5) : null,
+                'ends_at' => $s->ends_at ? substr($s->ends_at, 0, 5) : null,
                 'journal' => $filled->contains(fn ($j) => $j->school_class_id === $s->school_class_id && $j->period === $s->period),
             ])->all();
     }
@@ -322,7 +326,7 @@ class AppPageController extends Controller
             'kind' => $student ? 'siswa' : ($user->teacher ? 'guru' : 'pegawai'),
             'class' => $class?->name,
             'gender' => $student->gender ?? $user->teacher?->gender,
-            'academic_year' => ($class->academicYear ?? AcademicYear::where('is_active', true)->first())?->name,
+            'academic_year' => ($class->academicYear ?? AcademicYear::active())?->name,
         ];
     }
 
@@ -339,14 +343,16 @@ class AppPageController extends Controller
             'now' => $now->format('H:i'),
             'schoolDay' => $schoolDay ? [
                 'check_in' => substr($schoolDay->check_in_at, 0, 5),
+                'check_in_until' => SchoolProfile::current()
+                    ->checkInClosesAt($now->setTimeFromTimeString($schoolDay->check_in_at), $now->setTimeFromTimeString($schoolDay->check_out_at))
+                    ->format('H:i'),
                 'check_out' => substr($schoolDay->check_out_at, 0, 5),
             ] : null,
             'masuk' => $records->get('masuk')?->recorded_at->format('H:i'),
             'pulang' => $records->get('pulang')?->recorded_at->format('H:i'),
             'status' => $status?->status,
             'lateMinutes' => $status?->late_minutes,
-            'earlyLeave' => $user->leaveRequests()->where('type', 'cepat_pulang')->where('status', 'disetujui')
-                ->whereDate('starts_on', '<=', $now->toDateString())->whereDate('ends_on', '>=', $now->toDateString())->exists(),
+            'earlyLeave' => $user->leaveRequests()->approvedOn($now->toDateString())->where('type', 'cepat_pulang')->exists(),
         ];
     }
 
@@ -358,7 +364,7 @@ class AppPageController extends Controller
     private function prayerToday(Student $student): array
     {
         $now = now();
-        if (! SchoolCalendar::schoolDay($now)) {
+        if (! $student->prays() || ! SchoolCalendar::schoolDay($now)) {
             return [];
         }
         $friday = $now->isFriday() && $student->gender === 'L';
@@ -376,7 +382,7 @@ class AppPageController extends Controller
                     'label' => self::PRAYER_LABELS[$w->type],
                     'starts_at' => $start->format('H:i'),
                     'ends_at' => $end->format('H:i'),
-                    'state' => $now->lt($start) ? 'belum' : ($now->gt($end) ? 'lewat' : 'dibuka'),
+                    'state' => $this->windowState($start, $end),
                     'status' => $record?->status,
                     'recorded_at' => $record?->recorded_at?->format('H:i'),
                 ];
@@ -407,20 +413,17 @@ class AppPageController extends Controller
             'date' => $session->date->toDateString(),
             'starts_at' => $start->format('H:i'),
             'ends_at' => $end->format('H:i'),
-            'state' => $now->lt($start) ? 'belum' : ($now->gt($end) ? 'lewat' : 'dibuka'),
+            'state' => $this->windowState($start, $end),
             'status' => $record?->status,
         ];
     }
 
-    /** @return array<string, mixed>|null */
-    private function area(): ?array
+    private function windowState(CarbonInterface $start, CarbonInterface $end): string
     {
-        $area = AttendanceArea::first();
-
-        return $area ? [
-            'geojson' => $area->base_geojson,
-            'expansion_m' => $area->expansion_m,
-            'accuracy_limit_m' => $area->accuracy_limit_m,
-        ] : null;
+        return match (true) {
+            now()->lt($start) => 'belum',
+            now()->gt($end) => 'lewat',
+            default => 'dibuka',
+        };
     }
 }

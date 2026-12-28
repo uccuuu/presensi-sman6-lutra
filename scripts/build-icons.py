@@ -23,7 +23,7 @@ ICONS = sorted({
     'filter_list', 'arrow_back', 'refresh', 'visibility', 'visibility_off', 'help', 'menu',
     'power_settings_new', 'swap_horiz', 'add', 'delete', 'person_remove', 'chevron_right', 'draw', 'undo', 'more_vert',
     # status dan dialog
-    'check_circle', 'cancel', 'error', 'schedule', 'do_not_disturb_on', 'assignment', 'logout', 'lock', 'passkey',
+    'check_circle', 'cancel', 'error', 'schedule', 'do_not_disturb_on', 'assignment', 'logout', 'lock',
 })
 
 # Nama ikon yang glyph-nya di font bernama lain.

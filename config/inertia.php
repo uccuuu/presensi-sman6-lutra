@@ -67,4 +67,8 @@ return [
 
     ],
 
+    // Isi halaman di riwayat peramban dienkripsi; kuncinya dibuang di halaman masuk, jadi tombol kembali
+    // setelah keluar tidak menampilkan data pengguna sebelumnya (satu ponsel bisa dipakai beberapa akun).
+    'history' => ['encrypt' => true],
+
 ];

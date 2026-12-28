@@ -1,15 +1,17 @@
 import { Form, router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import InputError from '@/components/input-error';
 import {
+    ActiveChip,
     ConfirmDialog,
     CredentialsDialog,
-    Table,
+    FormActions,
     TD,
     TH,
+    Table,
 } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,10 +27,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented } from '@/components/user/form';
-import { Chip } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import {
@@ -69,16 +69,17 @@ function RoleChip({ role }: { role: RoleName }) {
     );
 }
 
-function ActiveChip({ active }: { active: boolean }) {
-    return active ? (
-        <Chip tone="hadir" icon="check_circle" label="Aktif" />
-    ) : (
-        <Chip tone="netral" icon="schedule" label="Nonaktif" />
+/** Akun pimpinan (PA-18, FR-AUTH-06): Super Admin mengelola admin dan kepala sekolah, Admin hanya kepala sekolah. */
+export default function Admins({
+    users,
+    canManageAdmins,
+}: {
+    users: Account[];
+    canManageAdmins: boolean;
+}) {
+    const principalActive = users.some(
+        (account) => account.role === 'kepala_sekolah' && account.is_active,
     );
-}
-
-/** Akun admin dan kepala sekolah, khusus Super Admin (PA-18, FR-AUTH-06). */
-export default function Admins({ users }: { users: Account[] }) {
     const [adding, setAdding] = useState(false);
     const [target, setTarget] = useState<{
         account: Account;
@@ -106,7 +107,9 @@ export default function Admins({ users }: { users: Account[] }) {
                 <DropdownMenuContent align="end" className="min-w-52">
                     {(
                         [
-                            ['role', 'Ubah peran', 'swap_horiz'],
+                            ...(canManageAdmins
+                                ? [['role', 'Ubah peran', 'swap_horiz']]
+                                : []),
                             ['password', 'Reset kata sandi', 'lock'],
                             ['devices', 'Reset perangkat', 'smartphone'],
                             [
@@ -137,15 +140,30 @@ export default function Admins({ users }: { users: Account[] }) {
         );
 
     return (
-        <UserLayout title="Akun admin dan kepala sekolah" panel>
-            <Button
-                type="button"
-                className="min-h-12 min-[840px]:self-end"
-                onClick={() => setAdding(true)}
-            >
-                <Icon name="add" />
-                Tambah akun
-            </Button>
+        <UserLayout
+            title={
+                canManageAdmins
+                    ? 'Akun admin dan kepala sekolah'
+                    : 'Akun kepala sekolah'
+            }
+            panel
+        >
+            {canManageAdmins || !principalActive ? (
+                <Button
+                    type="button"
+                    className="min-[840px]:self-end"
+                    onClick={() => setAdding(true)}
+                >
+                    <Icon name="add" />
+                    {canManageAdmins ? 'Tambah akun' : 'Tambah kepala sekolah'}
+                </Button>
+            ) : (
+                <p className="text-sm font-medium text-muted-foreground">
+                    Sekolah hanya punya satu akun kepala sekolah. Bila kepala
+                    sekolah berganti, nonaktifkan akun lama lalu tambahkan yang
+                    baru.
+                </p>
+            )}
 
             <ul className="flex flex-col gap-2 min-[840px]:hidden">
                 {users.map((account) => (
@@ -217,7 +235,11 @@ export default function Admins({ users }: { users: Account[] }) {
 
             <Dialog open={adding} onOpenChange={setAdding}>
                 <DialogContent>
-                    <DialogTitle>Tambah akun</DialogTitle>
+                    <DialogTitle>
+                        {canManageAdmins
+                            ? 'Tambah akun'
+                            : 'Tambah kepala sekolah'}
+                    </DialogTitle>
                     <DialogDescription>
                         Sandi awal ditampilkan sekali dan wajib diganti saat
                         masuk pertama.
@@ -254,24 +276,22 @@ export default function Admins({ users }: { users: Account[] }) {
                                         autoCapitalize="none"
                                     />
                                 </Field>
-                                <RoleField error={errors.role} />
-                                <div className="grid grid-cols-2 gap-3">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="min-h-12"
-                                        onClick={() => setAdding(false)}
-                                    >
-                                        Batal
-                                    </Button>
-                                    <Button
-                                        disabled={processing}
-                                        className="min-h-12"
-                                    >
-                                        {processing && <Spinner />}
-                                        Simpan
-                                    </Button>
-                                </div>
+                                {canManageAdmins ? (
+                                    <RoleField error={errors.role} />
+                                ) : (
+                                    <>
+                                        <input
+                                            type="hidden"
+                                            name="role"
+                                            value="kepala_sekolah"
+                                        />
+                                        <InputError message={errors.role} />
+                                    </>
+                                )}
+                                <FormActions
+                                    processing={processing}
+                                    onCancel={() => setAdding(false)}
+                                />
                             </>
                         )}
                     </Form>
@@ -301,10 +321,7 @@ export default function Admins({ users }: { users: Account[] }) {
                                         error={errors.role}
                                         initial={target.account.role}
                                     />
-                                    <Button
-                                        disabled={processing}
-                                        className="min-h-12"
-                                    >
+                                    <Button disabled={processing}>
                                         {processing && <Spinner />}
                                         Simpan peran
                                     </Button>
@@ -361,26 +378,6 @@ export default function Admins({ users }: { users: Account[] }) {
 
             <CredentialsDialog />
         </UserLayout>
-    );
-}
-
-function Field({
-    id,
-    label,
-    error,
-    children,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="grid gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
     );
 }
 

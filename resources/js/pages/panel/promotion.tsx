@@ -128,7 +128,7 @@ function OpenForm({
                 title="Tahun ajaran tujuan belum ada"
                 description={`Buat tahun ajaran berikutnya beserta kelas-kelasnya di Data siswa dan kelas (tab Kelas), lalu kembali ke sini untuk menaikkan siswa dari ${activeYear.name}.`}
             >
-                <Button asChild className="mt-2 min-h-12">
+                <Button asChild className="mt-2">
                     <Link href={students.url()}>Buka data siswa dan kelas</Link>
                 </Button>
             </EmptyState>
@@ -264,7 +264,7 @@ function OpenForm({
 
             <Button
                 type="button"
-                className="min-h-12 min-[600px]:self-end"
+                className="min-[600px]:self-end"
                 disabled={saving || classes.length === 0}
                 onClick={() =>
                     router.post(
@@ -279,7 +279,7 @@ function OpenForm({
                 }
             >
                 {saving ? <Spinner /> : <Icon name="campaign" />}
-                Buka dan minta konfirmasi wali kelas
+                Buka kenaikan kelas
             </Button>
         </>
     );
@@ -455,14 +455,12 @@ function Progress({
                 <Button
                     type="button"
                     variant="outline"
-                    className="min-h-12"
                     onClick={() => setConfirm('cancel')}
                 >
                     Batalkan kenaikan kelas
                 </Button>
                 <Button
                     type="button"
-                    className="min-h-12"
                     disabled={!ready || busy}
                     onClick={() => setConfirm('process')}
                 >
@@ -479,7 +477,7 @@ function Progress({
             <ConfirmDialog
                 open={confirm === 'process'}
                 title="Proses kenaikan kelas sekarang?"
-                description={`Siswa dipindah ke kelas tujuan, siswa lulus, pindah, dan keluar diarsipkan, lalu tahun ajaran ${period.to_year} menjadi aktif. Langkah ini tidak bisa dibatalkan.`}
+                description={`Siswa dipindah ke kelas tujuan, siswa lulus, pindah, dan keluar diarsipkan, lalu tahun ajaran ${period.to_year} menjadi aktif. Unduh dulu rekap per kelas tahun ini di Laporan, karena setelah ini rekap mengikuti kelas baru. Langkah ini tidak bisa dibatalkan.`}
                 confirm="Proses"
                 onCancel={() => setConfirm(null)}
                 onConfirm={() => router.post(processPeriod.url(), {}, options)}

@@ -33,8 +33,8 @@ type Lesson = {
     class: string;
     subject: string;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
     journal: boolean;
 };
 
@@ -58,7 +58,7 @@ export default function Home({
     announcement,
 }: Props) {
     const isStudent = card.kind === 'siswa';
-    const avatar = usePage().props.auth.user.avatar;
+    const { user, prays } = usePage().props.auth;
 
     return (
         <UserLayout
@@ -67,7 +67,7 @@ export default function Home({
                 <div className="flex min-w-0 items-center gap-3">
                     <UserAvatar
                         name={card.name}
-                        src={avatar}
+                        src={user.avatar}
                         className="size-10 text-headline-sm"
                     />
                     {/* Dua baris setinggi avatar (40 px): tepi atas dan bawah teks sejajar dengan bulatan profil. */}
@@ -99,7 +99,7 @@ export default function Home({
                     {/* Di tablet dan laptop semua menu sudah ada di rel atau sidebar. */}
                     <Panel title="Menu" className="min-[600px]:hidden">
                         <div className="grid grid-cols-3 gap-2 min-[360px]:grid-cols-4">
-                            {isStudent && (
+                            {prays && (
                                 <MenuLink
                                     href={prayers.url()}
                                     icon="mosque"
@@ -146,7 +146,7 @@ export default function Home({
                             action={
                                 <Link
                                     href={prayers.url()}
-                                    className="inline-flex min-h-12 items-center text-label-md text-primary hover:underline"
+                                    className="-mr-2 inline-flex min-h-12 min-w-12 items-center justify-center text-label-md text-primary hover:underline"
                                 >
                                     Buka
                                 </Link>
@@ -240,14 +240,14 @@ function TodayCard({ today }: { today: Today }) {
             </div>
             {today.schoolDay && (
                 <dl className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-md bg-white/15 px-3 py-2">
-                        <dt className="font-medium opacity-80">Masuk</dt>
+                    <div className="rounded-md bg-white/10 px-3 py-2">
+                        <dt className="font-medium">Masuk</dt>
                         <dd className="text-label-lg tabular-nums">
                             {today.masuk ?? 'Belum'}
                         </dd>
                     </div>
-                    <div className="rounded-md bg-white/15 px-3 py-2">
-                        <dt className="font-medium opacity-80">Pulang</dt>
+                    <div className="rounded-md bg-white/10 px-3 py-2">
+                        <dt className="font-medium">Pulang</dt>
                         <dd className="text-label-lg tabular-nums">
                             {today.pulang ?? 'Belum'}
                         </dd>
@@ -315,8 +315,9 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                         {lesson.class} · {lesson.subject}
                                     </p>
                                     <p className="text-sm font-medium text-muted-foreground tabular-nums">
-                                        Jam ke-{lesson.period} ·{' '}
-                                        {lesson.starts_at}–{lesson.ends_at}
+                                        Jam ke-{lesson.period}
+                                        {lesson.starts_at &&
+                                            ` · ${lesson.starts_at}–${lesson.ends_at}`}
                                     </p>
                                 </div>
                                 {lesson.journal && (

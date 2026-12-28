@@ -46,7 +46,7 @@ class ReportController extends Controller
             'totalRow' => $totalRow ? array_values($totalRow) : null,
             'summary' => $totalRow ? $this->summary($rows, $totalRow) : null,
             'total' => count($rows),
-            'classes' => SchoolClass::whereHas('academicYear', fn ($q) => $q->where('is_active', true))->orderBy('grade')->orderBy('name')->get(['id', 'name']),
+            'classes' => SchoolClass::inActiveYear()->orderBy('grade')->orderBy('name')->get(['id', 'name']),
             'activities' => Activity::orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -95,12 +95,15 @@ class ReportController extends Controller
     /** @return array<string, mixed> */
     private function validated(Request $request, bool $preview = false): array
     {
+        // Rentang paling lama satu tahun; tanggal awal divalidasi dulu karena dipakai menghitung batasnya.
+        $from = $request->validate(['from' => ['required', 'date']])['from'];
+
         return $request->validate([
             'group' => ['required', 'in:guru,pegawai,kelas,sholat,kegiatan'],
             'school_class_id' => [$preview ? 'nullable' : 'required_if:group,kelas,sholat', 'nullable', 'integer', 'exists:school_classes,id'],
             'activity_id' => [$preview ? 'nullable' : 'required_if:group,kegiatan', 'nullable', 'integer', 'exists:activities,id'],
             'from' => ['required', 'date'],
-            'to' => ['required', 'date', 'after_or_equal:from', 'before_or_equal:'.Carbon::parse($request->string('from'))->addYear()->toDateString()],
+            'to' => ['required', 'date', 'after_or_equal:from', 'before_or_equal:'.Carbon::parse($from)->addYear()->toDateString()],
             'format' => ['nullable', 'in:xlsx'],
         ]);
     }

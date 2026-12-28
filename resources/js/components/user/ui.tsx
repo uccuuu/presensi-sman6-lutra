@@ -1,9 +1,9 @@
 import { format, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
 import type { ReactNode } from 'react';
+import { usePage } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
-import { usePage } from '@inertiajs/react';
 import {
     StudentFigure,
     StudentsIllustration,
@@ -120,6 +120,16 @@ export function EmptyState({
         </div>
     );
 }
+
+export const LEAVE_LABELS = {
+    izin: 'Izin',
+    sakit: 'Sakit',
+    cepat_pulang: 'Cepat pulang',
+    dinas_luar: 'Dinas luar',
+};
+
+/** Hari pelajaran; indeks 0 = Senin (ISO 1). */
+export const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
 /** "Senin, 14 Desember 2026" */
 export function longDate(date: string): string {

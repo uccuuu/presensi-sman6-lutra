@@ -20,6 +20,7 @@ type Summary = {
     date: string;
     groups: Record<'guru' | 'pegawai' | 'siswa', Group>;
     pending_leave_requests: number;
+    pending_student_leaves: number;
     late_today: { user_id: number; name: string; minutes: number }[];
     absent_today: { user_id: number; name: string }[];
     week: { date: string; percent: number }[];
@@ -215,9 +216,16 @@ function FollowUps({ summary }: { summary: Summary }) {
             ? [
                   {
                       key: 'leave',
-                      text: `${summary.pending_leave_requests} pengajuan menunggu persetujuan`,
-                      // Pengajuan guru dan tenaga kependidikan diputuskan Admin.
+                      text: `${summary.pending_leave_requests} pengajuan menunggu persetujuan admin`,
                       href: isAdmin ? approvals.url() : undefined,
+                  },
+              ]
+            : []),
+        ...(summary.pending_student_leaves
+            ? [
+                  {
+                      key: 'student-leave',
+                      text: `${summary.pending_student_leaves} pengajuan siswa menunggu wali kelas`,
                   },
               ]
             : []),

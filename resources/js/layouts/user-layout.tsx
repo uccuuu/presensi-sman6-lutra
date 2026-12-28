@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { SchoolIdentity } from '@/components/school-identity';
 import { SchoolLogo } from '@/components/school-logo';
 import {
@@ -12,10 +13,12 @@ import {
 } from '@/components/ui/sheet';
 import {
     ATTENDING_ROLES,
+    panelBarMenu,
     panelMenu,
     panelRoleLabel,
 } from '@/layouts/panel-nav';
 import type { NavItem } from '@/layouts/panel-nav';
+import { useFreshOnReturn, usePageLoading } from '@/hooks/use-page-loading';
 import { backHref, canGoBack } from '@/lib/back';
 import { cn } from '@/lib/utils';
 import {
@@ -55,7 +58,7 @@ const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin', 'pembina'];
 
 /** Menu sesuai peran (PU-03): siswa dan pegawai melihat Riwayat, guru Jurnal, wali kelas Kelas. */
 function useNav() {
-    const roles = usePage().props.auth.roles;
+    const { roles, prays } = usePage().props.auth;
     const isStudent = roles.includes('siswa');
     const isTeacher = roles.includes('guru');
     const isHomeroom = roles.includes('wali_kelas');
@@ -76,9 +79,13 @@ function useNav() {
         { label: 'Beranda', href: beranda.url(), icon: 'home' },
         { label: 'Jadwal', href: schedule.url(), icon: 'calendar_month' },
         { label: 'Riwayat', href: history.url(), icon: 'history' },
-        ...(isStudent
+        ...(prays
             ? ([
                   { label: 'Sholat', href: prayers.url(), icon: 'mosque' },
+              ] as NavItem[])
+            : []),
+        ...(isStudent
+            ? ([
                   { label: 'Kegiatan', href: activities.url(), icon: 'groups' },
               ] as NavItem[])
             : []),
@@ -123,7 +130,9 @@ function useScrolled() {
 }
 
 function useIsActive() {
-    const { url } = usePage();
+    const page = usePage();
+    // Menu yang diketuk langsung ditandai, tidak menunggu halamannya selesai dimuat.
+    const url = usePageLoading() ?? page.url;
 
     return (href: string) =>
         url === href ||
@@ -145,6 +154,10 @@ export default function UserLayout({
 }: Props) {
     const { url } = usePage();
     const scrolled = useScrolled();
+    const target = usePageLoading();
+    const reloading = target === url.split('?')[0]; // saringan atau halaman tabel: isi lama tetap terbaca
+    const leaving = target !== null && !reloading;
+    useFreshOnReturn();
 
     return (
         <div className="min-h-svh bg-background text-foreground min-[600px]:flex">
@@ -177,28 +190,32 @@ export default function UserLayout({
                                   : 'max-w-2xl',
                         )}
                     >
-                        {header ?? (
-                            <div className="flex min-w-0 items-center gap-1">
-                                {back && (
-                                    <Link
-                                        href={backHref(url, back)}
-                                        onClick={(event) => {
-                                            // Kembali ke halaman asal (mis. Jadwal -> Notifikasi -> Jadwal), bukan selalu ke alamat cadangan.
-                                            if (canGoBack()) {
-                                                event.preventDefault();
-                                                window.history.back();
-                                            }
-                                        }}
-                                        aria-label="Kembali"
-                                        className="-ml-3 inline-flex size-12 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                    >
-                                        <Icon name="arrow_back" />
-                                    </Link>
-                                )}
-                                <h1 className="truncate text-headline-sm min-[600px]:text-headline-md">
-                                    {title}
-                                </h1>
-                            </div>
+                        {leaving ? (
+                            <span className="h-6 w-40 animate-pulse rounded-sm bg-border" />
+                        ) : (
+                            (header ?? (
+                                <div className="flex min-w-0 items-center gap-1">
+                                    {back && (
+                                        <Link
+                                            href={backHref(url, back)}
+                                            onClick={(event) => {
+                                                // Kembali ke halaman asal (mis. Jadwal -> Notifikasi -> Jadwal), bukan selalu ke alamat cadangan.
+                                                if (canGoBack()) {
+                                                    event.preventDefault();
+                                                    window.history.back();
+                                                }
+                                            }}
+                                            aria-label="Kembali"
+                                            className="-ml-3 inline-flex size-12 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        >
+                                            <Icon name="arrow_back" />
+                                        </Link>
+                                    )}
+                                    <h1 className="truncate text-headline-sm min-[600px]:text-headline-md">
+                                        {title}
+                                    </h1>
+                                </div>
+                            ))
                         )}
                         <NotificationBell />
                     </div>
@@ -216,7 +233,19 @@ export default function UserLayout({
                               : 'max-w-2xl',
                     )}
                 >
-                    {children}
+                    {leaving && <PageSkeleton path={target} />}
+                    {/* Halaman asal disembunyikan, bukan dilepas: isian formulir tetap ada bila halaman tujuan gagal dimuat. */}
+                    <div
+                        hidden={leaving}
+                        aria-busy={reloading}
+                        className={cn(
+                            !leaving && 'contents',
+                            reloading &&
+                                '[&>*]:pointer-events-none [&>*]:opacity-60 [&>*]:transition-opacity',
+                        )}
+                    >
+                        {children}
+                    </div>
                 </main>
             </div>
 
@@ -484,7 +513,7 @@ function PanelBottomNav() {
     // Tutup daftar menu saat halaman berganti.
     useEffect(() => setOpen(false), [url]);
 
-    const shown = menu.slice(0, 4);
+    const shown = panelBarMenu(roles);
     const cols = [
         'grid-cols-1',
         'grid-cols-2',
@@ -543,10 +572,7 @@ function PanelBottomNav() {
                 </button>
             </div>
             <Sheet open={open} onOpenChange={setOpen}>
-                <SheetContent
-                    side="left"
-                    className="w-[min(20rem,85vw)] gap-0 overflow-y-auto bg-card p-4"
-                >
+                <SheetContent className="w-[min(20rem,85vw)] overflow-y-auto bg-card p-4">
                     <div className="mb-4 flex items-center gap-3 pr-10">
                         <SchoolLogo className="h-11 w-auto shrink-0" />
                         <div className="min-w-0">

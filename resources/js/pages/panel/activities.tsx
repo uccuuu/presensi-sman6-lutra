@@ -1,8 +1,15 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
-import { SessionChip, Table, TD, TH } from '@/components/panel/ui';
+import {
+    ACTIVITY_TYPES,
+    SessionChip,
+    TD,
+    TH,
+    Table,
+} from '@/components/panel/ui';
 import type { SessionState } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
@@ -51,11 +58,6 @@ type Props = {
     coaches: { id: number; name: string }[];
 };
 
-const TYPES = {
-    ekstrakurikuler: 'Ekstrakurikuler',
-    kokurikuler: 'Kokurikuler',
-};
-
 /** Kelola kelas kegiatan, anggota, dan sesi (PA-14, FR-ACT-01 sampai FR-ACT-03). */
 export default function Activities({
     activities,
@@ -80,7 +82,7 @@ export default function Activities({
                 >
                     <Button
                         type="button"
-                        className="mt-2 min-h-12"
+                        className="mt-2"
                         onClick={() => setEditing('new')}
                     >
                         <Icon name="add" />
@@ -131,7 +133,7 @@ export default function Activities({
                                         {activity.name}
                                     </span>
                                     <span className="block text-sm font-medium text-primary">
-                                        {TYPES[activity.type]} ·{' '}
+                                        {ACTIVITY_TYPES[activity.type]} ·{' '}
                                         {activity.members_count} siswa
                                     </span>
                                 </Link>
@@ -149,7 +151,7 @@ export default function Activities({
                                         </h2>
                                         <Chip
                                             tone="keterangan"
-                                            label={TYPES[current.type]}
+                                            label={ACTIVITY_TYPES[current.type]}
                                         />
                                     </div>
                                     <p className="text-sm font-medium text-muted-foreground">
@@ -162,7 +164,6 @@ export default function Activities({
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="min-h-12"
                                         onClick={() => setChoosing(true)}
                                     >
                                         <Icon name="groups" />
@@ -171,7 +172,6 @@ export default function Activities({
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        className="min-h-12"
                                         onClick={() => setEditing(current)}
                                     >
                                         <Icon name="edit" />
@@ -244,7 +244,7 @@ export default function Activities({
                                             </div>
                                             <Button
                                                 disabled={processing}
-                                                className="col-span-2 min-h-12"
+                                                className="col-span-2"
                                             >
                                                 {processing ? (
                                                     <Spinner />
@@ -391,8 +391,7 @@ function ActivityForm({
         >
             {({ processing, errors }) => (
                 <>
-                    <div className="grid gap-2">
-                        <Label htmlFor="name">Nama kegiatan</Label>
+                    <Field id="name" label="Nama kegiatan" error={errors.name}>
                         <Input
                             id="name"
                             name="name"
@@ -401,8 +400,7 @@ function ActivityForm({
                             maxLength={100}
                             required
                         />
-                        <InputError message={errors.name} />
-                    </div>
+                    </Field>
                     <div className="grid gap-2">
                         <span className="text-sm leading-none font-medium">
                             Jenis
@@ -418,8 +416,11 @@ function ActivityForm({
                             ]}
                         />
                     </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="coach_id">Pembina</Label>
+                    <Field
+                        id="coach_id"
+                        label="Pembina"
+                        error={errors.coach_id}
+                    >
                         <Select
                             id="coach_id"
                             name="coach_id"
@@ -432,9 +433,8 @@ function ActivityForm({
                                 </option>
                             ))}
                         </Select>
-                        <InputError message={errors.coach_id} />
-                    </div>
-                    <Button disabled={processing} className="min-h-12">
+                    </Field>
+                    <Button disabled={processing}>
                         {processing && <Spinner />}
                         Simpan
                     </Button>
@@ -529,7 +529,6 @@ function MembersDialog({
                 <Button
                     type="button"
                     disabled={saving}
-                    className="min-h-12"
                     onClick={() =>
                         router.put(
                             syncMembers.url(activity.id),

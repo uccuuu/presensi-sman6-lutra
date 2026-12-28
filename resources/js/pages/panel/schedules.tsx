@@ -1,9 +1,18 @@
 import { Form, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
-import { ConfirmDialog, Table, TD, TH } from '@/components/panel/ui';
+import { FileImportDialog } from '@/components/panel/file-import-dialog';
+import {
+    ConfirmDialog,
+    DeleteButton,
+    FormActions,
+    TD,
+    TH,
+    Table,
+    Toolbar,
+} from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -15,30 +24,33 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Select } from '@/components/user/form';
-import { EmptyState, Panel } from '@/components/user/ui';
+import { DAYS, EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import {
     destroy,
+    importMethod,
     index,
     store as storeSchedule,
+    template,
 } from '@/routes/panel/schedules';
 import { index as students } from '@/routes/panel/students';
 import { store as storeSubject } from '@/routes/panel/subjects';
 
 type Option = { id: number; name: string };
+
+/** "07:30–08:15", atau kosong bila waktu jam pelajaran belum diisi sekolah. */
+const time = (item: Schedule) =>
+    item.starts_at ? `${item.starts_at}–${item.ends_at}` : '';
 type Schedule = {
     id: number;
     day: number;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
     subject: string;
     teacher: string;
 };
-
-const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const time = (value: string) => value.replace(':', '.');
 
 /** Jadwal pelajaran per kelas (PA-11, FR-DATA-02). */
 export default function Schedules({
@@ -60,6 +72,7 @@ export default function Schedules({
     const [day, setDay] = useState(today >= 1 && today <= 6 ? today : 1);
     const [adding, setAdding] = useState(false);
     const [subjectsOpen, setSubjectsOpen] = useState(false);
+    const [importing, setImporting] = useState(false);
     const [removing, setRemoving] = useState<Schedule | null>(null);
     const className = classes.find((item) => item.id === classId)?.name;
     const rows = schedules.filter((item) => item.day === day);
@@ -71,7 +84,7 @@ export default function Schedules({
                     title="Belum ada kelas"
                     description="Buat tahun ajaran aktif dan kelasnya terlebih dulu di Data siswa dan kelas."
                 >
-                    <Button asChild className="mt-2 min-h-12">
+                    <Button asChild className="mt-2">
                         <Link href={students.url()}>
                             Buka data siswa dan kelas
                         </Link>
@@ -110,11 +123,10 @@ export default function Schedules({
                             ))}
                         </Select>
                     </div>
-                    <div className="grid grid-cols-2 gap-3 min-[600px]:flex">
+                    <Toolbar>
                         <Button
                             type="button"
                             variant="outline"
-                            className="min-h-12"
                             onClick={() => setSubjectsOpen(true)}
                         >
                             <Icon name="menu_book" />
@@ -122,13 +134,17 @@ export default function Schedules({
                         </Button>
                         <Button
                             type="button"
-                            className="min-h-12"
-                            onClick={() => setAdding(true)}
+                            variant="outline"
+                            onClick={() => setImporting(true)}
                         >
+                            <Icon name="upload_file" />
+                            Impor jadwal
+                        </Button>
+                        <Button type="button" onClick={() => setAdding(true)}>
                             <Icon name="add" />
                             Tambah jadwal
                         </Button>
-                    </div>
+                    </Toolbar>
                 </div>
             </Panel>
 
@@ -163,7 +179,7 @@ export default function Schedules({
                 >
                     <Button
                         type="button"
-                        className="mt-2 min-h-12"
+                        className="mt-2"
                         onClick={() => setAdding(true)}
                     >
                         <Icon name="add" />
@@ -186,8 +202,9 @@ export default function Schedules({
                                         {item.subject}
                                     </p>
                                     <p className="truncate text-sm font-medium text-muted-foreground">
-                                        {time(item.starts_at)}–
-                                        {time(item.ends_at)} · {item.teacher}
+                                        {[time(item), item.teacher]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </p>
                                 </div>
                                 <DeleteButton
@@ -222,7 +239,7 @@ export default function Schedules({
                                         'whitespace-nowrap text-muted-foreground tabular-nums',
                                     )}
                                 >
-                                    {time(item.starts_at)}–{time(item.ends_at)}
+                                    {time(item) || '-'}
                                 </td>
                                 <td className={cn(TD, 'text-base font-medium')}>
                                     {item.subject}
@@ -303,29 +320,27 @@ export default function Schedules({
                                     </Field>
                                     <Field
                                         id="starts_at"
-                                        label="Jam mulai"
+                                        label="Jam mulai (opsional)"
                                         error={errors.starts_at}
                                     >
                                         <Input
                                             id="starts_at"
                                             name="starts_at"
                                             type="time"
-                                            required
                                             defaultValue={
-                                                rows.at(-1)?.ends_at ?? '07:30'
+                                                rows.at(-1)?.ends_at ?? ''
                                             }
                                         />
                                     </Field>
                                     <Field
                                         id="ends_at"
-                                        label="Jam selesai"
+                                        label="Jam selesai (opsional)"
                                         error={errors.ends_at}
                                     >
                                         <Input
                                             id="ends_at"
                                             name="ends_at"
                                             type="time"
-                                            required
                                         />
                                     </Field>
                                 </div>
@@ -379,23 +394,10 @@ export default function Schedules({
                                         ))}
                                     </Select>
                                 </Field>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        className="min-h-12"
-                                        onClick={() => setAdding(false)}
-                                    >
-                                        Batal
-                                    </Button>
-                                    <Button
-                                        disabled={processing}
-                                        className="min-h-12"
-                                    >
-                                        {processing && <Spinner />}
-                                        Simpan
-                                    </Button>
-                                </div>
+                                <FormActions
+                                    processing={processing}
+                                    onCancel={() => setAdding(false)}
+                                />
                             </>
                         )}
                     </Form>
@@ -445,7 +447,7 @@ export default function Schedules({
                                     />
                                     <Button
                                         disabled={processing}
-                                        className="min-h-12 shrink-0"
+                                        className="shrink-0"
                                     >
                                         {processing ? (
                                             <Spinner />
@@ -461,6 +463,19 @@ export default function Schedules({
                     </Form>
                 </DialogContent>
             </Dialog>
+
+            <FileImportDialog
+                open={importing}
+                onClose={() => setImporting(false)}
+                title="Impor jadwal pelajaran"
+                description="Unggah berkas jadwal dari Waka Kurikulum apa adanya (sheet DESIGN, SUSUN, dan JAM MASUK). Kode guru, kelas dan wali kelas, mapel, jadwal, dan jam pelajaran ikut terisi. Jadwal kelas yang ada di berkas diganti seluruhnya."
+                templateUrl={template.url()}
+                templateLabel="Unduh jadwal (format Waka)"
+                form={importMethod.form()}
+                fileLabel="Pilih berkas jadwal dari Waka"
+                accept=".xlsx"
+                hint=".xlsx, paling besar 5 MB"
+            />
 
             <ConfirmDialog
                 open={removing !== null}
@@ -478,44 +493,5 @@ export default function Schedules({
                 }
             />
         </UserLayout>
-    );
-}
-
-function Field({
-    id,
-    label,
-    error,
-    children,
-}: {
-    id: string;
-    label: string;
-    error?: string;
-    children: ReactNode;
-}) {
-    return (
-        <div className="grid content-start gap-2">
-            <Label htmlFor={id}>{label}</Label>
-            {children}
-            <InputError message={error} />
-        </div>
-    );
-}
-
-function DeleteButton({
-    label,
-    onClick,
-}: {
-    label: string;
-    onClick: () => void;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={label}
-            className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-md text-destructive hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-        >
-            <Icon name="delete" />
-        </button>
     );
 }

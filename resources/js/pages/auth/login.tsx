@@ -1,7 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
-import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
 import { Button } from '@/components/ui/button';
 import {
@@ -94,8 +93,6 @@ export default function Login({ status }: Props) {
                     </>
                 )}
             </Form>
-
-            <PasskeyVerify />
         </>
     );
 }

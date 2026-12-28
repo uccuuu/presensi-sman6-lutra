@@ -120,4 +120,25 @@ class PrayerAttendanceTest extends TestCase
         $this->assertSame(['dhuha' => 'tidak_sholat', 'dzuhur' => 'hadir'], $prayed->student->prayerAttendances()->orderBy('type')->pluck('status', 'type')->all());
         $this->assertSame(0, $girl->student->prayerAttendances()->count());
     }
+
+    public function test_non_muslim_students_and_students_on_leave_are_not_marked_or_reminded()
+    {
+        $christian = $this->student('L');
+        $christian->student->update(['religion' => 'Kristen']);
+        $sick = $this->student('L');
+        $sick->leaveRequests()->create(['type' => 'sakit', 'starts_on' => '2027-01-04', 'ends_on' => '2027-01-04', 'reason' => 'Demam'])
+            ->forceFill(['status' => 'disetujui'])->save();
+        $missed = $this->student('L');
+
+        Carbon::setTestNow('2027-01-04 13:05:00');
+        $this->artisan('presensi:tandai-tidak-sholat')->assertSuccessful();
+
+        $this->assertSame(0, $christian->student->prayerAttendances()->count());
+        $this->assertSame(0, $sick->student->prayerAttendances()->count());
+        $this->assertSame(['dhuha', 'dzuhur'], $missed->student->prayerAttendances()->orderBy('type')->pluck('type')->all());
+
+        $this->actingAs($christian)->get(route('prayers.index'))->assertForbidden();
+        $this->actingAs($christian)->get(route('beranda'))->assertInertia(fn ($page) => $page->where('auth.prays', false)->has('prayers', 0));
+        $this->pray($christian)->assertForbidden();
+    }
 }

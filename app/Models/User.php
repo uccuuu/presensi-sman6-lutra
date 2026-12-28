@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,8 +17,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Laravel\Fortify\Contracts\PasskeyUser;
-use Laravel\Fortify\PasskeyAuthenticatable;
+use Illuminate\Validation\ValidationException;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -29,7 +31,6 @@ use Spatie\Permission\Traits\HasRoles;
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $initial_password sandi awal (terenkripsi) sampai pengguna menggantinya
- * @property bool $must_change_password
  * @property int $device_limit
  * @property bool $is_active
  * @property string|null $remember_token
@@ -38,16 +39,11 @@ use Spatie\Permission\Traits\HasRoles;
  */
 #[Fillable(['name', 'username', 'email', 'password'])]
 #[Hidden(['password', 'initial_password', 'avatar_path', 'remember_token'])]
-class User extends Authenticatable implements PasskeyUser
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasPushSubscriptions, HasRoles, Notifiable, PasskeyAuthenticatable;
+    use HasFactory, HasPushSubscriptions, HasRoles, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     /** @var list<string> */
     protected $appends = ['avatar'];
 
@@ -63,15 +59,45 @@ class User extends Authenticatable implements PasskeyUser
             : null);
     }
 
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'initial_password' => 'encrypted',
-            'must_change_password' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Tanpa izin, sakit, atau dinas luar yang disetujui pada tanggal ini.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function notOnLeave(Builder $query, string $date): void
+    {
+        $query->whereDoesntHave('leaveRequests', fn ($q) => $q->approvedOn($date)->whereIn('type', ['izin', 'sakit', 'dinas_luar']));
+    }
+
+    /**
+     * Sekolah hanya punya satu kepala sekolah aktif; akun lama dinonaktifkan dulu sebelum menambah atau mengaktifkan yang baru.
+     * shortcut: tanpa kunci baris, dua admin yang menyimpan pada detik yang sama bisa lolos; cukup untuk satu sekolah.
+     */
+    public static function ensureNoActivePrincipal(?self $except = null): void
+    {
+        $taken = self::role(Role::KepalaSekolah->value)->where('is_active', true)
+            ->when($except, fn ($query) => $query->whereKeyNot($except->id))->exists();
+        if ($taken) {
+            throw ValidationException::withMessages(['role' => 'Sudah ada akun kepala sekolah yang aktif. Nonaktifkan akun lama terlebih dahulu.']);
+        }
+    }
+
+    /** Kunci penghitung salah sandi per akun; dihapus saat login berhasil atau sandi direset admin. */
+    public static function lockKey(string $username): string
+    {
+        return 'gagal-masuk:'.$username;
     }
 
     /**

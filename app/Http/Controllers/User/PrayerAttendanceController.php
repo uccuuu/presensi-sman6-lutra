@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Presensi sholat siswa (FR-PRAY-01 sampai FR-PRAY-03). */
@@ -21,7 +20,8 @@ class PrayerAttendanceController extends Controller
     public function store(Request $request): RedirectResponse
     {
         Gate::authorize('attend');
-        $student = $request->user()->student ?? abort(403, 'Presensi sholat hanya untuk siswa.');
+        $student = $request->user()->student;
+        abort_unless($student?->prays() ?? false, 403, 'Presensi sholat hanya untuk siswa beragama Islam.');
 
         $isHadir = $request->input('status') !== 'berhalangan';
         $data = $request->validate([
@@ -71,9 +71,7 @@ class PrayerAttendanceController extends Controller
             OnSiteCheck::fail("Anda sudah absen sholat {$data['type']} hari ini.");
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Presensi sholat tercatat pukul '.$now->format('H:i').'.']);
-
-        return back();
+        return $this->success('Presensi sholat tercatat pukul '.$now->format('H:i').'.');
     }
 
     /** Tautan bertanda tangan 10 menit untuk swafoto sholat. */
@@ -87,8 +85,7 @@ class PrayerAttendanceController extends Controller
     public function photo(PrayerAttendance $prayer): StreamedResponse
     {
         Gate::authorize('viewPhoto', $prayer);
-        abort_unless($prayer->photo_path && Storage::disk('local')->exists($prayer->photo_path), 404);
 
-        return Storage::disk('local')->response($prayer->photo_path, headers: ['Cache-Control' => 'private, no-store']);
+        return $this->privateFile($prayer->photo_path);
     }
 }
