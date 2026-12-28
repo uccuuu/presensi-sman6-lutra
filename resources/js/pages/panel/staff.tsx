@@ -43,6 +43,7 @@ type Kind = 'guru' | 'pegawai';
 type Person = {
     user_id: number;
     nip: string;
+    code: number | null;
     name: string;
     gender: 'L' | 'P' | null;
     homeroom: string | null;
@@ -88,6 +89,7 @@ export default function Staff({
     const detail = (person: Person) =>
         kind === 'guru'
             ? [
+                  person.code && `Kode ${person.code}`,
                   person.position,
                   person.homeroom && `Wali kelas ${person.homeroom}`,
               ]
@@ -217,6 +219,9 @@ export default function Staff({
                                 </th>
                                 <th className={TH}>Jabatan</th>
                                 {kind === 'guru' && (
+                                    <th className={TH}>Kode</th>
+                                )}
+                                {kind === 'guru' && (
                                     <th className={TH}>Wali kelas</th>
                                 )}
                                 <th className={TH}>Status</th>
@@ -244,6 +249,11 @@ export default function Staff({
                                     {genderLabel(person.gender)}
                                 </td>
                                 <td className={TD}>{person.position || '-'}</td>
+                                {kind === 'guru' && (
+                                    <td className={cn(TD, 'tabular-nums')}>
+                                        {person.code ?? '-'}
+                                    </td>
+                                )}
                                 {kind === 'guru' && (
                                     <td className={TD}>
                                         {person.homeroom || '-'}
@@ -392,7 +402,7 @@ function PersonFields({
             )}
             <Field
                 id="position"
-                label="Jabatan (opsional)"
+                label={kind === 'guru' ? 'Jabatan' : 'Jabatan (opsional)'}
                 error={errors.position}
             >
                 <Input
@@ -400,16 +410,41 @@ function PersonFields({
                     name="position"
                     defaultValue={person?.position ?? ''}
                     maxLength={100}
+                    required={kind === 'guru'}
                     placeholder={
                         kind === 'guru'
-                            ? 'Contoh: Wakasek kurikulum'
+                            ? 'Contoh: Guru mata pelajaran'
                             : 'Contoh: Tata usaha'
                     }
                 />
-                <p className="text-sm font-medium text-muted-foreground">
-                    Kosongkan bila tidak ada; tampil sebagai "-".
-                </p>
+                {kind !== 'guru' && (
+                    <p className="text-sm font-medium text-muted-foreground">
+                        Kosongkan bila tidak ada; tampil sebagai "-".
+                    </p>
+                )}
             </Field>
+            {kind === 'guru' && (
+                <Field
+                    id="code"
+                    label="Kode guru (opsional)"
+                    error={errors.code}
+                >
+                    <Input
+                        id="code"
+                        name="code"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={999}
+                        defaultValue={person?.code ?? ''}
+                        className="w-32"
+                    />
+                    <p className="text-sm font-medium text-muted-foreground">
+                        Nomor guru di pembagian tugas, dipakai saat impor jadwal
+                        pelajaran.
+                    </p>
+                </Field>
+            )}
         </>
     );
 }

@@ -33,8 +33,8 @@ type Lesson = {
     class: string;
     subject: string;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
     journal: boolean;
 };
 
@@ -240,14 +240,14 @@ function TodayCard({ today }: { today: Today }) {
             </div>
             {today.schoolDay && (
                 <dl className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-md bg-white/15 px-3 py-2">
-                        <dt className="font-medium opacity-80">Masuk</dt>
+                    <div className="rounded-md bg-white/10 px-3 py-2">
+                        <dt className="font-medium">Masuk</dt>
                         <dd className="text-label-lg tabular-nums">
                             {today.masuk ?? 'Belum'}
                         </dd>
                     </div>
-                    <div className="rounded-md bg-white/15 px-3 py-2">
-                        <dt className="font-medium opacity-80">Pulang</dt>
+                    <div className="rounded-md bg-white/10 px-3 py-2">
+                        <dt className="font-medium">Pulang</dt>
                         <dd className="text-label-lg tabular-nums">
                             {today.pulang ?? 'Belum'}
                         </dd>
@@ -315,8 +315,9 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                         {lesson.class} · {lesson.subject}
                                     </p>
                                     <p className="text-sm font-medium text-muted-foreground tabular-nums">
-                                        Jam ke-{lesson.period} ·{' '}
-                                        {lesson.starts_at}–{lesson.ends_at}
+                                        Jam ke-{lesson.period}
+                                        {lesson.starts_at &&
+                                            ` · ${lesson.starts_at}–${lesson.ends_at}`}
                                     </p>
                                 </div>
                                 {lesson.journal && (

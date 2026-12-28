@@ -133,7 +133,7 @@ export function Pagination({
 type Credentials = {
     username: string;
     password: string;
-    must_change?: boolean;
+    once?: boolean;
 };
 
 /**
@@ -165,8 +165,8 @@ export function CredentialsDialog() {
             <DialogContent>
                 <DialogTitle>Username dan sandi awal</DialogTitle>
                 <DialogDescription>
-                    {credentials?.must_change
-                        ? 'Sandi hanya ditampilkan sekali. Pengguna wajib menggantinya saat masuk pertama.'
+                    {credentials?.once
+                        ? 'Sandi hanya ditampilkan sekali. Pengguna bisa menggantinya sendiri di Profil.'
                         : 'Berikan ke pengguna. Sandi ini bisa dilihat lagi di dialog ubah data selama pengguna belum menggantinya.'}
                 </DialogDescription>
                 {credentials && (
@@ -301,9 +301,11 @@ export function Toolbar({ children }: { children: ReactNode }) {
 export function FormActions({
     processing,
     onCancel,
+    label = 'Simpan',
 }: {
     processing: boolean;
     onCancel: () => void;
+    label?: string;
 }) {
     return (
         <div className="grid grid-cols-2 gap-3">
@@ -312,7 +314,7 @@ export function FormActions({
             </Button>
             <Button disabled={processing}>
                 {processing && <Spinner />}
-                Simpan
+                {label}
             </Button>
         </div>
     );
