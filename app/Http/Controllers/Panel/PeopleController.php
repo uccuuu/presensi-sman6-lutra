@@ -110,6 +110,7 @@ class PeopleController extends Controller
             ->through(fn (Teacher|Staff $person) => [
                 'user_id' => $person->user_id,
                 'nip' => $person->nip,
+                'code' => $person instanceof Teacher ? $person->code : null,
                 'name' => $person->user->name ?? '',
                 'gender' => $person instanceof Teacher ? $person->gender : null,
                 'homeroom' => $person instanceof Teacher ? $person->homeroomClasses->pluck('name')->join(', ') : null,
@@ -154,7 +155,7 @@ class PeopleController extends Controller
                 ...Arr::only($data, self::STUDENT_CARD_FIELDS)]),
             Role::Pegawai => $user->staff?->update(['position' => $data['position'] ?? null]),
             Role::Pembina => null,
-            default => $user->teacher?->update(['gender' => $data['gender'], 'position' => $data['position'] ?? null]),
+            default => $user->teacher?->update(['gender' => $data['gender'], 'code' => $data['code'] ?? null, 'position' => $data['position'] ?? null]),
         };
 
         activity('akun')->causedBy($request->user())->performedOn($user)->withProperties($data)->log("Data {$user->name} diubah");
@@ -374,6 +375,8 @@ class PeopleController extends Controller
                 Role::Pegawai => ['nullable', 'string', 'max:100'],
                 default => null,
             },
+            'code' => $role === Role::Guru
+                ? ['nullable', 'integer', 'between:1,999', Rule::unique('teachers', 'code')->ignore($user?->teacher?->id)] : null,
             // Biodata kartu pelajar: sama dengan kolom templat impor siswa.
             ...($role === Role::Siswa ? [
                 'nis' => ['nullable', 'alpha_num', 'max:30', Rule::unique('students', 'nis')->ignore($user?->student?->id)],
