@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/sheet';
 import {
     ATTENDING_ROLES,
+    panelBarMenu,
     panelMenu,
     panelRoleLabel,
 } from '@/layouts/panel-nav';
@@ -512,7 +513,7 @@ function PanelBottomNav() {
     // Tutup daftar menu saat halaman berganti.
     useEffect(() => setOpen(false), [url]);
 
-    const shown = menu.slice(0, 4);
+    const shown = panelBarMenu(roles);
     const cols = [
         'grid-cols-1',
         'grid-cols-2',
