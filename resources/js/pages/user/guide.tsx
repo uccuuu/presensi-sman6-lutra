@@ -1,3 +1,4 @@
+import { Icon } from '@/components/icon';
 import { Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { beranda } from '@/routes';
@@ -72,8 +73,23 @@ const SECTIONS = [
         steps: [
             'Pastikan Anda berada di dalam area sekolah dan GPS ponsel aktif.',
             'Ketuk tombol Absen, pilih jenis presensi, lalu tunggu titik Anda masuk ke area di peta.',
-            'Ambil swafoto dengan wajah di dalam garis bantu, lalu kirim.',
+            'Hadapkan wajah ke kamera di tempat yang terang, ketuk Ambil foto, pastikan wajah terlihat jelas (atau ketuk Ulangi foto), lalu ketuk Kirim presensi.',
             'Tidak bisa hadir? Buat pengajuan izin atau sakit beserta surat orang tua.',
+        ],
+    },
+    {
+        title: 'Aktifkan notifikasi',
+        art: (
+            <div className="flex h-28 items-center justify-center">
+                <span className="inline-flex size-20 items-center justify-center rounded-full bg-card text-primary shadow-card">
+                    <Icon name="notifications" className="text-5xl" />
+                </span>
+            </div>
+        ),
+        steps: [
+            'Buka halaman Profil, ketuk Aktifkan notifikasi, lalu pilih Izinkan saat browser meminta izin.',
+            'Khusus iPhone: gunakan iOS 16.4 atau lebih baru dan buka aplikasi dari ikon di Layar Utama, bukan langsung dari Safari.',
+            'Pada sebagian ponsel Android, mode hemat baterai dapat menunda notifikasi. Anda tetap dapat memeriksa daftar notifikasi di dalam aplikasi.',
         ],
     },
 ];
@@ -82,7 +98,7 @@ const SECTIONS = [
 export default function Guide() {
     return (
         <UserLayout title="Panduan" back={beranda.url()}>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
                 {SECTIONS.map((section) => (
                     <section
                         key={section.title}
