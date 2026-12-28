@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -24,15 +26,31 @@ class LeaveRequest extends Model
         return ['starts_on' => 'date:Y-m-d', 'ends_on' => 'date:Y-m-d', 'decided_at' => 'datetime'];
     }
 
+    /**
+     * Pengajuan yang disetujui dan mencakup tanggal ini.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function approvedOn(Builder $query, string $date): void
+    {
+        $query->where('status', 'disetujui')->whereDate('starts_on', '<=', $date)->whereDate('ends_on', '>=', $date);
+    }
+
+    /**
+     * Diputuskan admin: pengajuan guru dan tenaga kependidikan, serta siswa yang kelasnya belum punya wali kelas.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function decidedByAdmin(Builder $query): void
+    {
+        $query->whereDoesntHave('user.student.schoolClass.homeroomTeacher');
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
-    }
-
-    /** @return BelongsTo<User, $this> */
-    public function approver(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'approver_id');
     }
 }

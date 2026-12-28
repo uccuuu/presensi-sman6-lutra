@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,9 +15,9 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
-use Laravel\Fortify\Contracts\PasskeyUser;
-use Laravel\Fortify\PasskeyAuthenticatable;
-use Laravel\Fortify\TwoFactorAuthenticatable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use NotificationChannels\WebPush\HasPushSubscriptions;
 use Spatie\Permission\Traits\HasRoles;
 
@@ -27,28 +30,20 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read string|null $avatar
  * @property Carbon|null $email_verified_at
  * @property string $password
- * @property bool $must_change_password
+ * @property string|null $initial_password sandi awal (terenkripsi) sampai pengguna menggantinya
  * @property int $device_limit
  * @property bool $is_active
- * @property string|null $two_factor_secret
- * @property string|null $two_factor_recovery_codes
- * @property Carbon|null $two_factor_confirmed_at
  * @property string|null $remember_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 #[Fillable(['name', 'username', 'email', 'password'])]
-#[Hidden(['password', 'avatar_path', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable implements PasskeyUser
+#[Hidden(['password', 'initial_password', 'avatar_path', 'remember_token'])]
+class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasPushSubscriptions, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasPushSubscriptions, HasRoles, Notifiable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     /** @var list<string> */
     protected $appends = ['avatar'];
 
@@ -64,15 +59,61 @@ class User extends Authenticatable implements PasskeyUser
             : null);
     }
 
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'two_factor_confirmed_at' => 'datetime',
-            'must_change_password' => 'boolean',
+            'initial_password' => 'encrypted',
             'is_active' => 'boolean',
         ];
+    }
+
+    /**
+     * Tanpa izin, sakit, atau dinas luar yang disetujui pada tanggal ini.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function notOnLeave(Builder $query, string $date): void
+    {
+        $query->whereDoesntHave('leaveRequests', fn ($q) => $q->approvedOn($date)->whereIn('type', ['izin', 'sakit', 'dinas_luar']));
+    }
+
+    /**
+     * Sekolah hanya punya satu kepala sekolah aktif; akun lama dinonaktifkan dulu sebelum menambah atau mengaktifkan yang baru.
+     * shortcut: tanpa kunci baris, dua admin yang menyimpan pada detik yang sama bisa lolos; cukup untuk satu sekolah.
+     */
+    public static function ensureNoActivePrincipal(?self $except = null): void
+    {
+        $taken = self::role(Role::KepalaSekolah->value)->where('is_active', true)
+            ->when($except, fn ($query) => $query->whereKeyNot($except->id))->exists();
+        if ($taken) {
+            throw ValidationException::withMessages(['role' => 'Sudah ada akun kepala sekolah yang aktif. Nonaktifkan akun lama terlebih dahulu.']);
+        }
+    }
+
+    /** Kunci penghitung salah sandi per akun; dihapus saat login berhasil atau sandi direset admin. */
+    public static function lockKey(string $username): string
+    {
+        return 'gagal-masuk:'.$username;
+    }
+
+    /**
+     * Putus semua sesi akun ini (kecuali sesi $keep) dan batalkan cookie "ingat saya", mis. setelah sandi
+     * diganti atau direset, supaya orang yang sempat mencuri sandi atau sesi ikut keluar.
+     */
+    public function endSessions(?string $keep = null): void
+    {
+        $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))
+                ->where('user_id', $this->getKey())
+                ->when($keep, fn ($query) => $query->where('id', '!=', $keep))
+                ->delete();
+        }
     }
 
     /** @return HasMany<Device, $this> */

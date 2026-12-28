@@ -4,7 +4,7 @@
     Ditulis langsung di HTML agar tampil sebelum JS dan CSS aplikasi termuat.
 --}}
 <link rel="preload" as="image" href="/images/logo-sekolah.png?v=2">
-<style>
+<style nonce="{{ Vite::cspNonce() }}">
     #splash { display: none; }
     html.splash, html.splash body { background-color: #2a73f5; }
     html.splash #splash {
@@ -97,7 +97,7 @@
     @keyframes splash-fade { from { opacity: 0; } to { opacity: 1; } }
     @keyframes splash-out { to { transform: scale(1.18); opacity: 0; } }
 </style>
-<script>
+<script nonce="{{ Vite::cspNonce() }}">
     (function () {
         var KEY = 'presensi:splash';
         try {
@@ -155,7 +155,10 @@
             var app = document.getElementById('app');
             if (!app || app.firstElementChild) return whenReady();
             var mo = new MutationObserver(function () {
-                if (app.firstElementChild) { mo.disconnect(); whenReady(); }
+                if (!app.firstElementChild) return;
+                mo.disconnect();
+                // Tugas terpisah: membaca document.fonts.ready memaksa hitung tata letak, jangan digabung dengan render React.
+                setTimeout(whenReady);
             });
             mo.observe(app, { childList: true });
         });

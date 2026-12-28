@@ -5,6 +5,7 @@ namespace Tests\Feature\User;
 use App\Enums\Role;
 use App\Http\Controllers\User\AttendanceController;
 use App\Models\AcademicYear;
+use App\Models\Activity;
 use App\Models\Attendance;
 use App\Models\SchoolClass;
 use App\Models\Teacher;
@@ -70,11 +71,17 @@ class SelfieTest extends TestCase
     {
         $old = $this->attendance('2026-12-15');
         $current = $this->attendance('2027-01-05');
+        Storage::disk('local')->put('selfies/kegiatan.webp', 'x');
+        $activity = Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler'])->sessions()
+            ->create(['date' => '2026-12-15', 'starts_at' => '13:30', 'ends_at' => '15:00'])->attendances()
+            ->create(['student_id' => $this->student->student->id, 'recorded_at' => '2026-12-15 13:35:00', 'photo_path' => 'selfies/kegiatan.webp']);
 
         $this->artisan('presensi:hapus-swafoto')->assertSuccessful();
 
         Storage::disk('local')->assertMissing('selfies/2026-12-15.webp');
         Storage::disk('local')->assertExists('selfies/2027-01-05.webp');
+        Storage::disk('local')->assertMissing('selfies/kegiatan.webp');
+        $this->assertNull($activity->refresh()->photo_path);
         $this->assertNull($old->refresh()->photo_path);
         $this->assertNotNull($current->refresh()->photo_path);
         $this->assertDatabaseCount('attendances', 2);

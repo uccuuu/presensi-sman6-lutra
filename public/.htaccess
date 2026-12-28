@@ -1,3 +1,12 @@
+# Hanya index.php yang boleh dijalankan; berkas PHP lain di folder ini (mis. webshell) ditolak.
+Require all granted
+<FilesMatch "\.(php\d?|phtml|phar)$">
+    Require all denied
+</FilesMatch>
+<Files "index.php">
+    Require all granted
+</Files>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

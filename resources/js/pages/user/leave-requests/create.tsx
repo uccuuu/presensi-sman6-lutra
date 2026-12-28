@@ -1,10 +1,10 @@
 import { Form, router } from '@inertiajs/react';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
@@ -404,10 +404,11 @@ export default function CreateLeaveRequest({
                             </p>
                         ) : (
                             <div className="grid gap-3 min-[400px]:grid-cols-2">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="starts_on">
-                                        Dari tanggal
-                                    </Label>
+                                <Field
+                                    id="starts_on"
+                                    label="Dari tanggal"
+                                    error={errors.starts_on}
+                                >
                                     <Input
                                         id="starts_on"
                                         name="starts_on"
@@ -420,12 +421,12 @@ export default function CreateLeaveRequest({
                                         }
                                         required
                                     />
-                                    <InputError message={errors.starts_on} />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="ends_on">
-                                        Sampai tanggal
-                                    </Label>
+                                </Field>
+                                <Field
+                                    id="ends_on"
+                                    label="Sampai tanggal"
+                                    error={errors.ends_on}
+                                >
                                     <Input
                                         id="ends_on"
                                         name="ends_on"
@@ -436,8 +437,7 @@ export default function CreateLeaveRequest({
                                         key={start}
                                         required
                                     />
-                                    <InputError message={errors.ends_on} />
-                                </div>
+                                </Field>
                             </div>
                         )}
                         {type === 'cepat_pulang' && (
@@ -459,8 +459,11 @@ export default function CreateLeaveRequest({
                             </>
                         )}
 
-                        <div className="grid gap-2">
-                            <Label htmlFor="reason">Keterangan</Label>
+                        <Field
+                            id="reason"
+                            label="Keterangan"
+                            error={errors.reason}
+                        >
                             <textarea
                                 id="reason"
                                 name="reason"
@@ -470,8 +473,7 @@ export default function CreateLeaveRequest({
                                 placeholder="Tuliskan alasan pengajuan"
                                 className="rounded-md border border-input bg-background px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:bg-card focus-visible:ring-1 focus-visible:ring-primary"
                             />
-                            <InputError message={errors.reason} />
-                        </div>
+                        </Field>
 
                         {type !== 'cepat_pulang' && (
                             <div className="grid gap-2">

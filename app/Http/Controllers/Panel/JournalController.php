@@ -50,7 +50,7 @@ class JournalController extends Controller
             'teachers' => Teacher::with('user:id,name')->get()
                 ->map(fn (Teacher $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
                 ->sortBy('name')->values(),
-            'classes' => SchoolClass::whereHas('academicYear', fn ($q) => $q->where('is_active', true))
+            'classes' => SchoolClass::inActiveYear()
                 ->orderBy('grade')->orderBy('name')->get(['id', 'name']),
         ]);
     }

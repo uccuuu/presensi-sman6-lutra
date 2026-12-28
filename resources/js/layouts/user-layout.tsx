@@ -2,6 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
+import { PageSkeleton } from '@/components/page-skeleton';
 import { SchoolIdentity } from '@/components/school-identity';
 import { SchoolLogo } from '@/components/school-logo';
 import {
@@ -16,6 +17,7 @@ import {
     panelRoleLabel,
 } from '@/layouts/panel-nav';
 import type { NavItem } from '@/layouts/panel-nav';
+import { useFreshOnReturn, usePageLoading } from '@/hooks/use-page-loading';
 import { backHref, canGoBack } from '@/lib/back';
 import { cn } from '@/lib/utils';
 import {
@@ -55,7 +57,7 @@ const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin', 'pembina'];
 
 /** Menu sesuai peran (PU-03): siswa dan pegawai melihat Riwayat, guru Jurnal, wali kelas Kelas. */
 function useNav() {
-    const roles = usePage().props.auth.roles;
+    const { roles, prays } = usePage().props.auth;
     const isStudent = roles.includes('siswa');
     const isTeacher = roles.includes('guru');
     const isHomeroom = roles.includes('wali_kelas');
@@ -76,9 +78,13 @@ function useNav() {
         { label: 'Beranda', href: beranda.url(), icon: 'home' },
         { label: 'Jadwal', href: schedule.url(), icon: 'calendar_month' },
         { label: 'Riwayat', href: history.url(), icon: 'history' },
-        ...(isStudent
+        ...(prays
             ? ([
                   { label: 'Sholat', href: prayers.url(), icon: 'mosque' },
+              ] as NavItem[])
+            : []),
+        ...(isStudent
+            ? ([
                   { label: 'Kegiatan', href: activities.url(), icon: 'groups' },
               ] as NavItem[])
             : []),
@@ -105,6 +111,9 @@ function useNav() {
     };
 }
 
+// Panel admin berisi tabel lebar: memakai lebar layar sampai 1600 px agar tidak sempit di monitor lebar.
+const PANEL_WIDTH = 'max-w-[100rem]';
+
 function useScrolled() {
     const [scrolled, setScrolled] = useState(false);
 
@@ -120,7 +129,9 @@ function useScrolled() {
 }
 
 function useIsActive() {
-    const { url } = usePage();
+    const page = usePage();
+    // Menu yang diketuk langsung ditandai, tidak menunggu halamannya selesai dimuat.
+    const url = usePageLoading() ?? page.url;
 
     return (href: string) =>
         url === href ||
@@ -142,6 +153,10 @@ export default function UserLayout({
 }: Props) {
     const { url } = usePage();
     const scrolled = useScrolled();
+    const target = usePageLoading();
+    const reloading = target === url.split('?')[0]; // saringan atau halaman tabel: isi lama tetap terbaca
+    const leaving = target !== null && !reloading;
+    useFreshOnReturn();
 
     return (
         <div className="min-h-svh bg-background text-foreground min-[600px]:flex">
@@ -167,33 +182,39 @@ export default function UserLayout({
                             header
                                 ? 'h-[66px] pt-[2px] min-[600px]:h-[70px] min-[600px]:pt-[6px] min-[840px]:h-[72px] min-[840px]:pt-[8px]'
                                 : 'h-14 min-[600px]:h-16',
-                            width === 'wide'
-                                ? 'max-w-5xl 2xl:max-w-6xl'
-                                : 'max-w-2xl',
+                            panel
+                                ? PANEL_WIDTH
+                                : width === 'wide'
+                                  ? 'max-w-5xl 2xl:max-w-6xl'
+                                  : 'max-w-2xl',
                         )}
                     >
-                        {header ?? (
-                            <div className="flex min-w-0 items-center gap-1">
-                                {back && (
-                                    <Link
-                                        href={backHref(url, back)}
-                                        onClick={(event) => {
-                                            // Kembali ke halaman asal (mis. Jadwal -> Notifikasi -> Jadwal), bukan selalu ke alamat cadangan.
-                                            if (canGoBack()) {
-                                                event.preventDefault();
-                                                window.history.back();
-                                            }
-                                        }}
-                                        aria-label="Kembali"
-                                        className="-ml-3 inline-flex size-12 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                                    >
-                                        <Icon name="arrow_back" />
-                                    </Link>
-                                )}
-                                <h1 className="truncate text-headline-sm min-[600px]:text-headline-md">
-                                    {title}
-                                </h1>
-                            </div>
+                        {leaving ? (
+                            <span className="h-6 w-40 animate-pulse rounded-sm bg-border" />
+                        ) : (
+                            (header ?? (
+                                <div className="flex min-w-0 items-center gap-1">
+                                    {back && (
+                                        <Link
+                                            href={backHref(url, back)}
+                                            onClick={(event) => {
+                                                // Kembali ke halaman asal (mis. Jadwal -> Notifikasi -> Jadwal), bukan selalu ke alamat cadangan.
+                                                if (canGoBack()) {
+                                                    event.preventDefault();
+                                                    window.history.back();
+                                                }
+                                            }}
+                                            aria-label="Kembali"
+                                            className="-ml-3 inline-flex size-12 shrink-0 items-center justify-center rounded-md hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                        >
+                                            <Icon name="arrow_back" />
+                                        </Link>
+                                    )}
+                                    <h1 className="truncate text-headline-sm min-[600px]:text-headline-md">
+                                        {title}
+                                    </h1>
+                                </div>
+                            ))
                         )}
                         <NotificationBell />
                     </div>
@@ -204,12 +225,26 @@ export default function UserLayout({
                         // DESIGN.md 6.2 dan 6.5: margin 16/24/32 px (kiri = kanan), ruang bawah 96 px + area aman di atas navigasi bawah.
                         // Atas 4/8 px: header menyatu dengan latar, jadi teks judul ke kartu pertama sekitar 22-28 px.
                         'mx-auto flex w-full flex-col gap-4 pt-1 pr-[calc(1rem+env(safe-area-inset-right))] pb-[calc(6rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] min-[600px]:pt-2 min-[600px]:pr-[calc(1.5rem+env(safe-area-inset-right))] min-[600px]:pb-[calc(2.5rem+env(safe-area-inset-bottom))] min-[600px]:pl-6 min-[840px]:pr-[calc(2rem+env(safe-area-inset-right))] min-[840px]:pl-8',
-                        width === 'wide'
-                            ? 'max-w-5xl 2xl:max-w-6xl'
-                            : 'max-w-2xl',
+                        panel
+                            ? PANEL_WIDTH
+                            : width === 'wide'
+                              ? 'max-w-5xl 2xl:max-w-6xl'
+                              : 'max-w-2xl',
                     )}
                 >
-                    {children}
+                    {leaving && <PageSkeleton path={target} />}
+                    {/* Halaman asal disembunyikan, bukan dilepas: isian formulir tetap ada bila halaman tujuan gagal dimuat. */}
+                    <div
+                        hidden={leaving}
+                        aria-busy={reloading}
+                        className={cn(
+                            !leaving && 'contents',
+                            reloading &&
+                                '[&>*]:pointer-events-none [&>*]:opacity-60 [&>*]:transition-opacity',
+                        )}
+                    >
+                        {children}
+                    </div>
                 </main>
             </div>
 
@@ -268,7 +303,7 @@ function SideNav() {
                         href={link.href}
                         aria-current={isActive(link.href) ? 'page' : undefined}
                         className={cn(
-                            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-label-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:text-label-lg',
+                            'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md px-1 text-label-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:justify-start min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:py-2 min-[840px]:text-label-md',
                             isActive(link.href)
                                 ? 'bg-accent text-primary'
                                 : 'text-muted-foreground hover:bg-accent hover:text-foreground',
@@ -361,7 +396,7 @@ function PanelSideNav() {
     const menu = panelMenu(roles);
 
     return (
-        <aside className="sticky top-0 hidden h-svh w-[calc(7rem+env(safe-area-inset-left))] shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-card pt-[calc(1rem+env(safe-area-inset-top))] pr-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] min-[600px]:flex min-[840px]:w-[calc(16rem+env(safe-area-inset-left))] min-[840px]:pr-4 min-[840px]:pl-[calc(1rem+env(safe-area-inset-left))]">
+        <aside className="sticky top-0 hidden h-svh w-[calc(7rem+env(safe-area-inset-left))] shrink-0 flex-col gap-4 overflow-y-auto border-r border-border bg-card pt-[calc(1rem+env(safe-area-inset-top))] pr-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] min-[600px]:flex min-[840px]:w-[calc(16rem+env(safe-area-inset-left))] min-[840px]:pr-4 min-[840px]:pl-[calc(1rem+env(safe-area-inset-left))] min-[1280px]:w-[calc(18rem+env(safe-area-inset-left))]">
             <div className="flex items-center justify-center gap-3 min-[840px]:justify-start min-[840px]:px-1">
                 <SchoolLogo className="h-11 w-auto shrink-0" />
                 <div className="hidden min-w-0 min-[840px]:block">
@@ -403,7 +438,8 @@ function PanelLink({ link, active }: { link: NavItem; active: boolean }) {
             <span className="max-w-full truncate min-[840px]:hidden">
                 {link.short ?? link.label}
             </span>
-            <span className="hidden max-w-full truncate min-[840px]:inline">
+            {/* Label panjang (Data guru dan pegawai) turun ke baris kedua, tidak terpotong. */}
+            <span className="hidden min-w-0 leading-snug min-[840px]:line-clamp-2">
                 {link.label}
             </span>
             {active && (
@@ -535,10 +571,7 @@ function PanelBottomNav() {
                 </button>
             </div>
             <Sheet open={open} onOpenChange={setOpen}>
-                <SheetContent
-                    side="left"
-                    className="w-[min(20rem,85vw)] gap-0 overflow-y-auto bg-card p-4"
-                >
+                <SheetContent className="w-[min(20rem,85vw)] overflow-y-auto bg-card p-4">
                     <div className="mb-4 flex items-center gap-3 pr-10">
                         <SchoolLogo className="h-11 w-auto shrink-0" />
                         <div className="min-w-0">

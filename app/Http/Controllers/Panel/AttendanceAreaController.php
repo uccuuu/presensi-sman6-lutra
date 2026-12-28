@@ -19,24 +19,29 @@ use Inertia\Response;
 /** Pengaturan area absensi (FR-AREA-01 sampai FR-AREA-05). */
 class AttendanceAreaController extends Controller
 {
-    /** Super Admin menyimpan polygon dasar dan batas akurasi GPS. */
     /** Area absensi sederhana (PA-06): kepala sekolah memperluas atau memperkecil area per 5 m. */
     public function index(): Response
     {
         Gate::authorize('adjust-area');
-        $area = AttendanceArea::first();
 
         return Inertia::render('panel/area', [
-            'area' => $area ? [
-                'geojson' => $area->base_geojson,
-                'expansion_m' => $area->expansion_m,
-                'accuracy_limit_m' => $area->accuracy_limit_m,
-            ] : null,
+            'area' => AttendanceArea::forMap(),
             'maxExpansion' => AttendanceArea::MAX_EXPANSION_M,
             'step' => AttendanceArea::EXPANSION_STEP_M,
         ]);
     }
 
+    /** Penggambaran area absensi (PA-17): Super Admin menaruh titik sudut di peta satelit. */
+    public function draw(): Response
+    {
+        Gate::authorize('draw-area');
+
+        return Inertia::render('panel/area-draw', [
+            'area' => AttendanceArea::forMap(),
+        ]);
+    }
+
+    /** Super Admin menyimpan polygon dasar dan batas akurasi GPS. */
     public function updateBase(Request $request): RedirectResponse
     {
         Gate::authorize('draw-area');
@@ -59,12 +64,11 @@ class AttendanceAreaController extends Controller
         }
 
         $area = AttendanceArea::firstOrNew();
-        $this->save($request, $area, [
+
+        return $this->save($request, $area, [
             'base_geojson' => ['type' => 'Polygon', 'coordinates' => [$ring]],
             'accuracy_limit_m' => $data['accuracy_limit_m'],
         ], 'Area dasar diperbarui');
-
-        return back();
     }
 
     /** Kepala Sekolah atau Super Admin memperluas atau memperkecil area per 5 meter. */
@@ -80,13 +84,11 @@ class AttendanceAreaController extends Controller
         $area = AttendanceArea::first()
             ?? throw ValidationException::withMessages(['expansion_m' => 'Area dasar belum digambar oleh Super Admin.']);
 
-        $this->save($request, $area, ['expansion_m' => $data['expansion_m']], 'Perluasan area diubah');
-
-        return back();
+        return $this->save($request, $area, ['expansion_m' => $data['expansion_m']], 'Perluasan area diubah');
     }
 
     /** @param  array<string, mixed>  $changes */
-    private function save(Request $request, AttendanceArea $area, array $changes, string $description): void
+    private function save(Request $request, AttendanceArea $area, array $changes, string $description): RedirectResponse
     {
         $old = $area->only(array_keys($changes));
         $area->fill($changes);
@@ -104,6 +106,6 @@ class AttendanceAreaController extends Controller
             new AttendanceAreaChanged($request->user(), $description),
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => $description.'.']);
+        return $this->success($description.'.');
     }
 }

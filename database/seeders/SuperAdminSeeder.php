@@ -25,7 +25,6 @@ class SuperAdminSeeder extends Seeder
             $user->forceFill([
                 'name' => 'Super Admin',
                 'password' => $password,
-                'must_change_password' => true,
             ])->save();
         }
 

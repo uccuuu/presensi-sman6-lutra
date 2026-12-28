@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Tests\TestCase;
@@ -23,7 +24,7 @@ class PeopleImportTest extends TestCase
     {
         parent::setUp();
         $this->seed(RoleSeeder::class);
-        $this->admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
     }
 
     /** @param  list<array<string, mixed>>  $rows */
@@ -40,14 +41,27 @@ class PeopleImportTest extends TestCase
         $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
         $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
 
-        $response = $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
-            ['Nama' => 'Andi', 'NISN' => 71234567, 'Jenis Kelamin' => 'L', 'Kelas' => 'X-1'],
-            ['Nama' => 'Bunga', 'NISN' => '0080000002', 'Jenis Kelamin' => 'P', 'Kelas' => ''],
+        // Kelas dipilih di halaman impor, bukan ditulis di Excel: semua baris masuk kelas itu.
+        $response = $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['school_class_id' => $class->id, 'file' => $this->xlsx([
+            ['Nama' => 'Andi', 'NISN' => 71234567, 'Jenis Kelamin' => 'L'],
+            ['Nama' => 'Bunga', 'NISN' => '0080000002', 'Jenis Kelamin' => 'P'],
         ])]);
 
         $response->assertOk()->assertHeader('cache-control', 'no-store, private');
         $this->assertSame($class->id, User::where('username', '0071234567')->firstOrFail()->student?->school_class_id);
-        $this->assertTrue(User::where('username', '0080000002')->exists());
+        $this->assertSame($class->id, User::where('username', '0080000002')->firstOrFail()->student?->school_class_id);
+        $this->assertDatabaseHas('activity_log', ['description' => 'Impor 2 akun siswa ke kelas X-1']);
+
+        // Tanpa kelas tetap boleh; kelas tahun ajaran lain ditolak.
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
+            ['Nama' => 'Cici', 'NISN' => '0080000003', 'Jenis Kelamin' => 'P'],
+        ])])->assertOk();
+        $this->assertNull(User::where('username', '0080000003')->firstOrFail()->student?->school_class_id);
+        $old = AcademicYear::create(['name' => '2025/2026', 'starts_on' => '2025-07-14', 'ends_on' => '2026-06-30']);
+        $oldClass = SchoolClass::create(['academic_year_id' => $old->id, 'name' => 'X-9', 'grade' => 10]);
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['school_class_id' => $oldClass->id, 'file' => $this->xlsx([
+            ['Nama' => 'Dedi', 'NISN' => '0080000004', 'Jenis Kelamin' => 'L'],
+        ])])->assertSessionHasErrors('school_class_id');
 
         $rows = SimpleExcelReader::create($response->baseResponse->getFile()->getPathname(), 'xlsx')->getRows()->all();
         $this->assertCount(2, $rows);
@@ -55,11 +69,76 @@ class PeopleImportTest extends TestCase
         $this->assertNotEmpty($rows[0]['sandi_awal']);
     }
 
-    public function test_one_bad_row_cancels_the_whole_import()
+    public function test_valid_rows_are_saved_and_failed_rows_are_reported()
+    {
+        $response = $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
+            ['nama' => 'Andi', 'nisn' => '0071234567', 'jenis_kelamin' => 'L'],
+            ['nama' => 'Budi', 'nisn' => '0071234568', 'jenis_kelamin' => 'X'],
+            ['nama' => 'Cici', 'nisn' => '0071234569', 'jenis_kelamin' => 'P'],
+        ])])->assertOk()->assertHeader('X-Import-Saved', '2')->assertHeader('X-Import-Failed', '1');
+
+        $this->assertSame(['0071234567', '0071234569'], User::whereNot('id', $this->admin->id)->orderBy('username')->pluck('username')->all());
+
+        $path = $response->baseResponse->getFile()->getPathname();
+        $this->assertCount(2, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Akun')->getRows()->all());
+        $failed = SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Gagal')->getRows()->all();
+        $this->assertCount(1, $failed);
+        $this->assertSame('3', (string) $failed[0]['Baris']);
+        $this->assertSame('Budi', $failed[0]['Nama']);
+        $this->assertStringContainsStringIgnoringCase('jenis kelamin', $failed[0]['Alasan']);
+    }
+
+    public function test_template_has_dropdowns_examples_and_no_data_rows()
+    {
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
+        $response = $this->actingAs($this->admin)->get(route('panel.import.template', 'guru'))->assertOk();
+        $path = $response->baseResponse->getFile()->getPathname();
+
+        $zip = new \ZipArchive;
+        $zip->open($path);
+        $sheet = (string) $zip->getFromName('xl/worksheets/sheet1.xml');
+        $this->assertStringContainsString('type="list"', $sheet);
+        $this->assertStringContainsString('Pilihan', $sheet);
+        $this->assertNotFalse($zip->locateName('xl/comments1.xml'));
+        $zip->close();
+
+        // Baris kosong berformat Teks tidak terbaca sebagai data, jadi templat kosong = 0 baris.
+        $this->assertCount(0, SimpleExcelReader::create($path, 'xlsx')->getRows()->all());
+        $choices = SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Pilihan')->getRows()->all();
+        $this->assertSame(['Laki-laki', 'Perempuan'], array_values(array_filter(array_column($choices, 'Jenis Kelamin'))));
+        $this->assertContains('X-1', array_column($choices, 'Wali Kelas'));
+        $this->assertSame('Contoh', SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->getHeaders()[3]);
+    }
+
+    public function test_full_gender_words_registered_rows_and_duplicate_nis()
+    {
+        $first = [
+            ['Nama' => 'Andi Saputra', 'NISN' => '0071234567', 'NIS' => '2024001', 'Jenis Kelamin' => 'Laki-laki', 'Alamat' => 'Desa Baloli, Kec. Masamba, Kab. Luwu Utara'],
+            ['Nama' => 'Cici', 'NISN' => '0071234569', 'NIS' => '2024002', 'Jenis Kelamin' => 'perempuan'],
+        ];
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx($first)])
+            ->assertOk()->assertHeader('X-Import-Saved', '2');
+        $this->assertDatabaseHas('students', ['nisn' => '0071234569', 'gender' => 'P']);
+        $this->assertDatabaseHas('students', ['nisn' => '0071234567', 'address' => 'Desa Baloli, Kec. Masamba, Kab. Luwu Utara']);
+
+        // Berkas yang sama diunggah lagi dengan satu baris baru: hanya baris baru yang masuk.
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([...$first,
+            ['Nama' => 'Dedi', 'NISN' => '0071234570', 'NIS' => '2024003', 'Jenis Kelamin' => 'L'],
+            ['Nama' => 'Eka', 'NISN' => '0071234571', 'NIS' => '2024001', 'Jenis Kelamin' => 'P'],
+        ])])->assertOk()->assertHeader('X-Import-Saved', '1')->assertHeader('X-Import-Existing', '2')->assertHeader('X-Import-Failed', '1');
+        $this->assertDatabaseMissing('students', ['nisn' => '0071234571']);
+
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx($first)])
+            ->assertSessionHasErrors('file');
+        $this->assertStringContainsString('sudah terdaftar', session('errors')->first('file'));
+    }
+
+    public function test_nothing_is_saved_when_every_row_fails()
     {
         $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
-            ['nama' => 'Andi', 'nisn' => '0071234567', 'jenis_kelamin' => 'L', 'kelas' => ''],
-            ['nama' => 'Budi', 'nisn' => '0071234567', 'jenis_kelamin' => 'X', 'kelas' => 'XII-9'],
+            ['nama' => 'Andi', 'nisn' => '0071234567', 'jenis_kelamin' => 'L'],
+            ['nama' => 'Budi', 'nisn' => '0071234567', 'jenis_kelamin' => 'L'],
         ])])->assertSessionHasErrors('file');
 
         $this->assertSame(1, User::count());
@@ -75,12 +154,97 @@ class PeopleImportTest extends TestCase
 
     public function test_template_download_and_access()
     {
-        $this->actingAs($this->admin)->get(route('panel.import.template', 'pegawai'))->assertOk();
+        $response = $this->actingAs($this->admin)->get(route('panel.import.template', 'siswa'))->assertOk();
+        $path = $response->baseResponse->getFile()->getPathname();
+        $this->assertSame(
+            ['Nama', 'NISN', 'NIS', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Alamat'],
+            SimpleExcelReader::create($path, 'xlsx')->getHeaders(),
+        );
+        $this->assertCount(8, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->getRows()->all());
 
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.import.template', 'siswa'))->assertForbidden();
-        $this->actingAs($guru)->get(route('panel.import.index'))->assertForbidden();
-        $this->actingAs($this->admin)->get(route('panel.import.index', ['jenis' => 'pegawai']))
-            ->assertInertia(fn ($page) => $page->component('panel/import')->where('kind', 'pegawai')->where('columns', ['nama', 'nip', 'jabatan']));
+        $this->actingAs($this->admin)->get(route('panel.staff.index', ['jenis' => 'pegawai']))
+            ->assertInertia(fn ($page) => $page->component('panel/staff')->where('importColumns.1.key', 'nip')->where('importColumns.1.required', true)->has('importColumns', 3));
+        $this->actingAs($this->admin)->get(route('panel.students.index'))
+            ->assertInertia(fn ($page) => $page->has('importColumns', 8)->where('importColumns.0.label', 'Nama'));
+    }
+
+    public function test_student_biodata_is_imported_with_readable_headers_and_dates()
+    {
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
+
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
+            ['Nama' => 'Andi', 'NISN' => '0071234567', 'NIS' => 2401, 'Jenis Kelamin' => 'L',
+                'Tempat Lahir' => 'Masamba', 'Tanggal Lahir' => '14/05/2009', 'Agama' => 'islam', 'Alamat' => 'Jl. Poros Masamba'],
+            ['Nama' => 'Bunga', 'NISN' => '0071234568', 'NIS' => '', 'Jenis Kelamin' => 'P',
+                'Tempat Lahir' => '', 'Tanggal Lahir' => new \DateTimeImmutable('2009-01-02'), 'Agama' => '', 'Alamat' => ''],
+        ])])->assertOk();
+
+        $andi = User::where('username', '0071234567')->firstOrFail()->student;
+        $this->assertSame('2401', $andi?->nis);
+        $this->assertSame('Masamba', $andi?->birth_place);
+        $this->assertSame('2009-05-14', $andi?->birth_date?->toDateString());
+        $this->assertSame('Islam', $andi?->religion);
+        $this->assertSame('2009-01-02', User::where('username', '0071234568')->firstOrFail()->student?->birth_date?->toDateString());
+    }
+
+    public function test_invalid_biodata_is_reported_per_row()
+    {
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
+            ['Nama' => 'Andi', 'NISN' => '0071234567', 'Jenis Kelamin' => 'L', 'Tanggal Lahir' => '31/02/2009', 'Agama' => 'Islam'],
+            ['Nama' => 'Budi', 'NISN' => '0071234568', 'Jenis Kelamin' => 'L', 'Tanggal Lahir' => '', 'Agama' => 'Lainnya'],
+        ])])->assertSessionHasErrors('file');
+
+        $errors = session('errors')->first('file');
+        $this->assertStringContainsString('Baris 2: Tanggal lahir harus sel tanggal Excel', $errors);
+        $this->assertStringContainsString('Baris 3:', $errors);
+        $this->assertSame(1, User::count());
+    }
+
+    public function test_teacher_import_sets_homeroom_class_and_role()
+    {
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
+
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'guru'), ['file' => $this->xlsx([
+            ['Nama' => 'Bu Rina', 'NIP' => '198001012005012003', 'Jenis Kelamin' => 'P', 'Jabatan' => 'Wakasek kurikulum', 'Kode Guru' => '', 'Wali Kelas' => 'X-1'],
+            ['Nama' => 'Pak Andi', 'NIP' => '198101012006011004', 'Jenis Kelamin' => 'L', 'Jabatan' => 'Guru mata pelajaran', 'Kode Guru' => 7, 'Wali Kelas' => ''],
+            ['Nama' => 'Pak Dedi', 'NIP' => '198101012006011005', 'Jenis Kelamin' => 'L', 'Jabatan' => '', 'Kode Guru' => '', 'Wali Kelas' => ''],
+        ])])->assertOk();
+        $this->assertDatabaseHas('teachers', ['nip' => '198001012005012003', 'position' => 'Wakasek kurikulum']);
+        $this->assertDatabaseHas('teachers', ['nip' => '198101012006011004', 'position' => 'Guru mata pelajaran', 'code' => 7]);
+        $this->assertDatabaseMissing('teachers', ['nip' => '198101012006011005']); // jabatan guru wajib
+
+        // Jenis kelamin guru wajib.
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'guru'), ['file' => $this->xlsx([
+            ['Nama' => 'Pak Budi', 'NIP' => '198301012008011006', 'Jenis Kelamin' => ''],
+        ])])->assertSessionHasErrors('file');
+
+        $rina = User::where('username', '198001012005012003')->firstOrFail();
+        $this->assertTrue($rina->hasRole(Role::WaliKelas->value));
+        $this->assertSame($rina->teacher?->id, $class->fresh()?->homeroom_teacher_id);
+        $this->assertFalse(User::where('username', '198101012006011004')->firstOrFail()->hasRole(Role::WaliKelas->value));
+
+        // Kelas yang sudah punya wali kelas ditolak.
+        $this->actingAs($this->admin)->post(route('panel.import.store', 'guru'), ['file' => $this->xlsx([
+            ['Nama' => 'Bu Sari', 'NIP' => '198201012007012005', 'Jenis Kelamin' => 'P', 'Jabatan' => 'Guru mata pelajaran', 'Wali Kelas' => 'X-1'],
+        ])])->assertSessionHasErrors('file');
+        $this->assertStringContainsString('belum punya wali kelas', session('errors')->first('file'));
+    }
+
+    public function test_dialog_gets_json_errors_and_the_old_page_is_gone()
+    {
+        $this->actingAs($this->admin)->postJson(route('panel.import.store', 'siswa'), ['file' => $this->xlsx([
+            ['Nama' => 'Andi', 'NISN' => '0071234567', 'Jenis Kelamin' => 'X'],
+        ])])->assertStatus(422)->assertJsonPath('errors.file.0', fn (string $message) => str_contains($message, 'Baris 2'));
+
+        $this->actingAs($this->admin)->postJson(route('panel.import.store', 'siswa'), ['school_class_id' => 999, 'file' => $this->xlsx([
+            ['Nama' => 'Andi', 'NISN' => '0071234567', 'Jenis Kelamin' => 'L'],
+        ])])->assertStatus(422)->assertJsonValidationErrors('school_class_id');
+
+        $this->assertFalse(Route::has('panel.import.index'));
+        $this->assertSame(0, User::whereHas('student')->count());
     }
 }

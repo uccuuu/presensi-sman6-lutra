@@ -4,9 +4,11 @@ namespace Tests\Feature\Auth;
 
 use App\Actions\BindDevice;
 use App\Enums\Role;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class DeviceBindingTest extends TestCase
@@ -77,9 +79,41 @@ class DeviceBindingTest extends TestCase
     public function test_admins_are_not_bound_to_a_device()
     {
         $this->seed(RoleSeeder::class);
-        $admin = User::factory()->withTwoFactor()->create()->assignRole(Role::Admin->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $admin->devices()->create(['token_hash' => hash('sha256', 'laptop-kantor')]);
 
         $this->login($admin, 'laptop-rumah')->assertSessionHasNoErrors();
+    }
+
+    public function test_every_role_stays_logged_in_after_one_login()
+    {
+        $this->seed(RoleSeeder::class);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+        $student = User::factory()->create()->assignRole(Role::Siswa->value);
+        $credentials = fn (User $user) => ['username' => $user->username, 'password' => 'password', 'remember' => 'on'];
+
+        $this->post(route('login.store'), $credentials($admin))->assertCookie(auth()->guard('web')->getRecallerName());
+        auth()->logout();
+        $this->post(route('login.store'), $credentials($student))->assertCookie(auth()->guard('web')->getRecallerName());
+    }
+
+    public function test_removing_a_device_ends_the_sessions_of_that_account()
+    {
+        config(['session.driver' => 'database']);
+        $this->seed(RoleSeeder::class);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+        $student = User::factory()->create()->assignRole(Role::Siswa->value);
+        $device = $student->devices()->create(['token_hash' => hash('sha256', 'hp-hilang')]);
+        DB::table('sessions')->insert(['id' => 'sesi-hp-hilang', 'user_id' => $student->id, 'payload' => '', 'last_activity' => time()]);
+
+        $this->actingAs($admin)->delete(route('panel.accounts.destroy-device', [$student, $device->id]))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('sessions', ['id' => 'sesi-hp-hilang']);
+    }
+
+    public function test_login_page_clears_the_encrypted_browser_history()
+    {
+        $this->withHeaders(['X-Inertia' => 'true', 'X-Inertia-Version' => app(HandleInertiaRequests::class)->version(request())])
+            ->get(route('login'))->assertJson(['clearHistory' => true, 'encryptHistory' => true]);
     }
 }

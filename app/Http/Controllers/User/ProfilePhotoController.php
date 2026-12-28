@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -12,13 +13,13 @@ use Intervention\Image\Format;
 use Intervention\Image\Laravel\Facades\Image;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Foto profil pilihan pengguna sendiri; terlihat oleh semua pengguna yang sudah masuk. */
+/** Foto profil: siswa dan tenaga kependidikan hanya melihat fotonya sendiri, pembina anggota kegiatannya, guru dan pengelola semua. */
 class ProfilePhotoController extends Controller
 {
     public function update(Request $request): RedirectResponse
     {
         $request->validate([
-            'photo' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200'],
+            'photo' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200,max_width=4096,max_height=4096'],
         ]);
 
         // Diencode ulang: potong pas foto 2x3 (400x600 piksel, sesuai kotak foto kartu pelajar), buang metadata EXIF termasuk lokasi.
@@ -36,7 +37,7 @@ class ProfilePhotoController extends Controller
             Storage::disk('local')->delete($old);
         }
 
-        return back()->with('success', 'Foto profil diperbarui.');
+        return $this->success('Foto profil diperbarui.');
     }
 
     public function destroy(Request $request): RedirectResponse
@@ -48,16 +49,17 @@ class ProfilePhotoController extends Controller
             $user->forceFill(['avatar_path' => null])->save();
         }
 
-        return back()->with('success', 'Foto profil dihapus.');
+        return $this->success('Foto profil dihapus.');
     }
 
-    public function show(User $user): StreamedResponse
+    public function show(Request $request, User $user): StreamedResponse
     {
-        abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
+        $viewer = $request->user() ?? abort(403);
+        abort_unless($user->is($viewer)
+            || $viewer->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value, Role::KepalaSekolah->value, Role::Guru->value, Role::WaliKelas->value])
+            || $user->student?->activities()->where('coach_id', $viewer->id)->exists(), 403);
 
         // URL memuat versi (?v=), jadi aman disimpan lama di cache peramban pengguna.
-        return Storage::disk('local')->response($user->avatar_path, headers: [
-            'Cache-Control' => 'private, max-age=604800, immutable',
-        ]);
+        return $this->privateFile($user->avatar_path, 'private, max-age=604800, immutable');
     }
 }

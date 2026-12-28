@@ -10,6 +10,7 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import { Chip } from '@/components/user/ui';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { cn } from '@/lib/utils';
@@ -129,11 +130,15 @@ export function Pagination({
     );
 }
 
-type Credentials = { username: string; password: string };
+type Credentials = {
+    username: string;
+    password: string;
+    once?: boolean;
+};
 
 /**
- * Username dan sandi awal yang dikirim sekali lewat flash setelah akun dibuat atau sandi direset.
- * Sandi tidak disimpan di server, jadi dialog ini satu-satunya kesempatan menyalinnya.
+ * Username dan sandi awal lewat flash setelah akun dibuat, sandi direset, atau sandi awal dilihat lagi.
+ * Akun admin: sandi tidak disimpan dan wajib diganti. Peran lain: sandi awal bisa dilihat lagi sampai diganti.
  */
 export function CredentialsDialog() {
     const [credentials, setCredentials] = useState<Credentials | null>(null);
@@ -160,8 +165,9 @@ export function CredentialsDialog() {
             <DialogContent>
                 <DialogTitle>Username dan sandi awal</DialogTitle>
                 <DialogDescription>
-                    Sandi hanya ditampilkan sekali. Pengguna wajib menggantinya
-                    saat masuk pertama.
+                    {credentials?.once
+                        ? 'Sandi hanya ditampilkan sekali. Pengguna bisa menggantinya sendiri di Profil.'
+                        : 'Berikan ke pengguna. Sandi ini bisa dilihat lagi di dialog ubah data selama pengguna belum menggantinya.'}
                 </DialogDescription>
                 {credentials && (
                     <div className="flex flex-col gap-4">
@@ -181,7 +187,6 @@ export function CredentialsDialog() {
                         </dl>
                         <Button
                             type="button"
-                            className="min-h-12"
                             onClick={() =>
                                 copy(
                                     `Username: ${credentials.username}\nSandi awal: ${credentials.password}`,
@@ -238,23 +243,78 @@ export function SearchInput({
     );
 }
 
-/** Tombol ikon ubah 48 px di ujung baris tabel atau kartu. */
-export function EditButton({
+type IconButtonProps = { label: string; onClick: () => void };
+
+function IconButton({
+    icon,
     label,
+    className,
     onClick,
-}: {
-    label: string;
-    onClick: () => void;
-}) {
+}: IconButtonProps & { icon: IconName; className: string }) {
     return (
         <button
             type="button"
             onClick={onClick}
             aria-label={label}
-            className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-md text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className={cn(
+                'inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                className,
+            )}
         >
-            <Icon name="edit" />
+            <Icon name={icon} />
         </button>
+    );
+}
+
+/** Tombol ikon ubah 48 px di ujung baris tabel atau kartu. */
+export function EditButton(props: IconButtonProps) {
+    return (
+        <IconButton
+            icon="edit"
+            className="text-primary hover:bg-accent"
+            {...props}
+        />
+    );
+}
+
+/** Tombol ikon hapus 48 px; selalu diikuti ConfirmDialog. */
+export function DeleteButton(props: IconButtonProps) {
+    return (
+        <IconButton
+            icon="delete"
+            className="text-destructive hover:bg-destructive/10"
+            {...props}
+        />
+    );
+}
+
+/** Deretan tombol tindakan di atas tabel: bertumpuk di HP kecil, dua kolom di HP, sebaris mulai tablet. */
+export function Toolbar({ children }: { children: ReactNode }) {
+    return (
+        <div className="grid gap-3 min-[380px]:grid-cols-2 min-[600px]:flex min-[600px]:flex-wrap max-[599px]:[&>*]:gap-1.5 max-[599px]:[&>*]:px-2 max-[599px]:[&>*]:text-label-md">
+            {children}
+        </div>
+    );
+}
+
+/** Pasangan tombol Batal dan Simpan di kaki formulir dialog. */
+export function FormActions({
+    processing,
+    onCancel,
+}: {
+    processing: boolean;
+    onCancel: () => void;
+}) {
+    return (
+        <div className="grid grid-cols-2 gap-3">
+            <Button type="button" variant="outline" onClick={onCancel}>
+                Batal
+            </Button>
+            <Button disabled={processing}>
+                {processing && <Spinner />}
+                Simpan
+            </Button>
+        </div>
     );
 }
 
@@ -278,22 +338,16 @@ export function ConfirmDialog({
 }) {
     return (
         <Dialog open={open} onOpenChange={(value) => !value && onCancel()}>
-            <DialogContent>
+            <DialogContent size="sm">
                 <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>{description}</DialogDescription>
                 <div className="grid grid-cols-2 gap-3">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        className="min-h-12"
-                        onClick={onCancel}
-                    >
+                    <Button type="button" variant="outline" onClick={onCancel}>
                         Batal
                     </Button>
                     <Button
                         type="button"
                         variant={destructive ? 'destructive' : 'default'}
-                        className="min-h-12"
                         onClick={onConfirm}
                     >
                         {confirm}
@@ -311,7 +365,7 @@ export const ROLE_LABELS: Record<string, string> = {
     guru: 'Guru',
     wali_kelas: 'Wali kelas',
     pembina: 'Pembina',
-    pegawai: 'Pegawai',
+    pegawai: 'Tenaga kependidikan',
     siswa: 'Siswa',
 };
 
@@ -331,4 +385,28 @@ export function SessionChip({ state }: { state: SessionState }) {
     const [tone, icon, label] = SESSION_STATES[state];
 
     return <Chip tone={tone} icon={icon} label={label} />;
+}
+
+export function ActiveChip({ active }: { active: boolean }) {
+    return active ? (
+        <Chip tone="hadir" icon="check_circle" label="Aktif" />
+    ) : (
+        <Chip tone="netral" icon="schedule" label="Nonaktif" />
+    );
+}
+
+export const ACTIVITY_TYPES = {
+    ekstrakurikuler: 'Ekstrakurikuler',
+    kokurikuler: 'Kokurikuler',
+};
+
+/** Muat ulang halaman daftar dengan saringan baru; nilai kosong tidak ikut di alamat. */
+export function applyFilters(url: string, filters: Record<string, unknown>) {
+    router.get(
+        url,
+        Object.fromEntries(
+            Object.entries(filters).filter(([, value]) => value),
+        ) as Record<string, string>,
+        { preserveState: true, replace: true },
+    );
 }

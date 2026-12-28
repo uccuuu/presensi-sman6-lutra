@@ -13,7 +13,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Inertia\Inertia;
 
 /** Koreksi presensi dengan alasan dan jejak pengubah (FR-COR-01 sampai FR-COR-05). */
 class CorrectionController extends Controller
@@ -46,9 +45,7 @@ class CorrectionController extends Controller
             ->withProperties(['old' => $old, 'new' => $status->only(['status', 'late_minutes']), 'reason' => $data['reason']])
             ->log("Koreksi status harian {$target->name} tanggal {$date->toDateString()}");
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Koreksi tersimpan.']);
-
-        return back();
+        return $this->success('Koreksi tersimpan.');
     }
 
     /** Koreksi presensi sholat oleh wali kelas atau admin (PU-20). */
@@ -69,18 +66,17 @@ class CorrectionController extends Controller
             throw ValidationException::withMessages(['status' => 'Berhalangan hanya untuk siswi.']);
         }
 
-        $record = $student->prayerAttendances()->firstOrNew(['date' => $data['date'], 'type' => $data['type']]);
+        $date = CarbonImmutable::parse($data['date'])->toDateString();
+        $record = $student->prayerAttendances()->firstOrNew(['date' => $date, 'type' => $data['type']]);
         $old = $record->status;
         $record->status = $data['status'];
         $record->save();
 
         activity('koreksi')->causedBy($user)->performedOn($record)
             ->withProperties(['old' => $old, 'new' => $data['status'], 'reason' => $data['reason']])
-            ->log("Koreksi sholat {$data['type']} {$student->user->name} tanggal {$data['date']}");
+            ->log("Koreksi sholat {$data['type']} {$student->user->name} tanggal {$date}");
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Koreksi tersimpan.']);
-
-        return back();
+        return $this->success('Koreksi tersimpan.');
     }
 
     public function activity(Request $request, ActivitySession $session): RedirectResponse
@@ -102,9 +98,7 @@ class CorrectionController extends Controller
             ->withProperties(['old' => $old, 'new' => $data['status'], 'reason' => $data['reason']])
             ->log('Koreksi presensi kegiatan '.$session->activity->name);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Koreksi tersimpan.']);
-
-        return back();
+        return $this->success('Koreksi tersimpan.');
     }
 
     private function canCorrectDaily(User $user, User $target, CarbonImmutable $date): bool

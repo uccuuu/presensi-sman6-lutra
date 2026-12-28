@@ -19,14 +19,17 @@ class ApprovalController extends Controller
 
         return Inertia::render('panel/approvals', [
             'status' => $status,
-            // Sama dengan LeaveRequestPolicy::decide: pengajuan selain siswa diputuskan admin.
-            'requests' => LeaveRequest::whereDoesntHave('user.student')
+            'requests' => LeaveRequest::decidedByAdmin()
                 ->where('status', $status)->with('user:id,name,avatar_path', 'user.roles:id,name')->latest()->limit(100)->get()
                 ->map(fn (LeaveRequest $leave) => [
                     'id' => $leave->id,
                     'name' => $leave->user->name ?? '',
                     'avatar' => $leave->user?->avatar,
-                    'role' => $leave->user?->hasRole(Role::Pegawai->value) ? 'Pegawai' : 'Guru',
+                    'role' => match (true) {
+                        $leave->user?->hasRole(Role::Siswa->value) => 'Siswa',
+                        $leave->user?->hasRole(Role::Pegawai->value) => 'Tenaga kependidikan',
+                        default => 'Guru',
+                    },
                     'type' => $leave->type,
                     'starts_on' => $leave->starts_on->toDateString(),
                     'ends_on' => $leave->ends_on->toDateString(),

@@ -7,6 +7,10 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
+use App\Models\User;
+use App\Support\PeopleSheet;
+use Illuminate\Contracts\Validation\Validator as ValidatorContract;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,149 +18,194 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Inertia\Inertia;
-use Inertia\Response;
+use OpenSpout\Common\Entity\Row;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
- * Impor massal dari Excel/CSV (FR-DATA-01). Semua baris divalidasi dulu;
- * satu baris salah membatalkan seluruh impor. Hasilnya berkas berisi
- * username dan sandi awal, diunduh sekali dan tidak disimpan di server.
+ * Impor massal dari Excel/CSV (FR-DATA-01, FR-DATA-02) lewat dialog di Data siswa dan Data GTK. Baris yang valid
+ * disimpan; baris yang salah dilewati dan dilaporkan beserta alasannya. Hasilnya berkas berisi username dan
+ * sandi awal (lembar Akun) dan daftar baris gagal (lembar Gagal), diunduh sekali dan tidak disimpan di server.
  */
 class PeopleImportController extends Controller
 {
-    private const MAX_ROWS = 1500;
-
-    /** Halaman impor (PA-09). Berkas dikirim dengan formulir biasa agar hasilnya bisa langsung terunduh. */
-    public function index(Request $request): Response
-    {
-        Gate::authorize('manage-accounts');
-        $kind = in_array($request->query('jenis'), ['guru', 'pegawai', 'siswa'], true) ? $request->query('jenis') : 'siswa';
-
-        return Inertia::render('panel/import', [
-            'kind' => $kind,
-            'columns' => $this->columns($kind),
-            'maxRows' => self::MAX_ROWS,
-            'csrf' => csrf_token(),
-        ]);
-    }
-
     public function template(string $kind): BinaryFileResponse
     {
         Gate::authorize('manage-accounts');
 
-        return $this->download("templat-{$kind}.xlsx", [], $this->columns($kind));
+        return response()
+            ->download(PeopleSheet::writeTemplate($kind, $kind === 'guru' ? $this->openHomerooms() : []), 'templat-'.PeopleSheet::slug($kind).'.xlsx', ['Cache-Control' => 'no-store'])
+            ->setPrivate()->deleteFileAfterSend();
     }
 
-    public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse|BinaryFileResponse
+    public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse|JsonResponse|BinaryFileResponse
     {
         Gate::authorize('manage-accounts');
         $role = ['guru' => Role::Guru, 'pegawai' => Role::Pegawai, 'siswa' => Role::Siswa][$kind];
 
-        $request->validate(['file' => ['required', 'file', 'max:2048', 'mimes:xlsx,csv,txt']]);
+        $request->validate([
+            'file' => ['required', 'file', 'max:2048', 'mimes:xlsx,csv,txt'],
+            'school_class_id' => ['nullable', 'integer', Rule::exists('school_classes', 'id')
+                ->where(fn ($query) => $query->whereIn('academic_year_id', AcademicYear::where('is_active', true)->select('id')))],
+        ], ['school_class_id.exists' => 'Kelas harus kelas di tahun ajaran aktif.']);
+        $targetClass = $kind === 'siswa' ? ($request->integer('school_class_id') ?: null) : null;
         $file = $request->file('file');
         $type = $file?->getClientOriginalExtension() === 'xlsx' ? 'xlsx' : 'csv';
         $identifierColumn = $kind === 'siswa' ? 'nisn' : 'nip';
 
         $rows = SimpleExcelReader::create((string) $file?->getRealPath(), $type)
-            ->formatHeadersUsing(fn (string $header) => Str::of($header)->trim()->lower()->replace(' ', '_')->toString())
-            ->take(self::MAX_ROWS + 1)
+            ->formatHeadersUsing(PeopleSheet::key(...))
+            ->take(PeopleSheet::MAX_ROWS + 1)
             ->getRows()
-            ->map(fn (array $row) => array_map(fn ($value) => is_string($value) ? trim($value) : $value, $row))
-            ->map(fn (array $row) => [...$row, $identifierColumn => $this->identifier($row[$identifierColumn] ?? null, $kind)])
+            ->map(fn (array $row) => PeopleSheet::normalize($row, $kind))
             ->values()
             ->all();
 
-        if ($rows === [] || count($rows) > self::MAX_ROWS) {
-            return back()->withErrors(['file' => 'Berkas harus berisi 1 sampai '.self::MAX_ROWS.' baris data.']);
+        if ($rows === [] || count($rows) > PeopleSheet::MAX_ROWS) {
+            return $this->fail($request, 'Berkas harus berisi 1 sampai '.PeopleSheet::MAX_ROWS.' baris data.');
         }
 
-        $classes = AcademicYear::where('is_active', true)->first()?->hasMany(SchoolClass::class)->pluck('id', 'name') ?? collect();
+        // Unggah ulang berkas yang sama: baris yang NISN/NIP dan namanya sudah persis terdaftar dilewati, bukan gagal.
+        $sameName = fn (string $a, string $b) => Str::of($a)->squish()->lower()->toString() === Str::of($b)->squish()->lower()->toString();
+        $registered = User::whereIn('username', array_map(fn (array $row) => Str::lower((string) ($row[$identifierColumn] ?? '')), $rows))
+            ->pluck('name', 'username');
+        $existing = array_filter($rows, fn (array $row) => ($name = $registered->get(Str::lower((string) ($row[$identifierColumn] ?? '')))) !== null
+            && $sameName((string) $name, (string) ($row['nama'] ?? '')));
+        $rows = array_diff_key($rows, $existing);
 
-        $validator = Validator::make(['rows' => $rows], [
-            'rows.*.nama' => ['required', 'string', 'max:150'],
-            "rows.*.{$identifierColumn}" => ['required', 'alpha_num', 'max:30', 'distinct',
-                Rule::unique('users', 'username'),
-                Rule::unique(['siswa' => 'students', 'guru' => 'teachers', 'pegawai' => 'staff'][$kind], $identifierColumn)],
-            'rows.*.jenis_kelamin' => $kind === 'siswa' ? ['required', 'in:L,P'] : ['nullable', 'in:L,P'],
-            'rows.*.kelas' => ['nullable', Rule::in($classes->keys()->all())],
-            'rows.*.jabatan' => ['nullable', 'string', 'max:100'],
-        ], [
-            "rows.*.{$identifierColumn}.alpha_num" => 'Kolom :attribute hanya boleh angka/huruf. Jika berasal dari sel angka panjang, format kolom sebagai Teks lalu ketik ulang.',
-        ], [
-            'rows.*.nama' => 'nama', "rows.*.{$identifierColumn}" => Str::upper($identifierColumn),
-            'rows.*.jenis_kelamin' => 'jenis kelamin (L/P)', 'rows.*.jabatan' => 'jabatan',
-            'rows.*.kelas' => 'kelas (harus kelas di tahun ajaran aktif)',
-        ]);
+        $classes = SchoolClass::inActiveYear()->pluck('id', 'name');
 
-        if ($validator->fails()) {
-            // Nomor baris mengikuti Excel: baris 1 adalah judul kolom.
-            $messages = collect($validator->errors()->messages())
-                ->map(fn ($errors, $key) => 'Baris '.((int) explode('.', $key)[1] + 2).': '.$errors[0])
-                ->take(20)->values()->implode("\n");
+        $validator = $this->validator($rows, $kind, $identifierColumn);
 
-            return back()->withErrors(['file' => $messages]);
+        // Kumpulkan alasan per baris; nomor baris mengikuti Excel (baris 1 adalah judul kolom).
+        $problems = [];
+        foreach ($validator->errors()->messages() as $key => $errors) {
+            $problems[(int) explode('.', $key)[1]][] = $errors[0];
+        }
+        ksort($problems);
+        $failed = array_map(fn (int $index, array $errors) => [
+            'baris' => (string) ($index + 2),
+            'nama' => (string) ($rows[$index]['nama'] ?? ''),
+            'alasan' => implode(' ', array_unique($errors)),
+        ], array_keys($problems), $problems);
+        $valid = array_values(array_diff_key($rows, $problems));
+
+        if ($valid === []) {
+            return $this->fail($request, $failed === []
+                ? 'Semua '.count($existing).' baris sudah terdaftar. Tidak ada data baru.'
+                : collect($failed)->take(20)->map(fn (array $row) => "Baris {$row['baris']}: {$row['alasan']}")->implode("\n"));
         }
 
-        $credentials = DB::transaction(fn () => array_map(function (array $row) use ($role, $createPerson, $identifierColumn, $classes) {
+        $credentials = DB::transaction(fn () => array_map(function (array $row) use ($role, $createPerson, $identifierColumn, $classes, $targetClass) {
             [$user, $password] = $createPerson($role, [
                 'name' => $row['nama'],
                 'identifier' => (string) $row[$identifierColumn],
                 'gender' => ($row['jenis_kelamin'] ?? '') ?: null,
                 'position' => ($row['jabatan'] ?? '') ?: null,
-                'school_class_id' => $classes->get($row['kelas'] ?? ''),
+                'code' => ($row['kode_guru'] ?? '') === '' ? null : (int) $row['kode_guru'],
+                'school_class_id' => $targetClass,
+                'nis' => ($row['nis'] ?? '') ?: null,
+                'birth_place' => ($row['tempat_lahir'] ?? '') ?: null,
+                'birth_date' => $row['tanggal_lahir'] ?? null,
+                'religion' => $row['agama'] ?? null,
+                'address' => ($row['alamat'] ?? '') ?: null,
             ]);
+            if (($row['wali_kelas'] ?? '') !== '' && $user->teacher) {
+                $user->assignRole(Role::WaliKelas->value);
+                SchoolClass::whereKey($classes->get($row['wali_kelas']))->update(['homeroom_teacher_id' => $user->teacher->id]);
+            }
 
             return ['nama' => $user->name, 'username' => $user->username, 'sandi_awal' => $password];
-        }, $rows));
+        }, $valid));
 
-        activity('akun')->causedBy($request->user())->log('Impor '.count($credentials)." akun {$kind}");
+        $className = $targetClass ? $classes->search($targetClass) : false;
+        activity('akun')->causedBy($request->user())->log('Impor '.count($credentials).' akun '.PeopleSheet::LABELS[$kind].($className ? " ke kelas {$className}" : '').($failed ? ', '.count($failed).' baris gagal' : ''));
 
-        return $this->download("akun-{$kind}-".now()->format('Ymd-His').'.xlsx', $credentials);
+        $response = $this->download("akun-{PeopleSheet::slug($kind)}-".now()->format('Ymd-His').'.xlsx', $credentials, $failed);
+        // Dibaca dialog impor untuk menampilkan ringkasan tanpa membuka berkas.
+        $response->headers->set('X-Import-Saved', (string) count($credentials));
+        $response->headers->set('X-Import-Failed', (string) count($failed));
+        $response->headers->set('X-Import-Existing', (string) count($existing));
+
+        return $response;
+    }
+
+    /** @param  array<int, array<string, mixed>>  $rows */
+    private function validator(array $rows, string $kind, string $identifierColumn): ValidatorContract
+    {
+        return Validator::make(['rows' => $rows], [
+            'rows.*.nama' => ['required', 'string', 'max:150'],
+            "rows.*.{$identifierColumn}" => ['required', 'alpha_num', 'max:30', 'distinct',
+                Rule::unique('users', 'username'),
+                Rule::unique(['siswa' => 'students', 'guru' => 'teachers', 'pegawai' => 'staff'][$kind], $identifierColumn)],
+            'rows.*.jenis_kelamin' => in_array($kind, ['siswa', 'guru'], true) ? ['required', 'in:L,P'] : ['nullable', 'in:L,P'],
+            'rows.*.jabatan' => [$kind === 'guru' ? 'required' : 'nullable', 'string', 'max:100'],
+            'rows.*.kode_guru' => ['nullable', 'integer', 'between:1,999', 'distinct', Rule::unique('teachers', 'code')],
+            'rows.*.nis' => ['nullable', 'alpha_num', 'max:30', 'distinct', Rule::unique('students', 'nis')],
+            'rows.*.tempat_lahir' => ['nullable', 'string', 'max:100'],
+            'rows.*.tanggal_lahir' => ['nullable', 'date_format:Y-m-d', 'before:today'],
+            'rows.*.agama' => ['nullable', Rule::in(PeopleSheet::RELIGIONS)],
+            'rows.*.alamat' => ['nullable', 'string', 'max:255'],
+            'rows.*.wali_kelas' => ['nullable', 'distinct', Rule::in($this->openHomerooms())],
+        ], [
+            'rows.*.tanggal_lahir.date_format' => 'Tanggal lahir harus sel tanggal Excel atau berformat 14/05/2009.',
+            'rows.*.wali_kelas.in' => 'Wali kelas harus nama kelas di tahun ajaran aktif yang belum punya wali kelas.',
+            'rows.*.nis.unique' => 'NIS sudah dipakai siswa lain.',
+            'rows.*.kode_guru.unique' => 'Kode guru sudah dipakai guru lain.',
+            "rows.*.{$identifierColumn}.alpha_num" => 'Kolom :attribute hanya boleh angka/huruf. Jika berasal dari sel angka panjang, format kolom sebagai Teks lalu ketik ulang.',
+        ], [
+            'rows.*.nama' => 'nama', "rows.*.{$identifierColumn}" => Str::upper($identifierColumn),
+            'rows.*.jenis_kelamin' => 'jenis kelamin (Laki-laki/Perempuan)', 'rows.*.jabatan' => 'jabatan', 'rows.*.kode_guru' => 'kode guru',
+            'rows.*.nis' => 'NIS', 'rows.*.tempat_lahir' => 'tempat lahir', 'rows.*.tanggal_lahir' => 'tanggal lahir',
+            'rows.*.agama' => 'agama ('.implode(', ', PeopleSheet::RELIGIONS).')', 'rows.*.alamat' => 'alamat', 'rows.*.wali_kelas' => 'wali kelas',
+        ]);
+    }
+
+    /** Dialog impor di halaman data memakai fetch (JSON); formulir biasa tetap dialihkan kembali dengan galat. */
+    private function fail(Request $request, string $message): RedirectResponse|JsonResponse
+    {
+        return $request->wantsJson()
+            ? response()->json(['message' => 'Berkas belum bisa diimpor.', 'errors' => ['file' => [$message]]], 422)
+            : back()->withErrors(['file' => $message]);
     }
 
     /**
      * Berkas sementara dihapus setelah terkirim.
      *
-     * @param  array<int, array<string, string>>  $rows
-     * @param  list<string>  $header
+     * @param  non-empty-list<array<string, string>>  $rows
+     * @param  array<int, array<string, string>>  $failed  baris impor yang gagal, ditulis di lembar Gagal
      */
-    private function download(string $filename, array $rows, array $header = []): BinaryFileResponse
+    private function download(string $filename, array $rows, array $failed): BinaryFileResponse
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
         $writer = SimpleExcelWriter::create($path);
-        if ($header !== []) {
-            $writer->addHeader($header);
+        if ($failed !== []) {
+            $writer->nameCurrentSheet('Akun');
         }
-        $writer->addRows($rows)->close();
+        $writer->addHeader(array_keys($rows[0]));
+        // Nama dari berkas impor ditulis sebagai teks, bukan rumus.
+        foreach ($rows as $row) {
+            $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
+        }
+        if ($failed !== []) {
+            $writer->addNewSheetAndMakeItCurrent('Gagal')->addHeader(['Baris', 'Nama', 'Alasan']);
+            foreach ($failed as $row) {
+                $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
+            }
+        }
+        $writer->close();
 
         return response()->download($path, $filename, ['Cache-Control' => 'no-store'])->setPrivate()->deleteFileAfterSend();
     }
 
     /**
-     * Sel angka di Excel menghapus nol di depan dan membulatkan angka panjang (NIP 18 digit).
-     * NISN selalu 10 digit sehingga bisa dipulihkan; NIP berbentuk float ditolak.
+     * Satu kelas satu wali kelas: hanya kelas tahun ajaran aktif yang belum punya wali yang bisa diisi lewat impor.
+     *
+     * @return array<int, string>
      */
-    private function identifier(mixed $value, string $kind): mixed
+    private function openHomerooms(): array
     {
-        return match (true) {
-            // Lebih dari 15 digit sudah dibulatkan oleh Excel sehingga tidak bisa dipercaya.
-            (is_int($value) && strlen((string) $value) > 15) || is_float($value) => 'format-sel-harus-teks',
-            is_int($value) && $kind === 'siswa' => str_pad((string) $value, 10, '0', STR_PAD_LEFT),
-            is_int($value) => (string) $value,
-            default => $value,
-        };
-    }
-
-    /** @return list<string> */
-    private function columns(string $kind): array
-    {
-        return match ($kind) {
-            'siswa' => ['nama', 'nisn', 'jenis_kelamin', 'kelas'],
-            'pegawai' => ['nama', 'nip', 'jabatan'],
-            default => ['nama', 'nip', 'jenis_kelamin'],
-        };
+        return SchoolClass::inActiveYear()->whereNull('homeroom_teacher_id')->orderBy('name')->pluck('name')->all();
     }
 }

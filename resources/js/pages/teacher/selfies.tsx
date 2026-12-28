@@ -1,5 +1,6 @@
 import { Link, router } from '@inertiajs/react';
 import { Icon } from '@/components/icon';
+import { LoadingImage } from '@/components/loading-image';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EmptyState } from '@/components/user/ui';
@@ -109,10 +110,9 @@ export default function Selfies({
                         >
                             <div className="aspect-[3/4] bg-accent">
                                 {item.photo ? (
-                                    <img
+                                    <LoadingImage
                                         src={item.photo}
                                         alt={`Swafoto ${item.name}`}
-                                        loading="lazy"
                                         className="size-full object-cover"
                                     />
                                 ) : (
