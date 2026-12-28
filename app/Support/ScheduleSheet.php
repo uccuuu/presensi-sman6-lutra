@@ -23,6 +23,10 @@ class ScheduleSheet
 
     public const ASSIGNMENTS = 'Pembagian tugas';
 
+    public const TIMES = 'Jam pelajaran';
+
+    private const FRIDAY = 5;
+
     public const PERIODS = 13;
 
     private const GRADES = [10 => 'X', 11 => 'XI', 12 => 'XII'];
@@ -31,8 +35,9 @@ class ScheduleSheet
      * @param  array<int, string>  $classes  nama kelas (kolom tiap lembar hari)
      * @param  array<int, array{code: int, name: string, subjects?: array<int, string>}>  $teachers  baris pembagian tugas
      * @param  array<int, array<int, array<string, int>>>  $grid  isi sel: [hari][jam][kelas] => kode guru
+     * @param  array<int, array{0: string, 1: string, 2?: string, 3?: string, 4?: string}>  $times  [jam] => [mulai, selesai, mulai Jumat, selesai Jumat, keterangan]
      */
-    public static function write(string $path, array $classes, array $teachers, array $grid = [], ?string $title = null): void
+    public static function write(string $path, array $classes, array $teachers, array $grid = [], ?string $title = null, array $times = []): void
     {
         $bold = (new Style)->withFontBold(true);
         $writer = new Writer(new Options);
@@ -46,6 +51,17 @@ class ScheduleSheet
         foreach ($teachers as $teacher) {
             $writer->addRow(Row::fromValues([$teacher['code'], $teacher['name'],
                 ...array_map(fn (int $grade) => $teacher['subjects'][$grade] ?? '', array_keys(self::GRADES))], detectFormulas: false));
+        }
+
+        // Jam pelajaran Senin sampai Kamis (juga Sabtu) dan Jumat, seperti tabel jam masuk sekolah.
+        $sheet = $writer->addNewSheetAndMakeItCurrent()->setName(self::TIMES);
+        $sheet->setColumnWidth(8, 1);
+        $sheet->setColumnWidthForRange(13, 2, 5);
+        $sheet->setColumnWidth(16, 6);
+        $writer->addRow(new Row(array_map(fn (string $label) => Cell::fromValue($label, $bold), ['Jam ke', 'Mulai', 'Selesai', 'Mulai Jumat', 'Selesai Jumat', 'Keterangan'])));
+        for ($period = 1; $period <= self::PERIODS; $period++) {
+            $time = $times[$period] ?? [];
+            $writer->addRow(Row::fromValues([$period, $time[0] ?? '', $time[1] ?? '', $time[2] ?? '', $time[3] ?? '', $time[4] ?? ''], detectFormulas: false));
         }
 
         foreach (self::DAYS as $day => $label) {
@@ -68,7 +84,8 @@ class ScheduleSheet
             'Lembar Senin sampai Sabtu: isi sel dengan kode guru pada jam ke dan kelas yang diajar. Jam istirahat dibiarkan kosong.',
             'Nama kolom kelas harus sama dengan nama kelas di aplikasi (contoh: X-1, XI-2).',
             'Jadwal kelas yang ada di berkas diganti seluruhnya oleh isi berkas. Kelas yang tidak ada di berkas tidak berubah.',
-            'Waktu mulai dan selesai tiap jam belum diisi; jadwal tampil sebagai "Jam ke-n".',
+            'Lembar Jam pelajaran: jam mulai dan selesai tiap jam ke, ditulis 07.15 atau 07:15. Kolom Jumat dikosongkan bila sama dengan Senin sampai Kamis; Sabtu memakai jam Senin sampai Kamis.',
+            'Jam yang waktunya dikosongkan tetap tersimpan dan tampil sebagai "Jam ke-n".',
         ] as $line) {
             $writer->addRow(Row::fromValues([$line], detectFormulas: false));
         }
@@ -95,11 +112,12 @@ class ScheduleSheet
     /**
      * Baca berkas: pembagian tugas per kode dan isi sel per hari. Galat format dikumpulkan, bukan dilempar.
      *
-     * @return array{assignments: array<int, array{name: string, subjects: array<int, string>}>, cells: list<array{day: int, period: int, class: string, code: int, at: string}>, classes: list<string>, errors: list<string>}
+     * @return array{assignments: array<int, array{name: string, subjects: array<int, string>}>, cells: list<array{day: int, period: int, class: string, code: int, at: string}>, classes: list<string>, times: array<int, array{regular: array{string, string}|null, friday: array{string, string}|null}>, errors: list<string>}
      */
     public static function read(string $path): array
     {
         $assignments = [];
+        $times = [];
         $cells = [];
         $classes = [];
         $errors = [];
@@ -112,6 +130,20 @@ class ScheduleSheet
             $rows = [];
             foreach ($sheet->getRowIterator() as $row) {
                 $rows[] = array_map(self::text(...), $row->toArray());
+            }
+
+            if ($name === Str::lower(self::TIMES)) {
+                foreach (array_slice($rows, 1) as $row) {
+                    $period = $row[0] ?? '';
+                    if (! is_numeric($period)) {
+                        continue;
+                    }
+                    $regular = self::timeRange($row[1] ?? '', $row[2] ?? '', "Jam pelajaran jam ke-{$period}", $errors);
+                    $friday = self::timeRange($row[3] ?? '', $row[4] ?? '', "Jam pelajaran jam ke-{$period} hari Jumat", $errors);
+                    $times[(int) $period] = ['regular' => $regular, 'friday' => $friday ?? $regular];
+                }
+
+                continue;
             }
 
             if ($name === Str::lower(self::ASSIGNMENTS)) {
@@ -178,7 +210,40 @@ class ScheduleSheet
         }
         $reader->close();
 
-        return compact('assignments', 'cells', 'classes', 'errors');
+        return compact('assignments', 'cells', 'classes', 'times', 'errors');
+    }
+
+    /**
+     * Waktu mulai dan selesai satu jam pelajaran untuk hari itu, atau null bila dikosongkan.
+     *
+     * @param  array<int, array{regular: array{string, string}|null, friday: array{string, string}|null}>  $times
+     * @return array{string, string}|null
+     */
+    public static function timesFor(array $times, int $day, int $period): ?array
+    {
+        return $times[$period][$day === self::FRIDAY ? 'friday' : 'regular'] ?? null;
+    }
+
+    /**
+     * "07.15" dan "08.00" menjadi ["07:15:00", "08:00:00"]; kosong keduanya berarti belum diisi.
+     *
+     * @param  list<string>  $errors
+     * @return array{string, string}|null
+     */
+    private static function timeRange(string $start, string $end, string $at, array &$errors): ?array
+    {
+        if ($start === '' && $end === '') {
+            return null;
+        }
+        $parse = fn (string $value) => preg_match('/^([01]?\d|2[0-3])[.:]([0-5]\d)$/', $value, $match) ? sprintf('%02d:%s:00', $match[1], $match[2]) : null;
+        [$from, $to] = [$parse($start), $parse($end)];
+        if ($from === null || $to === null || $from >= $to) {
+            $errors[] = "{$at}: isi jam mulai dan selesai seperti 07.15 dan 08.00, jam selesai setelah jam mulai.";
+
+            return null;
+        }
+
+        return [$from, $to];
     }
 
     /** Isi sel sebagai teks: angka 28 atau 28.0 menjadi "28"; tanggal dan isi lain dianggap kosong. */
@@ -187,7 +252,13 @@ class ScheduleSheet
         return match (true) {
             is_string($value) => Str::squish($value),
             is_int($value) => (string) $value,
-            is_float($value) => $value == floor($value) ? (string) (int) $value : (string) $value,
+            is_float($value) && $value == floor($value) => (string) (int) $value,
+            // Sel berformat jam di Excel: pecahan hari (0,3125 = 07.30) atau objek waktu.
+            is_float($value) && $value > 0 && $value < 1 => sprintf('%02d:%02d', intdiv((int) round($value * 1440), 60), (int) round($value * 1440) % 60),
+            // Jam yang diketik sebagai angka (10.30) terbaca 10.3, jadi dua angka desimal dipertahankan.
+            is_float($value) => sprintf('%.2f', $value),
+            $value instanceof \DateTimeInterface => $value->format('H:i'),
+            $value instanceof \DateInterval => sprintf('%02d:%02d', $value->h, $value->i),
             default => '',
         };
     }
