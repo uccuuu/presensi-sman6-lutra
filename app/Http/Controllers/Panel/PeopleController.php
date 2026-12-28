@@ -254,12 +254,6 @@ class PeopleController extends Controller
             return $this->failure('Guru ini masih wali kelas. Lepaskan dulu sebagai wali kelas di tab Kelas.');
         }
 
-        if ($user->teacher?->homeroomClasses()->exists()) {
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Guru ini masih wali kelas. Lepaskan dulu sebagai wali kelas di tab Kelas.']);
-
-            return back();
-        }
-
         try {
             DB::transaction(function () use ($user) {
                 $user->student?->delete();
