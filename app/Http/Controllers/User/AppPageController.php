@@ -144,8 +144,8 @@ class AppPageController extends Controller
                 'id' => $s->id,
                 'day' => $s->day,
                 'period' => $s->period,
-                'starts_at' => substr($s->starts_at, 0, 5),
-                'ends_at' => substr($s->ends_at, 0, 5),
+                'starts_at' => $s->starts_at ? substr($s->starts_at, 0, 5) : null,
+                'ends_at' => $s->ends_at ? substr($s->ends_at, 0, 5) : null,
                 'subject' => $s->subject->name ?? '',
                 'teacher' => $s->teacher->user->name ?? '',
                 'class' => $s->schoolClass->name ?? '',
@@ -301,8 +301,8 @@ class AppPageController extends Controller
                 'class' => $s->schoolClass->name ?? '',
                 'subject' => $s->subject->name ?? '',
                 'period' => $s->period,
-                'starts_at' => substr($s->starts_at, 0, 5),
-                'ends_at' => substr($s->ends_at, 0, 5),
+                'starts_at' => $s->starts_at ? substr($s->starts_at, 0, 5) : null,
+                'ends_at' => $s->ends_at ? substr($s->ends_at, 0, 5) : null,
                 'journal' => $filled->contains(fn ($j) => $j->school_class_id === $s->school_class_id && $j->period === $s->period),
             ])->all();
     }

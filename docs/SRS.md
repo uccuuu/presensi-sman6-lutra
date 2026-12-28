@@ -192,13 +192,13 @@ Tabel 3.3.1 Penentuan status harian:
 
 ### 3.10 Data dan impor
 
-| ID         | Kebutuhan                                                                                                                               | Prioritas | Kode                |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------- |
-| FR-DATA-01 | Admin mengelola data guru, pegawai, siswa (termasuk jenis kelamin), kelas, dan wali kelas.                                              | W         | BE-02, PA-07, PA-08 |
-| FR-DATA-02 | Admin mengimpor data dari file Excel sesuai template. Baris yang gagal ditampilkan beserta alasannya; baris yang valid tetap tersimpan. | W         | BE-24, PA-09        |
-| FR-DATA-03 | Admin menjalankan kenaikan kelas dan mengarsipkan siswa lulus atau pindah tanpa menghapus riwayatnya.                                   | W         | PA-08               |
-| FR-DATA-04 | Admin mengatur hari aktif, jam masuk dan pulang per hari, dan rentang waktu sholat.                                                     | W         | BE-20, PA-12        |
-| FR-DATA-05 | Admin mengelola kalender akademik: hari libur, cuti bersama, tanggal kokurikuler.                                                       | W         | BE-20, PA-13        |
+| ID         | Kebutuhan                                                                                                                                                                                                                                                                                                              | Prioritas | Kode                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------- |
+| FR-DATA-01 | Admin mengelola data guru, pegawai, siswa (termasuk jenis kelamin), kelas, dan wali kelas.                                                                                                                                                                                                                             | W         | BE-02, PA-07, PA-08 |
+| FR-DATA-02 | Admin mengimpor data dari file Excel sesuai template. Baris yang gagal ditampilkan beserta alasannya; baris yang valid tetap tersimpan. Jadwal pelajaran diimpor dari berkas berbentuk jadwal sekolah (lembar Pembagian tugas dan satu lembar per hari berisi kode guru); satu galat membatalkan seluruh impor jadwal. | W         | BE-24, PA-09        |
+| FR-DATA-03 | Admin menjalankan kenaikan kelas dan mengarsipkan siswa lulus atau pindah tanpa menghapus riwayatnya.                                                                                                                                                                                                                  | W         | PA-08               |
+| FR-DATA-04 | Admin mengatur hari aktif, jam masuk dan pulang per hari, dan rentang waktu sholat.                                                                                                                                                                                                                                    | W         | BE-20, PA-12        |
+| FR-DATA-05 | Admin mengelola kalender akademik: hari libur, cuti bersama, tanggal kokurikuler.                                                                                                                                                                                                                                      | W         | BE-20, PA-13        |
 
 ### 3.11 Laporan dan dasbor
 
@@ -340,7 +340,7 @@ Tabel 3.12.1 Kejadian notifikasi:
 | devices                                                               | id, user_id, token_hash, last_used_at                                                            |
 | teachers, staff, students                                             | id, user_id, nama, NIP atau NISN, kode guru (guru), jenis kelamin (siswa), kelas_id (siswa)      |
 | classes                                                               | id, nama, jenjang, wali_kelas_id, tahun_ajaran                                                   |
-| subjects, schedules                                                   | kelas, guru, mata pelajaran, hari, jam ke-, jam mulai dan selesai                                |
+| subjects, schedules                                                   | kelas, guru, mata pelajaran, hari, jam ke-, jam mulai dan selesai (opsional)                     |
 | school_days                                                           | hari, aktif, jam_masuk, jam_pulang                                                               |
 | prayer_windows                                                        | jenis (dhuha, dzuhur, jumat, ashar), jam_mulai, jam_selesai                                      |
 | calendar_events                                                       | tanggal, jenis (libur, cuti bersama, kokurikuler), keterangan                                    |
