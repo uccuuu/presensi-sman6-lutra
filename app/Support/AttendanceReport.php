@@ -140,7 +140,7 @@ class AttendanceReport
         foreach (array_keys($first) as $key) {
             $total[$key] = match (true) {
                 $key === 'nama' => 'Jumlah',
-                in_array($key, ['no', 'nip', 'nisn'], true) => '',
+                in_array($key, ['no', 'nip', 'nisn', 'kode'], true) => '',
                 default => $sum($key),
             };
         }
@@ -149,9 +149,11 @@ class AttendanceReport
             $total['persen_sholat'] = self::percent($sum('hadir'), $sum('hadir') + $sum('tidak_sholat'));
         }
         if (array_key_exists('persen_hadir', $first)) {
-            $total['persen_hadir'] = array_key_exists('sesi', $first)
-                ? self::percent($sum('hadir'), $sum('sesi'))
-                : self::percent($sum('hari_sekolah') - $sum('izin') - $sum('sakit') - $sum('alpa'), $sum('hari_sekolah'));
+            $total['persen_hadir'] = match (true) {
+                array_key_exists('jam_kbm', $first) => self::percent($sum('jam_kbm') - $sum('tidak_hadir'), $sum('jam_kbm')),
+                array_key_exists('sesi', $first) => self::percent($sum('hadir'), $sum('sesi')),
+                default => self::percent($sum('hari_sekolah') - $sum('izin') - $sum('sakit') - $sum('alpa'), $sum('hari_sekolah')),
+            };
         }
 
         return $total;

@@ -39,6 +39,11 @@ class ScheduleSheet
     /** Berkas Waka terakhir yang diimpor (disk local), dipakai lagi untuk jam masuk dan cetakan rekap R-HD. */
     public const STORED = 'school/jadwal-waka.xlsx';
 
+    /** Berkas Waka terakhir yang memuat sheet R-HD: cetakan unduhan rekap kehadiran guru dalam KBM. */
+    public const RECAP = 'school/rekap-kbm-waka.xlsx';
+
+    public const RECAP_SHEET = 'R-HD';
+
     /** Kolom kelas per tingkat seperti berkas Waka: X di G sampai U, XI di V sampai AJ, XII di AK sampai AY. */
     private const SLOTS = 15;
 
