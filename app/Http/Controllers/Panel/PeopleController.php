@@ -68,7 +68,8 @@ class PeopleController extends Controller
             'students' => $students,
             'filters' => ['q' => $search, 'kelas' => $filters['kelas'] ?? null],
             'year' => $year?->only('id', 'name'),
-            'years' => AcademicYear::orderByDesc('starts_on')->get(['id', 'name', 'is_active']),
+            'years' => AcademicYear::orderByDesc('starts_on')->get(['id', 'name', 'is_active'])
+                ->map(fn (AcademicYear $year) => [...$year->only('id', 'name', 'is_active'), 'usage' => $year->usage()]),
             'classes' => $year ? SchoolClass::where('academic_year_id', $year->id)
                 ->with('homeroomTeacher.user:id,name')->withCount('students')->orderBy('grade')->orderBy('name')->get()
                 ->map(fn (SchoolClass $class) => [

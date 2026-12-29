@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\User;
+use App\Support\PeopleSheet;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -36,6 +37,12 @@ class PeopleImportTest extends TestCase
         return new UploadedFile($path, 'siswa.xlsx', null, null, true);
     }
 
+    /** @return list<array<string, mixed>> isi tabel di bawah judul dan keterangan berkas unduhan */
+    private function sheet(string $path, string $name): array
+    {
+        return SimpleExcelReader::create($path, 'xlsx')->fromSheetName($name)->headerOnRow(2)->formatHeadersUsing(PeopleSheet::key(...))->getRows()->all();
+    }
+
     public function test_students_are_imported_and_credentials_returned()
     {
         $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
@@ -63,7 +70,7 @@ class PeopleImportTest extends TestCase
             ['Nama' => 'Dedi', 'NISN' => '0080000004', 'Jenis Kelamin' => 'L'],
         ])])->assertSessionHasErrors('school_class_id');
 
-        $rows = SimpleExcelReader::create($response->baseResponse->getFile()->getPathname(), 'xlsx')->getRows()->all();
+        $rows = $this->sheet($response->baseResponse->getFile()->getPathname(), 'Akun');
         $this->assertCount(2, $rows);
         $this->assertSame('0071234567', $rows[0]['username']);
         $this->assertNotEmpty($rows[0]['sandi_awal']);
@@ -80,12 +87,12 @@ class PeopleImportTest extends TestCase
         $this->assertSame(['0071234567', '0071234569'], User::whereNot('id', $this->admin->id)->orderBy('username')->pluck('username')->all());
 
         $path = $response->baseResponse->getFile()->getPathname();
-        $this->assertCount(2, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Akun')->getRows()->all());
-        $failed = SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Gagal')->getRows()->all();
+        $this->assertCount(2, $this->sheet($path, 'Akun'));
+        $failed = $this->sheet($path, 'Gagal');
         $this->assertCount(1, $failed);
-        $this->assertSame('3', (string) $failed[0]['Baris']);
-        $this->assertSame('Budi', $failed[0]['Nama']);
-        $this->assertStringContainsStringIgnoringCase('jenis kelamin', $failed[0]['Alasan']);
+        $this->assertSame('3', (string) $failed[0]['baris']);
+        $this->assertSame('Budi', $failed[0]['nama']);
+        $this->assertStringContainsStringIgnoringCase('jenis kelamin', $failed[0]['alasan']);
     }
 
     public function test_template_has_dropdowns_examples_and_no_data_rows()
@@ -103,12 +110,15 @@ class PeopleImportTest extends TestCase
         $this->assertNotFalse($zip->locateName('xl/comments1.xml'));
         $zip->close();
 
-        // Baris kosong berformat Teks tidak terbaca sebagai data, jadi templat kosong = 0 baris.
-        $this->assertCount(0, SimpleExcelReader::create($path, 'xlsx')->getRows()->all());
+        // Templat sudah bernomor dan bergaris seperti daftar sekolah, tetapi tanpa isian: tidak ada baris data.
+        $rows = SimpleExcelReader::create($path, 'xlsx')->formatHeadersUsing(PeopleSheet::key(...))->getRows()->all();
+        $this->assertSame(['no', 'kode_guru', 'nama', 'nip', 'jenis_kelamin', 'jabatan', 'wali_kelas'], array_keys($rows[0]));
+        $this->assertSame([], array_filter($rows, fn (array $row) => ! PeopleSheet::blank($row)));
+        $this->assertStringContainsString('<c r="D2" s="', $sheet); // sel NIP sudah berformat
         $choices = SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Pilihan')->getRows()->all();
-        $this->assertSame(['Laki-laki', 'Perempuan'], array_values(array_filter(array_column($choices, 'Jenis Kelamin'))));
-        $this->assertContains('X-1', array_column($choices, 'Wali Kelas'));
-        $this->assertSame('Contoh', SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->getHeaders()[3]);
+        $this->assertSame(['Laki-laki', 'Perempuan'], array_values(array_filter(array_column($choices, 'JENIS KELAMIN'))));
+        $this->assertContains('X-1', array_column($choices, 'WALI KELAS'));
+        $this->assertSame(['NO', 'KOLOM', 'WAJIB', 'CARA MENGISI', 'CONTOH'], SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->headerOnRow(2)->getHeaders());
     }
 
     public function test_full_gender_words_registered_rows_and_duplicate_nis()
@@ -157,17 +167,17 @@ class PeopleImportTest extends TestCase
         $response = $this->actingAs($this->admin)->get(route('panel.import.template', 'siswa'))->assertOk();
         $path = $response->baseResponse->getFile()->getPathname();
         $this->assertSame(
-            ['Nama', 'NISN', 'NIS', 'Jenis Kelamin', 'Tempat Lahir', 'Tanggal Lahir', 'Agama', 'Alamat'],
+            ['NO', 'NAMA *', 'NISN *', 'NIS', 'JENIS KELAMIN *', 'TEMPAT LAHIR', 'TANGGAL LAHIR', 'AGAMA', 'ALAMAT'],
             SimpleExcelReader::create($path, 'xlsx')->getHeaders(),
         );
-        $this->assertCount(8, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->getRows()->all());
+        $this->assertCount(9, SimpleExcelReader::create($path, 'xlsx')->fromSheetName('Petunjuk')->headerOnRow(2)->getRows()->all());
 
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.import.template', 'siswa'))->assertForbidden();
         $this->actingAs($this->admin)->get(route('panel.staff.index', ['jenis' => 'pegawai']))
-            ->assertInertia(fn ($page) => $page->component('panel/staff')->where('importColumns.1.key', 'nip')->where('importColumns.1.required', true)->has('importColumns', 3));
+            ->assertInertia(fn ($page) => $page->component('panel/staff')->where('importColumns.2.key', 'nip')->where('importColumns.2.required', true)->has('importColumns', 4));
         $this->actingAs($this->admin)->get(route('panel.students.index'))
-            ->assertInertia(fn ($page) => $page->has('importColumns', 8)->where('importColumns.0.label', 'Nama'));
+            ->assertInertia(fn ($page) => $page->has('importColumns', 9)->where('importColumns.0.label', 'No')->where('importColumns.1.label', 'Nama'));
     }
 
     public function test_student_biodata_is_imported_with_readable_headers_and_dates()

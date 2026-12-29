@@ -1,0 +1,56 @@
+# Template konfigurasi Supervisor untuk Laravel Horizon — Presensi SMAN 6 Luwu Utara
+#
+# Langkah pemasangan di VPS Ubuntu 24.04 LTS:
+#   1. Salin berkas ini ke: /etc/supervisor/conf.d/presensi-horizon.conf
+#      (Untuk staging di server yang sama, bedakan nama program, path direktori,
+#       dan lokasi logfile, mis. [program:presensi-staging-horizon].)
+#   2. Sesuaikan `user` dengan pengguna non-root yang memiliki izin tulis ke
+#      direktori `storage/` dan `bootstrap/cache/` (mis. `www-data` atau `deploy`).
+#   3. Muat ulang Supervisor:
+#        sudo supervisorctl reread
+#        sudo supervisorctl update
+#        sudo supervisorctl status
+#   4. Setiap selesai deploy kode baru, wajib hentikan worker secara halus agar
+#      Supervisor menyalakan ulang proses dengan kode dan konfigurasi terbaru:
+#        php /var/www/presensi/artisan horizon:terminate
+
+[program:presensi-horizon]
+process_name=%(program_name)s
+command=php /var/www/presensi/artisan horizon
+user=www-data
+autostart=true
+autorestart=true
+stopasgroup=true
+killasgroup=true
+numprocs=1
+redirect_stderr=true
+stdout_logfile=/var/www/presensi/storage/logs/horizon.log
+stdout_logfile_maxbytes=10MB
+stdout_logfile_backups=5
+stopwaitsecs=3600
+
+# ==============================================================================
+# Konfigurasi Crontab Laravel Scheduler (WITA / Asia/Makassar)
+# ==============================================================================
+# Pasang di crontab pengguna yang sama (mis. `sudo crontab -u www-data -e`):
+#
+#   * * * * * cd /var/www/presensi && php artisan schedule:run >> /dev/null 2>&1
+#
+# Daftar seluruh jadwal aktif di `routes/console.php` (zona waktu WITA):
+#   1. Tiap 1 menit (withoutOverlapping)  : presensi:kirim-pengingat
+#      - Pengingat absen masuk (15 menit sebelum jam masuk), absen pulang,
+#        pembukaan waktu sholat, sesi kelas kegiatan, dan ringkasan harian wali kelas.
+#   2. Tiap 5 menit (withoutOverlapping)  : presensi:tandai-alpa
+#      - Menandai alpa otomatis setelah jam pulang pada hari sekolah.
+#   3. Tiap 5 menit (withoutOverlapping)  : presensi:tandai-tidak-sholat
+#      - Menandai tidak sholat siswa laki-laki muslim setelah rentang sholat berakhir.
+#   4. Harian pukul 01:00 WITA            : presensi:hapus-swafoto
+#      - Menghapus berkas swafoto presensi harian, sholat, dan kegiatan dari semester
+#        sebelum tahun ajaran aktif (data presensi tetap disimpan).
+#   5. Harian pukul 02:00 WITA (withoutOverlapping) : backup:run
+#      - Mencadangkan database + direktori privat terpilih ke Cloudflare R2 (terenkripsi).
+#   6. Harian pukul 02:30 WITA (withoutOverlapping) : backup:clean
+#      - Menjaga rotasi bergulir 14 hari (dan batas pengaman 5000 MB).
+#   7. Harian pukul 03:00 WITA (withoutOverlapping) : backup:monitor
+#      - Memeriksa kesehatan backup terbaru (umur maks. 1 hari, ukuran maks. 5000 MB)
+#        dan mengirim email SMTP bila bermasalah.
