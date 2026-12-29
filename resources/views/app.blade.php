@@ -10,7 +10,7 @@
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
-        <meta name="apple-mobile-web-app-title" content="Presensi SMAN 6">
+        <meta name="apple-mobile-web-app-title" content="SIMANEM">
         <style nonce="{{ Vite::cspNonce() }}">html { background-color: #EBF0F8; }</style>
 
         @include('partials.splash-head')

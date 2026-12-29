@@ -1,4 +1,4 @@
-# DESIGN.md: Sistem Presensi SMA Negeri 6 Luwu Utara
+# DESIGN.md: SIMANEM (Sistem Informasi Smanem), SMA Negeri 6 Luwu Utara
 
 Versi 2.0, 14 Desember 2026. Dokumen ini adalah satu-satunya acuan visual untuk prototipe (Google Stitch) dan implementasi (React 19, Tailwind CSS 4, shadcn/ui). Bila ada yang bertentangan, dokumen ini yang berlaku.
 
