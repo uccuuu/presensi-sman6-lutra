@@ -263,6 +263,12 @@ Seluruh jadwal berikut berjalan otomatis di server mengikuti waktu **WITA
 - **Pemantauan uptime (`/up`):** Endpoint `https://[DOMAIN_PRODUKSI_SCH_ID]/up`
   dipantau otomatis oleh UptimeRobot untuk memberi peringatan cepat bila server
   tidak merespons.
+- **Akun uji coba sekolah:** `php artisan simanem:akun-uji` menampilkan nama,
+  username (NIP/NISN), dan sandi awal (bila belum diganti) tiap peran, lalu
+  membuat satu akun uji untuk peran yang belum punya akun (pola username dan
+  sandi sama dengan akun dari panel). Tambah `--excel=/tmp/akun.xlsx` untuk
+  menyimpan daftarnya, atau `--tanpa-buat` untuk hanya menampilkan. Hapus atau
+  nonaktifkan akun "Uji ..." setelah uji coba selesai.
 - **Kewajiban penyimpanan kunci rahasia di luar VPS:** Simpan salinan aman
   **`BACKUP_ARCHIVE_PASSWORD`** (dibutuhkan untuk membuka arsip cadangan R2)
   dan **`VAPID_PRIVATE_KEY`** di pengelola kata sandi terpisah di luar VPS.
