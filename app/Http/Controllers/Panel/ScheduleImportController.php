@@ -164,6 +164,8 @@ class ScheduleImportController extends Controller
         $message = 'Jadwal diimpor: '.count($rows).' jam pelajaran untuk '.count($classIds).' kelas'
             .($created ? ", {$created} kelas baru" : '').($homerooms ? ', '.count($homerooms).' wali kelas' : '')
             .($newCodes ? ', kode '.count($newCodes).' guru diisi dari nama' : '');
+        // Berkas Waka terakhir disimpan utuh: jam masuk untuk unduhan berikutnya dan cetakan rekap R-HD.
+        $request->file('file')?->storeAs(dirname(ScheduleSheet::STORED), basename(ScheduleSheet::STORED), 'local');
         activity('kelas')->causedBy($request->user())->log($message);
         $warnings = array_values(array_unique($warnings));
 
