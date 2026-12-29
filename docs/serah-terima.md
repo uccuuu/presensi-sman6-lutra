@@ -266,9 +266,9 @@ Seluruh jadwal berikut berjalan otomatis di server mengikuti waktu **WITA
 - **Akun uji coba sekolah:** `php artisan simanem:akun-uji` menampilkan nama,
   username (NIP/NISN), dan sandi awal (bila belum diganti) tiap peran, lalu
   membuat satu akun uji untuk peran yang belum punya akun (pola username dan
-  sandi sama dengan akun dari panel). Tambah `--excel=/tmp/akun.xlsx` untuk
+  sandi sama dengan akun dari panel). Tambah `--excel=akun-simanem.xlsx` untuk
   menyimpan daftarnya, atau `--tanpa-buat` untuk hanya menampilkan. Hapus atau
-  nonaktifkan akun "Uji ..." setelah uji coba selesai.
+  nonaktifkan akun "... Uji" setelah uji coba selesai.
 - **Kewajiban penyimpanan kunci rahasia di luar VPS:** Simpan salinan aman
   **`BACKUP_ARCHIVE_PASSWORD`** (dibutuhkan untuk membuka arsip cadangan R2)
   dan **`VAPID_PRIVATE_KEY`** di pengelola kata sandi terpisah di luar VPS.

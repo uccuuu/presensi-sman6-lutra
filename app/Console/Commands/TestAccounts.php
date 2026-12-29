@@ -22,19 +22,26 @@ use OpenSpout\Writer\XLSX\Writer;
 #[Description('Tampilkan nama dan username tiap peran; buat akun uji untuk peran yang belum punya akun')]
 class TestAccounts extends Command
 {
-    /** Akun uji per peran: nama dan NIP/NISN palsu yang jelas bukan data asli. */
+    /** Akun uji per peran, dengan pola nama akun uji yang sudah ada ("Admin Uji", "Siswa Uji"); NIP/NISN palsu. */
     private const SAMPLES = [
-        'admin' => ['Uji Admin', 'ujiadmin'],
-        'kepala_sekolah' => ['Uji Kepala Sekolah', 'ujikepsek'],
-        'guru' => ['Uji Guru', '199901012026011001'],
-        'wali_kelas' => ['Uji Wali Kelas', '199901012026011002'],
-        'pembina' => ['Uji Pembina', 'uji-pembina'],
-        'pegawai' => ['Uji Tenaga Kependidikan', '199901012026011003'],
-        'siswa' => ['Uji Siswa Satu', '0099990001'],
+        'admin' => ['Admin Uji', 'ujiadmin'],
+        'kepala_sekolah' => ['Kepala Sekolah Uji', 'ujikepsek'],
+        'guru' => ['Guru Uji', '199901012026011001'],
+        'wali_kelas' => ['Wali Kelas Uji', '199901012026011002'],
+        'pembina' => ['Pembina Uji', 'uji-pembina'],
+        'pegawai' => ['Tenaga Kependidikan Uji', '199901012026011003'],
+        'siswa' => ['Siswa Uji Baru', '0099990001'],
     ];
 
     public function handle(CreatePerson $createPerson): int
     {
+        $path = $this->option('excel');
+        if ($path && ! is_dir(dirname((string) $path))) {
+            $this->error('Folder untuk berkas Excel tidak ada: '.dirname((string) $path).'. Contoh: --excel=akun-simanem.xlsx');
+
+            return self::FAILURE;
+        }
+
         $created = [];
         if (! $this->option('tanpa-buat')) {
             foreach (self::SAMPLES as $role => [$name, $identifier]) {
@@ -58,7 +65,7 @@ class TestAccounts extends Command
             $users = User::role($role->value)->orderBy('name')->get();
             $this->line('');
             $this->info(self::label($role).' ('.$users->count().' akun)');
-            $table = $this->rows($users, $created[$role->value] ?? null);
+            $table = $this->rows($users, $created);
             $this->table(['No', 'Nama', 'Username (NIP/NISN)', 'Sandi awal'], $table);
             foreach ($table as $row) {
                 $rows[] = [self::label($role), ...$row];
@@ -70,7 +77,7 @@ class TestAccounts extends Command
         $this->line('');
         $this->comment('Sandi admin dan kepala sekolah tidak disimpan: hanya tampil sekali saat akun dibuat. Untuk akun lama, reset dari panel.');
 
-        if ($path = $this->option('excel')) {
+        if ($path) {
             $this->excel((string) $path, $rows);
             $this->info("Daftar disimpan di {$path}. Berkas ini memuat sandi: hapus setelah dibagikan.");
         }
@@ -105,17 +112,19 @@ class TestAccounts extends Command
 
     /**
      * @param  Collection<int, User>  $users
-     * @param  array{0: User, 1: string}|null  $created
+     * @param  array<string, array{0: User, 1: string}>  $created  akun yang baru dibuat, per peran
      * @return array<int, array{int, string, string, string}>
      */
-    private function rows(Collection $users, ?array $created): array
+    private function rows(Collection $users, array $created): array
     {
+        $passwords = collect($created)->mapWithKeys(fn (array $pair) => [$pair[0]->id => $pair[1]]);
+
         return $users->values()->map(fn (User $user, int $index) => [
             $index + 1,
-            $user->name.($created && $created[0]->is($user) ? ' (baru)' : ''),
+            $user->name.($passwords->has($user->id) ? ' (baru)' : ''),
             $user->username,
             match (true) {
-                $created && $created[0]->is($user) => $created[1],
+                $passwords->has($user->id) => (string) $passwords[$user->id],
                 $user->initial_password !== null => (string) $user->initial_password,
                 default => '(sudah diganti / tidak disimpan)',
             },

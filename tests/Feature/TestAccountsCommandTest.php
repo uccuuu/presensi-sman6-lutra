@@ -27,6 +27,7 @@ class TestAccountsCommandTest extends TestCase
             ->expectsOutputToContain('Guru (2 akun)')
             ->expectsOutputToContain('buri12')
             ->expectsOutputToContain('0099990001')
+            ->expectsOutputToContain('Wali Kelas Uji (baru)')
             ->assertSuccessful();
 
         $this->assertSame(2, User::role(Role::Guru->value)->count()); // guru lama + akun uji wali kelas (wali kelas juga guru)
@@ -37,6 +38,8 @@ class TestAccountsCommandTest extends TestCase
         $this->assertSame($wali->teacher?->id, $class->fresh()?->homeroom_teacher_id);
         $this->assertSame($class->id, User::where('username', '0099990001')->sole()->student?->school_class_id);
         $this->assertFileExists($path);
+
+        $this->artisan('simanem:akun-uji', ['--excel' => '/folder-tidak-ada/akun.xlsx'])->assertFailed();
 
         // Dijalankan lagi: tidak ada akun ganda.
         $this->artisan('simanem:akun-uji')->assertSuccessful();
