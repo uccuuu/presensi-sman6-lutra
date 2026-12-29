@@ -13,7 +13,7 @@ import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { attendance, index } from '@/routes/panel/reports';
 
-type Group = 'guru' | 'pegawai' | 'kelas' | 'sholat' | 'kegiatan';
+type Group = 'guru' | 'pegawai' | 'kbm' | 'kelas' | 'sholat' | 'kegiatan';
 type Filters = {
     group: Group;
     school_class_id?: number | null;
@@ -24,6 +24,7 @@ type Filters = {
 
 const GROUPS: [Group, string][] = [
     ['guru', 'Kehadiran guru'],
+    ['kbm', 'Kehadiran guru dalam KBM'],
     ['pegawai', 'Kehadiran tenaga kependidikan'],
     ['kelas', 'Kehadiran siswa per kelas'],
     ['sholat', 'Sholat siswa per kelas'],
@@ -35,6 +36,7 @@ const DAILY_NOTE =
 const PERCENT_NOTE: Record<string, string> = {
     guru: DAILY_NOTE,
     pegawai: DAILY_NOTE,
+    kbm: 'Hadir = ada jurnal mengajar untuk jam itu; T = masuk sesudah jam pelajaran mulai atau pulang sebelum selesai. % kehadiran = jam tanpa S, I/D, dan A dibagi jam KBM.',
     kelas: DAILY_NOTE,
     sholat: '% sholat = hadir dibagi hadir + tidak sholat; berhalangan tidak dihitung.',
     kegiatan: '% kehadiran = hadir dibagi jumlah sesi.',
@@ -53,6 +55,7 @@ export default function Reports({
     total,
     classes,
     activities,
+    recapTemplate,
 }: {
     filters: Filters;
     title: string | null;
@@ -63,7 +66,10 @@ export default function Reports({
     total: number;
     classes: { id: number; name: string }[];
     activities: { id: number; name: string }[];
+    recapTemplate: boolean;
 }) {
+    // Rekap KBM diunduh di file jadwal Waka sendiri (sheet R-HD), jadi perlu file itu sudah diimpor.
+    const noTemplate = filters.group === 'kbm' && !recapTemplate;
     const monthly =
         filters.from.slice(8) === '01' &&
         filters.from.slice(0, 7) === filters.to.slice(0, 7);
@@ -262,15 +268,27 @@ export default function Reports({
                                 {' · '}
                                 {total} orang
                             </p>
+                            {filters.group === 'kbm' && (
+                                <p className="mt-1 max-w-prose text-sm text-muted-foreground">
+                                    {noTemplate
+                                        ? 'Unduhan memakai file jadwal dari Waka (sheet R-HD). Impor file itu di Jadwal pelajaran dulu.'
+                                        : 'Unduhan berupa file jadwal Waka dengan sheet R-HD terisi; persentase, peringkat, dan grafik dihitung oleh file itu.'}
+                                </p>
+                            )}
                         </div>
                         <Button
                             asChild
                             className={cn(
                                 'min-h-12',
-                                !total && 'pointer-events-none opacity-50',
+                                (!total || noTemplate) &&
+                                    'pointer-events-none opacity-50',
                             )}
                         >
-                            <a href={download()}>
+                            <a
+                                href={download()}
+                                aria-disabled={!total || noTemplate}
+                                tabIndex={!total || noTemplate ? -1 : undefined}
+                            >
                                 <Icon name="download" />
                                 Unduh Excel
                             </a>

@@ -10,6 +10,7 @@ use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Support\ScheduleSheet;
+use App\Support\WorkbookCells;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -166,6 +167,9 @@ class ScheduleImportController extends Controller
             .($newCodes ? ', kode '.count($newCodes).' guru diisi dari nama' : '');
         // Berkas Waka terakhir disimpan utuh: jam masuk untuk unduhan berikutnya dan cetakan rekap R-HD.
         $request->file('file')?->storeAs(dirname(ScheduleSheet::STORED), basename(ScheduleSheet::STORED), 'local');
+        if (WorkbookCells::hasSheet((string) $request->file('file')?->getRealPath(), ScheduleSheet::RECAP_SHEET)) {
+            $request->file('file')?->storeAs(dirname(ScheduleSheet::RECAP), basename(ScheduleSheet::RECAP), 'local');
+        }
         activity('kelas')->causedBy($request->user())->log($message);
         $warnings = array_values(array_unique($warnings));
 

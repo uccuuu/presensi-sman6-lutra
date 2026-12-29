@@ -66,6 +66,7 @@ class ReportTest extends TestCase
         $this->assertStringStartsWith('REKAP', (string) $sheet[0][0]); // judul dan periode di atas tabel
         $this->assertStringStartsWith('Periode 01/01/2027 s.d. 31/01/2027', (string) $sheet[1][0]);
         $this->assertSame('% KEHADIRAN', end($sheet[2]));
+        $this->assertContains('SAKIT', $sheet[2]); // label rekap KBM (S, I/D) tidak terbawa ke rekap harian
         $this->assertSame('Jumlah', end($sheet)[1]);
         $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'to' => '2028-06-01', 'format' => 'xlsx']))->assertSessionHasErrors('to');
     }
