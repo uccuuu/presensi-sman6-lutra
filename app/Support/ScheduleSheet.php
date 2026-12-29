@@ -8,6 +8,7 @@ use App\Models\SchoolClass;
 use App\Models\Teacher;
 use DateInterval;
 use DateTimeInterface;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Cell\FormulaCell;
@@ -35,6 +36,9 @@ class ScheduleSheet
 
     private const FRIDAY = 5;
 
+    /** Berkas Waka terakhir yang diimpor (disk local), dipakai lagi untuk jam masuk dan cetakan rekap R-HD. */
+    public const STORED = 'school/jadwal-waka.xlsx';
+
     /** Kolom kelas per tingkat seperti berkas Waka: X di G sampai U, XI di V sampai AJ, XII di AK sampai AY. */
     private const SLOTS = 15;
 
@@ -46,7 +50,7 @@ class ScheduleSheet
     private const SUSUN_RIGHT = 47;
 
     /**
-     * @return array{teachers: array<int, array{name: string, subjects: array<int, string>, homeroom: string}>, classes: array<string, int>, gridClasses: list<string>, cells: list<array{day: int, period: int, class: string, code: int, at: string}>, times: array<int, array{regular: array{string, string}|null, friday: array{string, string}|null}>, errors: list<string>}
+     * @return array{teachers: array<int, array{name: string, subjects: array<int, string>, homeroom: string, row: int}>, classes: array<string, int>, gridClasses: list<string>, cells: list<array{day: int, period: int, class: string, code: int, at: string}>, times: array<int, array<int, array{0: string, 1: string, 2?: string}|null>>, errors: list<string>}
      */
     public static function read(string $path): array
     {
@@ -104,7 +108,7 @@ class ScheduleSheet
         return match (true) {
             ($upper[1] ?? '') === 'KODE' && str_starts_with($upper[2] ?? '', 'NAMA') => 'design',
             ($upper[0] ?? '') === 'JAM KE' && array_intersect($upper, self::dayNames()) !== [] => 'susun',
-            collect($upper)->contains(fn (string $value) => str_starts_with($value, 'JAM MASUK SENIN')) => 'times',
+            collect($row)->contains(fn (string $value) => self::timeTableDays($value) !== []) => 'times',
             default => null,
         };
     }
@@ -112,7 +116,7 @@ class ScheduleSheet
     /**
      * @param  array<int, array<int, string>>  $rows
      * @param  list<string>  $errors
-     * @return array{array<int, array{name: string, subjects: array<int, string>, homeroom: string}>, array<string, int>}
+     * @return array{array<int, array{name: string, subjects: array<int, string>, homeroom: string, row: int}>, array<string, int>}
      */
     private static function readDesign(array $rows, array &$errors): array
     {
@@ -159,6 +163,7 @@ class ScheduleSheet
                 'name' => $name,
                 'subjects' => array_map(fn (int $column) => $row[$column] ?? '', $subjectColumn),
                 'homeroom' => $homeroom,
+                'row' => $number, // baris di DESIGN; rekap R-HD memakai baris yang sama + 1
             ];
             foreach ($classColumn as $column => [$class, $grade]) {
                 if ((float) ($row[$column] ?? 0) > 0 || $homeroom === $class) {
@@ -218,34 +223,42 @@ class ScheduleSheet
     }
 
     /**
+     * Tabel jam masuk. Berkas Waka memakai dua tabel (SENIN S/D KAMIS dan JUM'AT); jadwal bel sekolah memisahkan Senin
+     * karena upacara, jadi tabel SENIN, SELASA S/D KAMIS, JUM'AT, dan SABTU juga dikenali.
+     *
      * @param  array<int, array<int, string>>  $rows
      * @param  list<string>  $errors
-     * @return array<int, array{regular: array{string, string}|null, friday: array{string, string}|null}>
+     * @return array<int, array<int, array{0: string, 1: string, 2?: string}|null>> [hari][jam ke] => [mulai, selesai, keterangan]
      */
     private static function readTimes(array $rows, array &$errors): array
     {
         $times = [];
         foreach ($rows as $number => $row) {
-            $regular = collect($row)->search(fn (string $value) => str_starts_with(Str::upper($value), 'JAM MASUK SENIN'));
-            if ($regular === false) {
+            $tables = array_filter(array_map(fn (string $value) => self::timeTableDays($value), $row));
+            if ($tables === []) {
                 continue;
             }
-            $friday = collect($row)->search(fn (string $value, int $column) => $column > $regular && str_starts_with(Str::upper($value), 'JAM MASUK JUM'));
-            $started = false;
-            foreach (array_slice($rows, $number, null, true) as $line => $cells) {
-                $period = $cells[$regular] ?? '';
-                if (! ctype_digit($period)) {
-                    if ($started) {
-                        break; // berkas Waka memuat tabel yang sama dua kali; yang pertama dipakai
-                    }
+            foreach ($tables as $column => $days) {
+                $label = Str::title(Str::lower(Str::after(Str::upper($row[$column]), 'JAM MASUK ')));
+                $started = false;
+                foreach (array_slice($rows, $number, null, true) as $cells) {
+                    $period = $cells[$column] ?? '';
+                    if (! ctype_digit($period)) {
+                        if ($started) {
+                            break; // berkas Waka memuat tabel yang sama dua kali; yang pertama dipakai
+                        }
 
-                    continue;
+                        continue;
+                    }
+                    $started = true;
+                    $range = self::timeRange($cells[$column + 1] ?? '', $cells[$column + 2] ?? '', "Jam masuk {$label} jam ke-{$period}", $errors);
+                    if ($range && ($cells[$column + 3] ?? '') !== '') {
+                        $range[] = $cells[$column + 3]; // keterangan (Istirahat 1, Sholat Dhuha, …)
+                    }
+                    foreach ($days as $day) {
+                        $times[$day][(int) $period] = $range;
+                    }
                 }
-                $started = true;
-                $range = self::timeRange($cells[$regular + 1] ?? '', $cells[$regular + 2] ?? '', "Jam masuk jam ke-{$period}", $errors);
-                $fridayRange = $friday === false ? null
-                    : self::timeRange($cells[$friday + 1] ?? '', $cells[$friday + 2] ?? '', "Jam masuk Jumat jam ke-{$period}", $errors);
-                $times[(int) $period] = ['regular' => $range, 'friday' => $fridayRange ?? $range];
             }
 
             break;
@@ -254,15 +267,34 @@ class ScheduleSheet
         return $times;
     }
 
+    /** @return list<int> hari yang dicakup judul tabel jam masuk, kosong bila bukan judul tabel jam masuk */
+    private static function timeTableDays(string $value): array
+    {
+        $label = Str::upper(Str::squish($value));
+
+        return match (true) {
+            ! str_starts_with($label, 'JAM MASUK ') => [],
+            str_contains($label, 'SENIN S/D KAMIS'), str_contains($label, 'SENIN - KAMIS') => [1, 2, 3, 4],
+            str_contains($label, 'SELASA') => [2, 3, 4],
+            str_contains($label, 'SENIN') => [1],
+            str_contains($label, 'JUM') => [self::FRIDAY],
+            str_contains($label, 'SABTU') => [6],
+            default => [],
+        };
+    }
+
     /**
-     * Waktu mulai dan selesai satu jam pelajaran untuk hari itu, atau null bila dikosongkan.
+     * Waktu mulai dan selesai satu jam pelajaran untuk hari itu, atau null bila dikosongkan. Hari tanpa tabel sendiri
+     * (Sabtu, atau Jumat di berkas lama yang kosong) memakai jam hari Kamis.
      *
-     * @param  array<int, array{regular: array{string, string}|null, friday: array{string, string}|null}>  $times
+     * @param  array<int, array<int, array{0: string, 1: string, 2?: string}|null>>  $times
      * @return array{string, string}|null
      */
     public static function timesFor(array $times, int $day, int $period): ?array
     {
-        return $times[$period][$day === self::FRIDAY ? 'friday' : 'regular'] ?? null;
+        $time = $times[$day][$period] ?? $times[4][$period] ?? null;
+
+        return $time ? [$time[0], $time[1]] : null;
     }
 
     /**
@@ -322,10 +354,22 @@ class ScheduleSheet
             if ($class && $codes[$schedule->teacher_id]) {
                 $grid[$schedule->day][$schedule->period][$class->name] = $codes[$schedule->teacher_id];
             }
-            if ($schedule->starts_at && $schedule->ends_at) {
-                $slot = $schedule->day === self::FRIDAY ? 2 : 0;
-                $times[$schedule->period][$slot] ??= str_replace(':', '.', substr($schedule->starts_at, 0, 5));
-                $times[$schedule->period][$slot + 1] ??= str_replace(':', '.', substr($schedule->ends_at, 0, 5));
+            $table = [1 => 1, 2 => 2, 3 => 2, 4 => 2, 5 => self::FRIDAY][$schedule->day] ?? null;
+            if ($table && $schedule->starts_at && $schedule->ends_at) {
+                $times[$table][$schedule->period] ??= [str_replace(':', '.', substr($schedule->starts_at, 0, 5)), str_replace(':', '.', substr($schedule->ends_at, 0, 5))];
+            }
+        }
+
+        // Jam yang tidak terpakai pelajaran (upacara, istirahat) dan keterangannya hanya ada di berkas Waka terakhir.
+        if (Storage::disk('local')->exists(self::STORED)) {
+            $dots = fn (string $time) => str_replace(':', '.', substr($time, 0, 5));
+            foreach ([1, 2, self::FRIDAY] as $table) {
+                foreach (self::read(Storage::disk('local')->path(self::STORED))['times'][$table] ?? [] as $period => $time) {
+                    if ($time) {
+                        $own = $times[$table][$period] ?? null; // jam yang diubah lewat panel tetap menang
+                        $times[$table][$period] = [$own[0] ?? $dots($time[0]), $own[1] ?? $dots($time[1]), $time[2] ?? ''];
+                    }
+                }
             }
         }
 
@@ -344,7 +388,7 @@ class ScheduleSheet
     /**
      * Tulis berkas dalam format Waka, dirapikan: judul, warna kepala tabel, garis, dan baris beku.
      *
-     * @param  array{year?: string, classes: array<int, array<int, string>>, teachers: array<int, array{code: int|null, name: string, subjects?: array<int, string>, hours?: array<string, int>, homeroom?: string}>, grid?: array<int, array<int, array<string, int|string>>>, times?: array<int, array<int, string>>}  $data
+     * @param  array{year?: string, classes: array<int, array<int, string>>, teachers: array<int, array{code: int|null, name: string, subjects?: array<int, string>, hours?: array<string, int>, homeroom?: string}>, grid?: array<int, array<int, array<string, int|string>>>, times?: array<int, array<int, array<int, string>>>}  $data  times: [1 Senin, 2 Selasa s/d Kamis, 5 Jumat][jam ke] => [mulai, selesai, keterangan]
      */
     public static function write(string $path, array $data): void
     {
@@ -446,7 +490,7 @@ class ScheduleSheet
             $writer->addRow(SheetStyle::row($header, $head, $width, skip: [self::SUSUN_RIGHT - 1]));
             $row++;
             for ($period = 1; $period <= self::PERIODS; $period++) {
-                $rest = str_contains(Str::lower($data['times'][$period][4] ?? ''), 'istirahat');
+                $rest = self::isBreak($data['times'] ?? [], $period);
                 $values = [$period];
                 foreach ([self::SUSUN_LEFT => $left, self::SUSUN_RIGHT => $right] as $start => $day) {
                     foreach ($header as $column => $name) {
@@ -462,21 +506,31 @@ class ScheduleSheet
             $row++;
         }
 
-        // JAM MASUK: Senin s/d Kamis di kiri, Jumat di kanan; Sabtu memakai jam Senin s/d Kamis.
+        // JAM MASUK: tiga tabel berdampingan seperti jadwal bel sekolah (Senin, Selasa s/d Kamis, Jumat).
         $sheet = $writer->addNewSheetAndMakeItCurrent()->setName('JAM MASUK');
-        $sheet->setColumnWidth(8, 1, 6);
-        $sheet->setColumnWidth(10, 2, 3, 7, 8);
-        $sheet->setColumnWidth(16, 4, 9);
-        $sheet->setColumnWidth(3, 5);
-        $writer->addRow(SheetStyle::row(['JAM MASUK SENIN S/D KAMIS', 5 => "JAM MASUK JUM'AT"], SheetStyle::style('day'), 9));
-        $options->mergeCells(0, 1, 3, 1, 2);
-        $options->mergeCells(5, 1, 8, 1, 2);
-        $writer->addRow(SheetStyle::row(['JAM KE', 'MULAI', 'SELESAI', 'KETERANGAN', 5 => 'JAM KE', 'MULAI', 'SELESAI', 'KETERANGAN'], $head, 9));
+        $tables = [1 => 'JAM MASUK SENIN', 2 => 'JAM MASUK SELASA S/D KAMIS', self::FRIDAY => "JAM MASUK JUM'AT"];
+        $title = [];
+        $heads = [];
+        foreach (array_keys($tables) as $index => $table) {
+            $start = $index * 5;
+            $sheet->setColumnWidth(8, $start + 1);
+            $sheet->setColumnWidth(9, $start + 2, $start + 3);
+            $sheet->setColumnWidth(20, $start + 4);
+            $sheet->setColumnWidth(2, $start + 5);
+            $title[$start] = $tables[$table];
+            $heads += [$start => 'JAM KE', $start + 1 => 'MULAI', $start + 2 => 'SELESAI', $start + 3 => 'KETERANGAN'];
+            $options->mergeCells($start, 1, $start + 3, 1, 2);
+        }
+        $writer->addRow(SheetStyle::row($title, SheetStyle::style('day'), 14, skip: [4, 9]));
+        $writer->addRow(SheetStyle::row($heads, $head, 14, skip: [4, 9]));
         for ($period = 1; $period <= self::PERIODS; $period++) {
-            $time = $data['times'][$period] ?? [];
-            $rest = str_contains(Str::lower($time[4] ?? ''), 'istirahat');
-            $writer->addRow(SheetStyle::row([$period, $time[0] ?? '', $time[1] ?? '', $time[4] ?? '', 5 => $period, $time[2] ?? '', $time[3] ?? '', $time[4] ?? ''],
-                SheetStyle::style($rest ? 'rest' : ($period % 2 ? 'cell' : 'zebra')), 9, skip: [4]));
+            $values = [];
+            foreach (array_keys($tables) as $index => $table) {
+                $time = $data['times'][$table][$period] ?? [];
+                $values += [$index * 5 => $period, $index * 5 + 1 => $time[0] ?? '', $index * 5 + 2 => $time[1] ?? '', $index * 5 + 3 => $time[2] ?? ''];
+            }
+            $writer->addRow(SheetStyle::row($values, SheetStyle::style(self::isBreak($data['times'] ?? [], $period) ? 'rest' : ($period % 2 ? 'cell' : 'zebra')),
+                14, left: [3, 8, 13], skip: [4, 9]));
         }
 
         $writer->addNewSheetAndMakeItCurrent()->setName('PETUNJUK')->setColumnWidth(120, 1);
@@ -487,7 +541,7 @@ class ScheduleSheet
             'Nama guru dicocokkan dengan Data guru tanpa memperhatikan gelar dan huruf besar kecil. Guru yang belum punya kode di aplikasi otomatis diberi kode dari berkas ini.',
             'Kelas yang punya jam pelajaran atau wali kelas di DESIGN dibuat otomatis di tahun ajaran aktif bila belum ada, lengkap dengan wali kelasnya. Untuk menambah kelas, isi nomornya di baris nomor kelas DESIGN dan nama kelasnya di baris judul SUSUN.',
             'SUSUN: tiap blok JAM KE berisi dua hari. Isi sel dengan kode guru (boleh diikuti singkatan mapel, contoh 28 EKO). Jam istirahat dibiarkan kosong.',
-            'JAM MASUK: jam mulai dan selesai tiap jam ke, ditulis 07.15. Jumat kosong berarti sama dengan Senin sampai Kamis; Sabtu memakai jam Senin sampai Kamis. Jam yang kosong tampil sebagai Jam ke-n.',
+            'JAM MASUK: samakan dengan jadwal bel yang berlaku. Tiga tabel (SENIN, SELASA S/D KAMIS, JUM\'AT), jam ditulis 07.15. Berkas Waka dengan dua tabel (SENIN S/D KAMIS dan JUM\'AT) juga diterima. Sabtu memakai jam Kamis. Jam yang kosong tampil sebagai Jam ke-n.',
             'Jadwal kelas yang ada di SUSUN diganti seluruhnya. Bila ada satu kesalahan, tidak ada yang disimpan dan daftar kesalahannya ditampilkan.',
         ] as $line) {
             $writer->addRow(Row::fromValues([$line], detectFormulas: false));
@@ -568,6 +622,12 @@ class ScheduleSheet
         }
 
         return $letter;
+    }
+
+    /** @param  array<int, array<int, array<int, string>>>  $times */
+    private static function isBreak(array $times, int $period): bool
+    {
+        return collect($times)->contains(fn (array $table) => str_contains(Str::lower($table[$period][2] ?? ''), 'istirahat'));
     }
 
     /** @return list<string> */
