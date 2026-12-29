@@ -12,13 +12,6 @@ use Illuminate\Support\Str;
 use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Cell\FormulaCell;
 use OpenSpout\Common\Entity\Row;
-use OpenSpout\Common\Entity\Style\Border;
-use OpenSpout\Common\Entity\Style\BorderName;
-use OpenSpout\Common\Entity\Style\BorderPart;
-use OpenSpout\Common\Entity\Style\BorderWidth;
-use OpenSpout\Common\Entity\Style\CellAlignment;
-use OpenSpout\Common\Entity\Style\CellVerticalAlignment;
-use OpenSpout\Common\Entity\Style\Style;
 use OpenSpout\Reader\XLSX\Options as ReaderOptions;
 use OpenSpout\Reader\XLSX\Reader;
 use OpenSpout\Writer\XLSX\Entity\SheetView;
@@ -51,17 +44,6 @@ class ScheduleSheet
     private const SUSUN_LEFT = 1;
 
     private const SUSUN_RIGHT = 47;
-
-    // Warna dari docs/DESIGN.md.
-    private const NAVY = '0A1D6C';
-
-    private const BLUE = '1558D4';
-
-    private const PALE = 'E8F0FC';
-
-    private const YELLOW = 'FFF8C7';
-
-    private const LINE = 'B8C6E0';
 
     /**
      * @return array{teachers: array<int, array{name: string, subjects: array<int, string>, homeroom: string}>, classes: array<string, int>, gridClasses: list<string>, cells: list<array{day: int, period: int, class: string, code: int, at: string}>, times: array<int, array{regular: array{string, string}|null, friday: array{string, string}|null}>, errors: list<string>}
@@ -389,10 +371,10 @@ class ScheduleSheet
         }
         $last = self::DESIGN_FIRST + 3 * self::SLOTS; // AZ
         $wali = $last + 3; // BC
-        $writer->addRow(self::row([1 => $title], self::style('title'), $last + 4));
+        $writer->addRow(SheetStyle::row([1 => $title], SheetStyle::style('title'), $last + 4));
         $options->mergeCells(1, 1, $wali, 1);
-        $head = self::style('head');
-        $writer->addRow(self::row([1 => 'KODE', 2 => 'NAMA', 3 => 'Mata Pelajaran di kelas (lebih dari 1 mapel di satu tingkat dipisah ;)',
+        $head = SheetStyle::style('head');
+        $writer->addRow(SheetStyle::row([1 => 'KODE', 2 => 'NAMA', 3 => 'Mata Pelajaran di kelas (lebih dari 1 mapel di satu tingkat dipisah ;)',
             self::DESIGN_FIRST => 'KELAS / JUMLAH JAM PELAJARAN PER KELAS', $last => 'JUMLAH'], $head, $wali + 1));
         $options->mergeCells(3, 2, 5, 2);
         $options->mergeCells(self::DESIGN_FIRST, 2, $last - 1, 2);
@@ -410,10 +392,10 @@ class ScheduleSheet
                 $totals[$column] = "=IF(SUM({$range})=0,\"\",SUM({$range}))";
             }
         }
-        $sub = self::style('sub');
-        $writer->addRow(self::row($prefix + [$last => 'JAM'], $sub, $wali + 1));
-        $writer->addRow(self::row($number, $sub, $wali + 1));
-        $writer->addRow(self::row($totals + [$last => '=SUM(AZ6:AZ200)'], self::style('total'), $wali + 1));
+        $sub = SheetStyle::style('sub');
+        $writer->addRow(SheetStyle::row($prefix + [$last => 'JAM'], $sub, $wali + 1));
+        $writer->addRow(SheetStyle::row($number, $sub, $wali + 1));
+        $writer->addRow(SheetStyle::row($totals + [$last => '=SUM(AZ6:AZ200)'], SheetStyle::style('total'), $wali + 1, formulas: range(self::DESIGN_FIRST, $last)));
 
         foreach (array_values($data['teachers']) as $index => $teacher) {
             $values = [$index + 1, $teacher['code'] ?? '', $teacher['name']];
@@ -428,7 +410,7 @@ class ScheduleSheet
             $line = $index + 6;
             $values[$last] = '=SUM(G'.$line.':AY'.$line.')';
             $values[$wali] = $teacher['homeroom'] ?? '';
-            $writer->addRow(self::row($values, self::style($index % 2 ? 'zebra' : 'cell'), $wali + 1, left: [2, 3, 4, 5]));
+            $writer->addRow(SheetStyle::row($values, SheetStyle::style($index % 2 ? 'zebra' : 'cell'), $wali + 1, left: [2, 3, 4, 5], formulas: [$last]));
         }
 
         // SUSUN: tiap baris blok dua hari (kiri dan kanan), seperti berkas Waka.
@@ -444,11 +426,11 @@ class ScheduleSheet
                 }
             }
         }
-        $writer->addRow(self::row([1 => $title], self::style('title'), $width));
+        $writer->addRow(SheetStyle::row([1 => $title], SheetStyle::style('title'), $width));
         $options->mergeCells(1, 1, $width - 1, 1, 1);
         $row = 1; // baris terakhir yang sudah ditulis
         foreach ([[1, 2], [3, 4], [5, 6]] as [$left, $right]) {
-            $writer->addRow(self::row(['JAM KE', self::SUSUN_LEFT => Str::upper(self::DAYS[$left]), self::SUSUN_RIGHT => Str::upper(self::DAYS[$right])], self::style('day'), $width, skip: [self::SUSUN_RIGHT - 1]));
+            $writer->addRow(SheetStyle::row(['JAM KE', self::SUSUN_LEFT => Str::upper(self::DAYS[$left]), self::SUSUN_RIGHT => Str::upper(self::DAYS[$right])], SheetStyle::style('day'), $width, skip: [self::SUSUN_RIGHT - 1]));
             $row++;
             $options->mergeCells(self::SUSUN_LEFT, $row, self::SUSUN_LEFT + 3 * self::SLOTS - 1, $row, 1);
             $options->mergeCells(self::SUSUN_RIGHT, $row, $width - 1, $row, 1);
@@ -461,7 +443,7 @@ class ScheduleSheet
                     }
                 }
             }
-            $writer->addRow(self::row($header, $head, $width, skip: [self::SUSUN_RIGHT - 1]));
+            $writer->addRow(SheetStyle::row($header, $head, $width, skip: [self::SUSUN_RIGHT - 1]));
             $row++;
             for ($period = 1; $period <= self::PERIODS; $period++) {
                 $rest = str_contains(Str::lower($data['times'][$period][4] ?? ''), 'istirahat');
@@ -473,7 +455,7 @@ class ScheduleSheet
                         }
                     }
                 }
-                $writer->addRow(self::row($values, self::style($rest ? 'rest' : ($period % 2 ? 'cell' : 'zebra')), $width, skip: [self::SUSUN_RIGHT - 1]));
+                $writer->addRow(SheetStyle::row($values, SheetStyle::style($rest ? 'rest' : ($period % 2 ? 'cell' : 'zebra')), $width, skip: [self::SUSUN_RIGHT - 1]));
                 $row++;
             }
             $writer->addRow(new Row([]));
@@ -486,19 +468,19 @@ class ScheduleSheet
         $sheet->setColumnWidth(10, 2, 3, 7, 8);
         $sheet->setColumnWidth(16, 4, 9);
         $sheet->setColumnWidth(3, 5);
-        $writer->addRow(self::row(['JAM MASUK SENIN S/D KAMIS', 5 => "JAM MASUK JUM'AT"], self::style('day'), 9));
+        $writer->addRow(SheetStyle::row(['JAM MASUK SENIN S/D KAMIS', 5 => "JAM MASUK JUM'AT"], SheetStyle::style('day'), 9));
         $options->mergeCells(0, 1, 3, 1, 2);
         $options->mergeCells(5, 1, 8, 1, 2);
-        $writer->addRow(self::row(['JAM KE', 'MULAI', 'SELESAI', 'KETERANGAN', 5 => 'JAM KE', 'MULAI', 'SELESAI', 'KETERANGAN'], $head, 9));
+        $writer->addRow(SheetStyle::row(['JAM KE', 'MULAI', 'SELESAI', 'KETERANGAN', 5 => 'JAM KE', 'MULAI', 'SELESAI', 'KETERANGAN'], $head, 9));
         for ($period = 1; $period <= self::PERIODS; $period++) {
             $time = $data['times'][$period] ?? [];
             $rest = str_contains(Str::lower($time[4] ?? ''), 'istirahat');
-            $writer->addRow(self::row([$period, $time[0] ?? '', $time[1] ?? '', $time[4] ?? '', 5 => $period, $time[2] ?? '', $time[3] ?? '', $time[4] ?? ''],
-                self::style($rest ? 'rest' : ($period % 2 ? 'cell' : 'zebra')), 9, skip: [4]));
+            $writer->addRow(SheetStyle::row([$period, $time[0] ?? '', $time[1] ?? '', $time[4] ?? '', 5 => $period, $time[2] ?? '', $time[3] ?? '', $time[4] ?? ''],
+                SheetStyle::style($rest ? 'rest' : ($period % 2 ? 'cell' : 'zebra')), 9, skip: [4]));
         }
 
         $writer->addNewSheetAndMakeItCurrent()->setName('PETUNJUK')->setColumnWidth(120, 1);
-        $writer->addRow(self::row(['Cara mengisi berkas jadwal'], self::style('title'), 1));
+        $writer->addRow(SheetStyle::row(['Cara mengisi berkas jadwal'], SheetStyle::style('title'), 1));
         foreach ([
             'Berkas ini memakai format yang sama dengan berkas penyusun jadwal Waka Kurikulum, jadi berkas Waka bisa langsung diunggah.',
             'DESIGN: isi KODE dan NAMA guru, mapel di kelas X, XI, dan XII (lebih dari satu mapel di satu tingkat dipisah ;, contoh PRAKARYA;EKONOMI), jumlah jam per kelas, dan kelas yang diwalikan di kolom WALI KELAS.',
@@ -586,44 +568,6 @@ class ScheduleSheet
         }
 
         return $letter;
-    }
-
-    /**
-     * Satu baris bergaya: sel kosong ikut bergaris supaya tabel utuh; teks di kolom $left rata kiri.
-     *
-     * @param  array<int, int|string>  $values
-     * @param  list<int>  $left
-     * @param  list<int>  $skip  kolom pemisah tanpa garis
-     */
-    private static function row(array $values, Style $style, int $width, array $left = [], array $skip = []): Row
-    {
-        $cells = [];
-        for ($column = 0; $column < $width; $column++) {
-            $value = $values[$column] ?? '';
-            $cellStyle = in_array($column, $skip, true) ? new Style
-                : (in_array($column, $left, true) ? $style->withCellAlignment(CellAlignment::LEFT) : $style);
-            $cells[] = Cell::fromValue($value, $cellStyle); // teks berawalan = ditulis sebagai rumus
-        }
-
-        return new Row($cells);
-    }
-
-    private static function style(string $kind): Style
-    {
-        $border = new Border(...array_map(fn (BorderName $name) => new BorderPart($name, self::LINE, BorderWidth::THIN), BorderName::cases()));
-        $base = (new Style)->withFontName('Calibri')->withFontSize(10)->withFontColor(self::NAVY)
-            ->withCellAlignment(CellAlignment::CENTER)->withCellVerticalAlignment(CellVerticalAlignment::CENTER);
-
-        return match ($kind) {
-            'title' => $base->withFontSize(14)->withFontBold(true)->withCellAlignment(CellAlignment::LEFT),
-            'head' => $base->withFontBold(true)->withFontColor('FFFFFF')->withBackgroundColor(self::BLUE)->withBorder($border)->withShouldWrapText(true),
-            'sub' => $base->withFontBold(true)->withBackgroundColor(self::PALE)->withBorder($border),
-            'total' => $base->withFontBold(true)->withBackgroundColor(self::YELLOW)->withBorder($border),
-            'day' => $base->withFontSize(11)->withFontBold(true)->withBackgroundColor(self::YELLOW)->withBorder($border),
-            'zebra' => $base->withBackgroundColor('F5F8FD')->withBorder($border),
-            'rest' => $base->withFontBold(true)->withFontColor('4A5F82')->withBackgroundColor('E4E9F2')->withBorder($border),
-            default => $base->withBorder($border),
-        };
     }
 
     /** @return list<string> */
