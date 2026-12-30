@@ -141,11 +141,18 @@ pengelola aplikasi.
     - Demi keamanan, setiap penyimpanan perubahan area meminta **konfirmasi kata
       sandi**, tercatat di Riwayat aktivitas, dan otomatis mengirim notifikasi ke
       Super Admin. Admin Sekolah tidak dapat melihat atau mengubah area absensi.
-7. **Pengumuman (`/panel/pengumuman` — Admin, Kepala Sekolah, Pembina):**
-    - Admin dan Kepala Sekolah dapat mengirim pengumuman (dengan gambar opsional
-      maksimal 5 MB) ke **semua pengguna**, **satu jenjang (Kelas 10/11/12)**,
-      **satu kelas**, atau **satu kelas kegiatan**. Pembina hanya dapat mengirim
-      ke anggota kegiatannya.
+7. **Pengumuman (`/panel/pengumuman` untuk Admin, Kepala Sekolah, Pembina; `/pengumuman/buat` untuk Guru dan pengurus OSIS):**
+    - Admin, Kepala Sekolah, dan Guru dapat mengirim pengumuman (dengan gambar
+      opsional maksimal 5 MB) ke **semua pengguna**, **satu jenjang (Kelas
+      10/11/12)**, **satu kelas**, atau **satu kelas kegiatan**. Pengurus OSIS
+      dapat mengirim ke semua, jenjang, atau kelas. Pembina dari luar sekolah
+      hanya ke anggota kegiatannya.
+    - Siswa dijadikan **Pengurus OSIS** lewat tombol ubah di **Data siswa dan
+      kelas**. Daftar pengurusnya dilihat dengan pilihan **Pengurus OSIS** di
+      saringan kelas. Izinnya lepas otomatis saat siswa lulus, pindah, atau
+      keluar.
+    - Tidak ada persetujuan. Nama pengirim tampil di setiap pengumuman; Admin
+      dapat menghapus pengumuman siapa pun, pengirim lain hanya miliknya sendiri.
 8. **Riwayat aktivitas (`/panel/riwayat-aktivitas` — Admin dan Super Admin):**
     - Memantau jejak audit perubahan akun, reset sandi/perangkat, penayangan
       sandi awal, koreksi presensi, perubahan pengaturan, perubahan area, serta

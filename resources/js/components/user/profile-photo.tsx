@@ -2,6 +2,7 @@ import { router, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import { Icon } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
+import { OsisBadge } from '@/components/user/ui';
 import { UserAvatar } from '@/components/user/user-avatar';
 import { shrinkImage } from '@/lib/image';
 import { destroy, update } from '@/routes/profil/photo';
@@ -14,7 +15,8 @@ export function ProfilePhoto({
     name: string;
     detail: string;
 }) {
-    const avatar = usePage().props.auth.user.avatar;
+    const { user, roles } = usePage().props.auth;
+    const avatar = user.avatar;
     const input = useRef<HTMLInputElement>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -77,7 +79,12 @@ export function ProfilePhoto({
                     tautan foto terpisah di bawah, sejajar tepi bawah foto. */}
                 <div className="flex h-18 min-w-0 flex-1 flex-col justify-between">
                     <div className="min-w-0">
-                        <h2 className="truncate text-headline-sm">{name}</h2>
+                        <div className="flex items-center gap-2">
+                            <h2 className="truncate text-headline-sm">
+                                {name}
+                            </h2>
+                            {roles.includes('osis') && <OsisBadge />}
+                        </div>
                         <p className="truncate text-sm font-medium text-muted-foreground">
                             {detail}
                         </p>

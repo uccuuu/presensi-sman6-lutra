@@ -32,7 +32,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented, Select } from '@/components/user/form';
-import { Chip, EmptyState, Panel } from '@/components/user/ui';
+import { Chip, EmptyState, OsisBadge, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { update as updateAccount } from '@/routes/panel/accounts';
@@ -68,6 +68,7 @@ type Student = {
     class_id: number | null;
     class: string | null;
     status: 'aktif' | 'lulus' | 'pindah' | 'keluar';
+    is_osis: boolean;
     device_limit: number;
     has_initial_password: boolean;
     devices: AccountDevice[];
@@ -84,7 +85,7 @@ type SchoolClass = {
 
 type Props = {
     students: Paginated<Student>;
-    filters: { q: string | null; kelas: number | null };
+    filters: { q: string | null; kelas: string | null };
     year: { id: number; name: string } | null;
     years: {
         id: number;
@@ -212,6 +213,7 @@ function StudentsTab({
                             className="min-[600px]:w-48"
                         >
                             <option value="">Semua kelas</option>
+                            <option value="osis">Pengurus OSIS</option>
                             {classes.map((schoolClass) => (
                                 <option
                                     key={schoolClass.id}
@@ -227,7 +229,9 @@ function StudentsTab({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onImport(filters.kelas ?? null)}
+                            onClick={() =>
+                                onImport(Number(filters.kelas) || null)
+                            }
                         >
                             <Icon name="upload_file" />
                             Impor Excel
@@ -257,9 +261,11 @@ function StudentsTab({
                             : 'Belum ada data siswa'
                     }
                     description={
-                        filters.q || filters.kelas
-                            ? 'Coba kata kunci atau kelas lain.'
-                            : 'Tambahkan siswa satu per satu atau impor dari Excel.'
+                        filters.kelas === 'osis' && !filters.q
+                            ? 'Pilih pengurus OSIS lewat tombol ubah di data siswa.'
+                            : filters.q || filters.kelas
+                              ? 'Coba kata kunci atau kelas lain.'
+                              : 'Tambahkan siswa satu per satu atau impor dari Excel.'
                     }
                 />
             ) : (
@@ -278,7 +284,7 @@ function StudentsTab({
                                         {student.nisn} ·{' '}
                                         {student.class ?? 'Belum ada kelas'}
                                     </p>
-                                    <div className="mt-2">
+                                    <div className="mt-2 flex items-center gap-2">
                                         <Chip
                                             tone={STATUS[student.status][1]}
                                             icon={
@@ -288,6 +294,7 @@ function StudentsTab({
                                             }
                                             label={STATUS[student.status][0]}
                                         />
+                                        {student.is_osis && <OsisBadge />}
                                     </div>
                                 </div>
                                 <EditButton
@@ -329,7 +336,10 @@ function StudentsTab({
                                     {student.nisn}
                                 </td>
                                 <td className={cn(TD, 'text-base font-medium')}>
-                                    {student.name}
+                                    <span className="inline-flex flex-wrap items-center gap-x-2">
+                                        {student.name}
+                                        {student.is_osis && <OsisBadge />}
+                                    </span>
                                 </td>
                                 <td
                                     className={cn(
@@ -573,6 +583,7 @@ function EditStudent({
     onDone: () => void;
 }) {
     const [status, setStatus] = useState(student.status);
+    const [osis, setOsis] = useState<'1' | '0'>(student.is_osis ? '1' : '0');
 
     return (
         <Form
@@ -611,6 +622,26 @@ function EditStudent({
                         errors={errors}
                         student={student}
                     />
+                    <div className="grid gap-2">
+                        <span className="text-sm leading-none font-medium">
+                            Pengurus OSIS
+                        </span>
+                        <Segmented
+                            name="is_osis"
+                            value={osis}
+                            onChange={setOsis}
+                            columns={2}
+                            options={[
+                                ['0', 'Tidak'],
+                                ['1', 'Ya'],
+                            ]}
+                        />
+                        <p className="text-sm font-medium text-muted-foreground">
+                            Bisa membuat pengumuman untuk semua, jenjang, atau
+                            kelas.
+                        </p>
+                        <InputError message={errors.is_osis} />
+                    </div>
                     <div className="grid gap-2">
                         <span className="text-sm leading-none font-medium">
                             Status

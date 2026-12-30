@@ -4,6 +4,7 @@ import { id } from 'date-fns/locale';
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import { ConfirmDialog, DeleteButton } from '@/components/panel/ui';
+import { Sender } from '@/components/user/ui';
 import { destroy } from '@/routes/announcements';
 
 export type Sent = {
@@ -12,6 +13,9 @@ export type Sent = {
     image: string | null;
     target: string;
     date: string | null;
+    /** Terisi untuk admin dan kepala sekolah, yang melihat kiriman semua orang. */
+    sender: { name: string; role: string } | null;
+    deletable: boolean;
 };
 
 /** Pengumuman terakhir kiriman pengguna; yang keliru bisa dihapus dan hilang juga dari penerima. */
@@ -23,7 +27,7 @@ export function SentAnnouncements({ sent }: { sent: Sent[] }) {
             <h2 className="text-headline-sm">Pengumuman terkirim</h2>
             {sent.length === 0 ? (
                 <p className="text-sm font-medium text-muted-foreground">
-                    Belum ada pengumuman yang Anda kirim.
+                    Belum ada pengumuman terkirim.
                 </p>
             ) : (
                 <ul className="grid gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">
@@ -44,7 +48,12 @@ export function SentAnnouncements({ sent }: { sent: Sent[] }) {
                                     {item.title}
                                 </span>
                             </p>
-                            <div className="-mr-2 -mb-2 flex items-center gap-2">
+                            {item.sender && (
+                                <p className="text-sm font-medium text-muted-foreground">
+                                    <Sender sender={item.sender} />
+                                </p>
+                            )}
+                            <div className="-mr-2 -mb-2 flex min-h-12 items-center gap-2">
                                 <span className="truncate rounded-sm bg-accent px-2 py-1 text-label-sm text-primary">
                                     {item.target}
                                 </span>
@@ -57,12 +66,14 @@ export function SentAnnouncements({ sent }: { sent: Sent[] }) {
                                         )}
                                     </span>
                                 )}
-                                <span className="ml-auto">
-                                    <DeleteButton
-                                        label={`Hapus pengumuman ${item.title}`}
-                                        onClick={() => setRemoving(item)}
-                                    />
-                                </span>
+                                {item.deletable && (
+                                    <span className="ml-auto">
+                                        <DeleteButton
+                                            label={`Hapus pengumuman ${item.title}`}
+                                            onClick={() => setRemoving(item)}
+                                        />
+                                    </span>
+                                )}
                             </div>
                         </li>
                     ))}
