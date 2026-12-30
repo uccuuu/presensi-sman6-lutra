@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { StudentFigure } from '@/components/school-illustration';
+import { StudentPortrait } from '@/components/school-illustration';
 import { SchoolLogo } from '@/components/school-logo';
 import type { SignatureBlock as Block, StudentCard as Card } from '@/types/app';
 
@@ -220,7 +220,7 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                 className="absolute inset-x-0 top-[20.2cqw] h-[1.05cqw] border-y-[0.32cqw] border-[#2E2E2E]"
             />
 
-            {/* Pas foto 2x3: foto profil pilihan siswa; karakter siswa/siswi bila belum dipasang.
+            {/* Pas foto 2x3: foto profil pilihan siswa; gambar pas foto siswa/siswi bila belum dipasang.
                 Jarak foto ke tepi kiri kartu (2,4cqw) sama dengan jarak foto ke biodata. */}
             <div
                 aria-hidden="true"
@@ -235,10 +235,9 @@ function Front({ card, hidden }: { card: Card; hidden: boolean }) {
                         className="size-full object-cover"
                     />
                 ) : (
-                    // Bingkai kepala sampai dada: karakter digambar lebih besar dari kotak lalu dipotong.
-                    <StudentFigure
+                    <StudentPortrait
                         gender={card.gender}
-                        className="absolute top-[1.5cqw] left-1/2 h-[78cqw] w-auto max-w-none -translate-x-1/2"
+                        className="size-full"
                     />
                 )}
             </div>

@@ -783,3 +783,272 @@ export function TeacherFigure({
         </svg>
     );
 }
+
+const SKIN = '#F6C09C';
+const SKIN_SHADE = '#E9A882';
+const BROW = '#2B1F1A';
+
+/** Wajah pas foto (mata, alis, hidung, mulut, pipi) di kotak 240 x 360; garis tengah wajah x = 120. */
+function Face({ girl }: { girl: boolean }) {
+    const lid = girl ? 2.8 : 2.2;
+
+    return (
+        <>
+            {/* bayang sisi wajah dan rahang */}
+            <path
+                d={
+                    girl
+                        ? 'M147 140 C151 166 146 190 136 204 C143 186 147 164 147 140 Z'
+                        : 'M153 136 C158 166 152 192 140 208 C148 188 152 162 153 136 Z'
+                }
+                fill={SKIN_SHADE}
+                opacity=".55"
+            />
+            <ellipse
+                cx="94"
+                cy="176"
+                rx="9"
+                ry="5"
+                fill="#F2A08C"
+                opacity=".35"
+            />
+            <ellipse
+                cx="146"
+                cy="176"
+                rx="9"
+                ry="5"
+                fill="#F2A08C"
+                opacity=".35"
+            />
+            {/* alis */}
+            <path
+                d={
+                    girl
+                        ? 'M93 133 Q103 126 113 131 M127 131 Q137 126 147 133'
+                        : 'M91 132 Q102 124 114 129 M126 129 Q138 124 149 132'
+                }
+                stroke={BROW}
+                strokeWidth={girl ? 3 : 5}
+                strokeLinecap="round"
+                fill="none"
+            />
+            {[103, 137].map((x) => (
+                <g key={x}>
+                    <ellipse cx={x} cy="148" rx="9" ry="5.6" fill="#FFFFFF" />
+                    <circle cx={x} cy="148" r="4.8" fill="#4A2C1D" />
+                    <circle cx={x} cy="148" r="2.3" fill="#140C08" />
+                    <circle cx={x + 1.6} cy="146.4" r="1.3" fill="#FFFFFF" />
+                    {/* kelopak atas; siswi dengan bulu mata di ujung luar */}
+                    <path
+                        d={`M${x - 9.5} 147.5 Q${x} 139 ${x + 9.5} 147.5`}
+                        stroke={BROW}
+                        strokeWidth={lid}
+                        strokeLinecap="round"
+                        fill="none"
+                    />
+                    <path
+                        d={`M${x - 7} 152.5 Q${x} 155.5 ${x + 7} 152.5`}
+                        stroke={SKIN_SHADE}
+                        strokeWidth="1.2"
+                        strokeLinecap="round"
+                        fill="none"
+                    />
+                    {girl && (
+                        <path
+                            d={
+                                x < 120
+                                    ? `M${x - 9.5} 147.5 L${x - 12.5} 144.5`
+                                    : `M${x + 9.5} 147.5 L${x + 12.5} 144.5`
+                            }
+                            stroke={BROW}
+                            strokeWidth="1.8"
+                            strokeLinecap="round"
+                        />
+                    )}
+                </g>
+            ))}
+            {/* hidung */}
+            <path
+                d="M121 156 Q120 166 115 173 Q118 177 121 176 Q124 177 127 173"
+                stroke="#D58B69"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+            />
+            {/* mulut tersenyum tipis */}
+            <path
+                d="M108 193 Q120 205 132 193 Q120 199 108 193 Z"
+                fill={girl ? '#D9787C' : '#CC8270'}
+            />
+            <path
+                d="M107 192.5 Q120 199.5 133 192.5"
+                stroke={girl ? '#B4535A' : '#A9584A'}
+                strokeWidth="2"
+                strokeLinecap="round"
+                fill="none"
+            />
+        </>
+    );
+}
+
+// Kemeja putih SMA dari bahu sampai tepi bawah pas foto.
+const SHIRT =
+    'M0 360 L0 304 C6 276 30 262 62 254 L100 240 Q120 254 140 240 L178 254 C210 262 234 276 240 304 L240 360 Z';
+const FACE =
+    'M80 130 C80 92 100 76 120 76 C140 76 160 92 160 130 C160 168 154 194 142 210 C134 220 127 224 120 224 C113 224 106 220 98 210 C86 194 80 168 80 130 Z';
+
+function PortraitBoy() {
+    return (
+        <>
+            {/* leher */}
+            <path
+                d="M101 200 L139 200 L141 252 Q120 266 99 252 Z"
+                fill="#EDAE88"
+            />
+            <path
+                d="M102 214 Q120 240 138 214 L139 230 Q120 248 101 230 Z"
+                fill="#DE9A76"
+            />
+            <path d={SHIRT} fill="#F7F4EE" />
+            <path
+                d="M62 254 C54 286 52 320 54 360 M178 254 C186 286 188 320 186 360"
+                stroke="#E3DCCF"
+                strokeWidth="2"
+                fill="none"
+            />
+            {/* papan nama dan saku berlogo OSIS */}
+            <rect x="40" y="300" width="44" height="11" rx="2" fill="#2F2F33" />
+            <rect
+                x="46"
+                y="304.5"
+                width="32"
+                height="2"
+                rx="1"
+                fill="#E8E8E8"
+            />
+            <path
+                d="M158 300 L204 300 L204 360 L158 360 Z"
+                fill="none"
+                stroke="#DDD5C7"
+                strokeWidth="2"
+            />
+            <path
+                d="M174 310 L188 310 L188 320 Q181 328 174 320 Z"
+                fill="#E5B52F"
+            />
+            <path
+                d="M177.5 313 L184.5 313 L184.5 319 Q181 323 177.5 319 Z"
+                fill="#7A4A21"
+            />
+            {/* dasi abu-abu */}
+            <path d="M114 260 L126 260 L124 276 L116 276 Z" fill="#6F7781" />
+            <path d="M116 276 L124 276 L131 360 L109 360 Z" fill="#8A929C" />
+            <path d="M120 278 L127 360" stroke="#7D858F" strokeWidth="2" />
+            {/* kerah */}
+            <path
+                d="M98 236 L118 262 L102 286 L82 248 Z M142 236 L122 262 L138 286 L158 248 Z"
+                fill="#FFFFFF"
+                stroke="#D9D2C4"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+            />
+            {/* bagian belakang rambut, menutup celah antara wajah dan rambut di pelipis */}
+            <ellipse cx="121" cy="114" rx="44" ry="50" fill="#2B1F1A" />
+            {/* telinga */}
+            {[80, 160].map((x) => (
+                <g key={x}>
+                    <ellipse cx={x} cy="152" rx="9" ry="15" fill={SKIN} />
+                    <ellipse
+                        cx={x}
+                        cy="152"
+                        rx="4.5"
+                        ry="9"
+                        fill={SKIN_SHADE}
+                    />
+                </g>
+            ))}
+            <path d={FACE} fill={SKIN} />
+            {/* rambut pendek rapi dengan belahan samping */}
+            <path
+                d="M77 140 C70 96 86 60 122 58 C158 56 174 86 166 138 C161 116 157 104 152 99 C136 108 110 108 92 100 C86 110 82 124 80 140 Z"
+                fill="#2B1F1A"
+            />
+            <path
+                d="M88 104 C106 92 132 84 154 98 C138 86 112 82 92 94 Z"
+                fill="#3D2C24"
+            />
+            <path
+                d="M98 76 C112 68 132 66 148 74 M90 88 C100 80 112 76 124 75"
+                stroke="#4E3A2F"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                fill="none"
+            />
+            <path
+                d="M80 124 Q85 136 84.5 149 L81.5 147 Q79 136 80 124 Z M160 124 Q155 136 155.5 149 L158.5 147 Q161 136 160 124 Z"
+                fill="#2B1F1A"
+            />
+            <Face girl={false} />
+        </>
+    );
+}
+
+function PortraitGirl() {
+    return (
+        <>
+            <path d={SHIRT} fill="#F7F4EE" />
+            {/* jilbab putih menutup kepala sampai dada */}
+            <path
+                d="M66 146 C64 92 88 62 120 62 C152 62 176 92 174 146 C176 186 184 218 204 244 C222 258 236 276 240 304 L240 360 L0 360 L0 304 C4 276 18 258 36 244 C56 218 64 186 66 146 Z"
+                fill="#F4F1EA"
+            />
+            <path
+                d="M62 226 C46 266 32 310 24 360 M178 226 C194 266 208 310 216 360"
+                stroke="#E2DBCE"
+                strokeWidth="2.5"
+                fill="none"
+            />
+            <path
+                d="M90 186 C98 220 110 234 120 236 C130 234 142 220 150 186 C158 236 170 290 180 360 L60 360 C70 290 82 236 90 186 Z"
+                fill="#EEE9E0"
+            />
+            <path
+                d="M120 236 L120 360 M100 250 C96 290 90 326 86 360 M140 250 C144 290 150 326 154 360"
+                stroke="#E0D9CB"
+                strokeWidth="2"
+                fill="none"
+            />
+            {/* ciput di tepi wajah */}
+            <path
+                d="M83 136 C83 98 100 82 120 82 C140 82 157 98 157 136 C157 170 150 196 138 210 C131 218 125 221 120 221 C115 221 109 218 102 210 C90 196 83 170 83 136 Z"
+                fill="#E7E1D6"
+            />
+            <path
+                d="M88 134 C88 102 103 88 120 88 C137 88 152 102 152 134 C152 166 146 190 135 204 C129 211 124 214 120 214 C116 214 111 211 105 204 C94 190 88 166 88 134 Z"
+                fill={SKIN}
+            />
+            <Face girl />
+        </>
+    );
+}
+
+/** Pas foto 2x3 siswa (kepala sampai dada) untuk kartu pelajar yang belum diberi foto. */
+export function StudentPortrait({
+    gender,
+    className,
+}: {
+    gender: 'L' | 'P';
+    className?: string;
+}) {
+    return (
+        <svg
+            viewBox="0 0 240 360"
+            preserveAspectRatio="xMidYMax slice"
+            className={className}
+            aria-hidden="true"
+        >
+            {gender === 'L' ? <PortraitBoy /> : <PortraitGirl />}
+        </svg>
+    );
+}
