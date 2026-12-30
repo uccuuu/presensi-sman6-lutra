@@ -18,7 +18,6 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator as ValidatorFactory;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\SimpleExcel\SimpleExcelReader;
@@ -199,7 +198,7 @@ class ClassController extends Controller
         }
 
         $data = $this->validateClass($request, $year->id);
-        SchoolClass::create([...$data, 'academic_year_id' => $year->id]);
+        $this->syncHomeroomRoles(SchoolClass::create([...$data, 'academic_year_id' => $year->id]), null);
 
         return $this->saved($request, "Kelas {$data['name']} ditambah");
     }
@@ -208,7 +207,9 @@ class ClassController extends Controller
     {
         Gate::authorize('manage-school');
 
+        $previous = $class->homeroom_teacher_id;
         $class->update($this->validateClass($request, $class->academic_year_id, $class));
+        $this->syncHomeroomRoles($class, $previous);
 
         return $this->saved($request, "Kelas {$class->name} diubah");
     }
@@ -264,12 +265,23 @@ class ClassController extends Controller
                 Rule::unique('school_classes')->where('academic_year_id', $yearId)->ignore($class)],
         ], [
             'homeroom_teacher_id.unique' => 'Guru ini sudah menjadi wali kelas lain.',
-        ])->after(function (Validator $validator) use ($request) {
-            $teacher = Teacher::find($request->integer('homeroom_teacher_id'));
-            if ($request->filled('homeroom_teacher_id') && ! $teacher?->user?->hasRole(Role::WaliKelas->value)) {
-                $validator->errors()->add('homeroom_teacher_id', 'Beri peran wali kelas pada guru ini terlebih dahulu.');
-            }
-        })->validate();
+        ])->validate();
+    }
+
+    /**
+     * Memilih guru sebagai wali kelas sekaligus memberinya peran wali kelas; guru yang diganti kehilangan peran itu
+     * bila tidak lagi menjadi wali kelas mana pun di tahun ajaran aktif.
+     */
+    private function syncHomeroomRoles(SchoolClass $class, ?int $previousTeacherId): void
+    {
+        $class->homeroomTeacher?->user?->assignRole(Role::WaliKelas->value);
+        if ($previousTeacherId === null || $previousTeacherId === $class->homeroom_teacher_id) {
+            return;
+        }
+        $stillHomeroom = SchoolClass::inActiveYear()->where('homeroom_teacher_id', $previousTeacherId)->exists();
+        if (! $stillHomeroom) {
+            Teacher::find($previousTeacherId)?->user?->removeRole(Role::WaliKelas->value);
+        }
     }
 
     private function saved(Request $request, string $description): RedirectResponse

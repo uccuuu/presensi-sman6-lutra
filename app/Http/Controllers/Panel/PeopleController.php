@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -119,6 +120,7 @@ class PeopleController extends Controller
                 'is_active' => (bool) $person->user?->is_active,
                 // Kepala sekolah juga guru, tetapi datanya hanya diubah Super Admin.
                 'editable' => ! $person->user?->hasAnyRole($protected),
+                'roles' => $person->user?->roles->pluck('name')->values()->all() ?? [],
                 ...$this->account($person->user),
             ]);
 
@@ -180,6 +182,11 @@ class PeopleController extends Controller
 
         if (($data['is_active'] ?? false) && ! $user->is_active && $user->hasRole(Role::KepalaSekolah->value)) {
             User::ensureNoActivePrincipal($user);
+        }
+
+        $homeroom = $user->teacher?->homeroomClasses()->inActiveYear()->pluck('name')->join(', ');
+        if (isset($data['roles']) && $homeroom && $user->hasRole(Role::WaliKelas->value) && ! in_array(Role::WaliKelas->value, $data['roles'], true)) {
+            throw ValidationException::withMessages(['roles' => "Guru ini masih wali kelas {$homeroom}. Ganti wali kelas itu dulu di Data siswa dan kelas."]);
         }
 
         if (isset($data['roles'])) {

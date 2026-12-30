@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\Subject;
+use App\Models\Teacher;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,7 +44,7 @@ class ClassTest extends TestCase
         $this->assertSame([$even->id], AcademicYear::where('is_active', true)->pluck('id')->all());
     }
 
-    public function test_class_needs_an_active_year_and_a_homeroom_teacher_with_the_role()
+    public function test_class_needs_an_active_year_and_choosing_a_homeroom_teacher_gives_the_role()
     {
         $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10])->assertSessionHasErrors('name');
 
@@ -51,12 +52,21 @@ class ClassTest extends TestCase
         $plain = $this->teacher();
         $homeroom = $this->teacher(Role::WaliKelas);
 
-        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $plain])->assertSessionHasErrors('homeroom_teacher_id');
-        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $homeroom])->assertSessionHasNoErrors();
-        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-2', 'grade' => 10, 'homeroom_teacher_id' => $homeroom])->assertSessionHasErrors('homeroom_teacher_id');
+        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $plain])->assertSessionHasNoErrors();
+        $this->assertTrue(Teacher::find($plain)?->user?->hasRole(Role::WaliKelas->value));
+        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-2', 'grade' => 10, 'homeroom_teacher_id' => $plain])->assertSessionHasErrors('homeroom_teacher_id');
 
+        // Wali kelas diganti: guru lama tidak lagi wali kelas mana pun, jadi perannya dilepas.
         $class = SchoolClass::firstOrFail();
         $this->actingAs($this->admin)->put(route('panel.classes.update', $class), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $homeroom])->assertSessionHasNoErrors();
+        $this->assertFalse(Teacher::find($plain)?->user?->fresh()?->hasRole(Role::WaliKelas->value));
+        $this->assertTrue(Teacher::find($homeroom)?->user?->hasRole(Role::WaliKelas->value));
+
+        // Peran wali kelas tidak bisa dicabut dari Data guru selama masih memegang kelas.
+        $user = Teacher::findOrFail($homeroom)->user;
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $user), ['roles' => ['guru']])->assertSessionHasErrors('roles');
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $user), ['roles' => ['guru', 'wali_kelas', 'pembina']])->assertSessionHasNoErrors();
+        $this->assertTrue($user?->fresh()?->hasRole(Role::Pembina->value));
     }
 
     public function test_schedule_slot_is_unique_per_class_and_day()
