@@ -9,6 +9,7 @@ use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\PeopleSheet;
+use App\Support\SheetStyle;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,9 +19,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Options;
+use OpenSpout\Writer\XLSX\Writer;
 use Spatie\SimpleExcel\SimpleExcelReader;
-use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -60,6 +61,7 @@ class PeopleImportController extends Controller
             ->getRows()
             ->map(fn (array $row) => PeopleSheet::normalize($row, $kind))
             ->values()
+            ->reject(PeopleSheet::blank(...)) // templat sudah bernomor sampai ratusan baris
             ->all();
 
         if ($rows === [] || count($rows) > PeopleSheet::MAX_ROWS) {
@@ -111,9 +113,8 @@ class PeopleImportController extends Controller
                 'religion' => $row['agama'] ?? null,
                 'address' => ($row['alamat'] ?? '') ?: null,
             ]);
-            if (($row['wali_kelas'] ?? '') !== '' && $user->teacher) {
-                $user->assignRole(Role::WaliKelas->value);
-                SchoolClass::whereKey($classes->get($row['wali_kelas']))->update(['homeroom_teacher_id' => $user->teacher->id]);
+            if (($row['wali_kelas'] ?? '') !== '') {
+                $user->teacher?->takeHomeroom(SchoolClass::firstWhere('id', $classes->get($row['wali_kelas'])));
             }
 
             return ['nama' => $user->name, 'username' => $user->username, 'sandi_awal' => $password];
@@ -122,7 +123,7 @@ class PeopleImportController extends Controller
         $className = $targetClass ? $classes->search($targetClass) : false;
         activity('akun')->causedBy($request->user())->log('Impor '.count($credentials).' akun '.PeopleSheet::LABELS[$kind].($className ? " ke kelas {$className}" : '').($failed ? ', '.count($failed).' baris gagal' : ''));
 
-        $response = $this->download("akun-{PeopleSheet::slug($kind)}-".now()->format('Ymd-His').'.xlsx', $credentials, $failed);
+        $response = $this->download('akun-'.PeopleSheet::slug($kind).'-'.now()->format('Ymd-His').'.xlsx', $credentials, $failed);
         // Dibaca dialog impor untuk menampilkan ringkasan tanpa membuka berkas.
         $response->headers->set('X-Import-Saved', (string) count($credentials));
         $response->headers->set('X-Import-Failed', (string) count($failed));
@@ -179,20 +180,20 @@ class PeopleImportController extends Controller
     private function download(string $filename, array $rows, array $failed): BinaryFileResponse
     {
         $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
-        $writer = SimpleExcelWriter::create($path);
+        $options = new Options;
+        $writer = new Writer($options);
+        $writer->openToFile($path);
+        $writer->getCurrentSheet()->setName('Akun');
+        // Nama dari berkas impor ditulis sebagai teks, bukan rumus (SheetStyle tidak membuat rumus dari isian).
+        $headings = array_keys($rows[0]);
+        SheetStyle::table($writer, $options, 0, 'DAFTAR AKUN BARU - '.SheetStyle::SCHOOL,
+            'Sandi awal hanya ditampilkan di berkas ini. Simpan dengan aman dan bagikan ke pemilik akun masing-masing.',
+            array_map(fn (string $key) => Str::upper(str_replace('_', ' ', $key)), $headings), array_map(array_values(...), $rows),
+            left: array_keys(array_intersect($headings, ['nama'])), widths: array_map(fn (string $key) => $key === 'nama' ? 34 : 20, $headings));
         if ($failed !== []) {
-            $writer->nameCurrentSheet('Akun');
-        }
-        $writer->addHeader(array_keys($rows[0]));
-        // Nama dari berkas impor ditulis sebagai teks, bukan rumus.
-        foreach ($rows as $row) {
-            $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
-        }
-        if ($failed !== []) {
-            $writer->addNewSheetAndMakeItCurrent('Gagal')->addHeader(['Baris', 'Nama', 'Alasan']);
-            foreach ($failed as $row) {
-                $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
-            }
+            $writer->addNewSheetAndMakeItCurrent()->setName('Gagal');
+            SheetStyle::table($writer, $options, 1, 'BARIS YANG GAGAL DIIMPOR', 'Perbaiki baris berikut di berkas lalu unggah ulang.',
+                ['BARIS', 'NAMA', 'ALASAN'], array_map(array_values(...), $failed), left: [1, 2], widths: [8, 34, 90]);
         }
         $writer->close();
 

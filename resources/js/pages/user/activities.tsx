@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { OnSiteCapture } from '@/components/user/on-site-capture';
 import { Chip, EmptyState, shortDate, StatusChip } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
+import { todayWita } from '@/lib/date';
 import { beranda } from '@/routes';
 import { store } from '@/routes/activity-attendance';
 import type { Area, SessionInfo } from '@/types/app';
@@ -25,7 +26,7 @@ export default function Activities({
     area: Area | null;
 }) {
     const [capturing, setCapturing] = useState<SessionInfo | null>(null);
-    const today = new Date().toLocaleDateString('sv-SE');
+    const today = todayWita();
     // Sesi dibuka dan ditutup oleh jam server.
     usePoll(60_000, { only: ['activities'], onNetworkError: () => false });
 

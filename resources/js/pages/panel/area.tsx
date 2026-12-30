@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import 'leaflet/dist/leaflet.css';
 import { useState } from 'react';
 import { CircleMarker, MapContainer, Polygon, TileLayer } from 'react-leaflet';
@@ -17,7 +17,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Chip, EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { center, distanceToEdge } from '@/lib/geo';
-import { expansion as saveExpansion } from '@/routes/panel/area';
+import { draw, expansion as saveExpansion } from '@/routes/panel/area';
 import type { Area } from '@/types/app';
 
 type Fix = { lat: number; lng: number; accuracy: number };
@@ -67,8 +67,15 @@ export default function AreaPage({
             <UserLayout title="Area absensi" panel>
                 <EmptyState
                     title="Area belum digambar"
-                    description="Super Admin perlu menggambar area dasar sekolah terlebih dahulu."
-                />
+                    description="Gambar batas lingkungan sekolah di peta satelit dulu; peta langsung terbuka di lokasi sekolah."
+                >
+                    <Button asChild>
+                        <Link href={draw.url()}>
+                            <Icon name="edit" />
+                            Gambar area
+                        </Link>
+                    </Button>
+                </EmptyState>
             </UserLayout>
         );
     }
@@ -211,6 +218,12 @@ export default function AreaPage({
                     >
                         {locating ? <Spinner /> : <Icon name="my_location" />}
                         Cek lokasi saya
+                    </Button>
+                    <Button asChild variant="outline" className="mt-3 w-full">
+                        <Link href={draw.url()}>
+                            <Icon name="edit" />
+                            Gambar ulang area
+                        </Link>
                     </Button>
                     {fix && distance !== null && (
                         <div className="mt-3 flex flex-wrap items-center gap-2">

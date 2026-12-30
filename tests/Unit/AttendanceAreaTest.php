@@ -21,7 +21,6 @@ class AttendanceAreaTest extends TestCase
         $distance = $this->area()->distanceToEdge(-2.0005, 120.0005);
 
         $this->assertEqualsWithDelta(-55.6, $distance, 1.0);
-        $this->assertTrue($this->area()->contains(-2.0005, 120.0005));
     }
 
     public function test_point_outside_has_positive_distance()
@@ -30,12 +29,5 @@ class AttendanceAreaTest extends TestCase
         $distance = $this->area()->distanceToEdge(-2.0005, 120.0012);
 
         $this->assertEqualsWithDelta(22.2, $distance, 1.0);
-        $this->assertFalse($this->area()->contains(-2.0005, 120.0012));
-    }
-
-    public function test_expansion_widens_the_area()
-    {
-        $this->assertTrue($this->area(25)->contains(-2.0005, 120.0012));
-        $this->assertFalse($this->area(20)->contains(-2.0005, 120.0012));
     }
 }

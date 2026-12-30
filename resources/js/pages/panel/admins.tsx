@@ -36,7 +36,7 @@ import {
     resetPassword,
     update as updateAccount,
 } from '@/routes/panel/accounts';
-import { role as updateRole, store } from '@/routes/panel/admins';
+import { rename, role as updateRole, store } from '@/routes/panel/admins';
 
 type RoleName = 'super_admin' | 'admin' | 'kepala_sekolah';
 type Account = {
@@ -46,7 +46,7 @@ type Account = {
     role: RoleName;
     is_active: boolean;
 };
-type Action = 'role' | 'password' | 'devices' | 'active';
+type Action = 'name' | 'role' | 'password' | 'devices' | 'active';
 
 const ROLES: Record<RoleName, [string, IconName]> = {
     super_admin: ['Super Admin', 'manage_accounts'],
@@ -107,6 +107,7 @@ export default function Admins({
                 <DropdownMenuContent align="end" className="min-w-52">
                     {(
                         [
+                            ['name', 'Ubah nama', 'edit'],
                             ...(canManageAdmins
                                 ? [['role', 'Ubah peran', 'swap_horiz']]
                                 : []),
@@ -241,8 +242,8 @@ export default function Admins({
                             : 'Tambah kepala sekolah'}
                     </DialogTitle>
                     <DialogDescription>
-                        Sandi awal ditampilkan sekali dan wajib diganti saat
-                        masuk pertama.
+                        Sandi awal hanya ditampilkan sekali setelah disimpan.
+                        Pemilik akun bisa menggantinya di Akun saya.
                     </DialogDescription>
                     <Form
                         {...store.form()}
@@ -299,6 +300,48 @@ export default function Admins({
             </Dialog>
 
             <Dialog
+                open={target?.action === 'name'}
+                onOpenChange={(open) => !open && close()}
+            >
+                <DialogContent>
+                    <DialogTitle>Ubah nama</DialogTitle>
+                    <DialogDescription>
+                        Username {target?.account.username} tidak berubah.
+                    </DialogDescription>
+                    {target && (
+                        <Form
+                            {...rename.form(target.account.id)}
+                            options={{ preserveScroll: true }}
+                            onSuccess={close}
+                            className="flex flex-col gap-4"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <Field
+                                        id="new-name"
+                                        label="Nama lengkap beserta gelar"
+                                        error={errors.name}
+                                    >
+                                        <Input
+                                            id="new-name"
+                                            name="name"
+                                            defaultValue={target.account.name}
+                                            maxLength={150}
+                                            required
+                                        />
+                                    </Field>
+                                    <FormActions
+                                        processing={processing}
+                                        onCancel={close}
+                                    />
+                                </>
+                            )}
+                        </Form>
+                    )}
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
                 open={target?.action === 'role'}
                 onOpenChange={(open) => !open && close()}
             >
@@ -335,7 +378,7 @@ export default function Admins({
             <ConfirmDialog
                 open={target?.action === 'password'}
                 title={`Reset kata sandi ${target?.account.name ?? ''}?`}
-                description="Sandi lama tidak berlaku lagi. Sandi awal baru ditampilkan sekali dan wajib diganti saat masuk."
+                description="Sandi lama tidak berlaku lagi. Sandi awal baru hanya ditampilkan sekali."
                 confirm="Reset sandi"
                 onCancel={close}
                 onConfirm={() =>

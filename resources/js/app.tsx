@@ -6,7 +6,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import '@/lib/back'; // daftarkan pelacak tombol kembali sebelum halaman pertama dirender
 import '@/lib/request-errors';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Presensi SMAN 6 Luwu Utara';
+const appName = import.meta.env.VITE_APP_NAME || 'SIMANEM';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

@@ -18,6 +18,12 @@ class Schedule extends Model
         $query->whereRelation('schoolClass.academicYear', 'is_active', true);
     }
 
+    /** @return array{starts_at: string|null, ends_at: string|null} jam pelajaran tanpa detik; null bila belum diisi sekolah */
+    public function hours(): array
+    {
+        return ['starts_at' => $this->starts_at ? substr($this->starts_at, 0, 5) : null, 'ends_at' => $this->ends_at ? substr($this->ends_at, 0, 5) : null];
+    }
+
     /** @return BelongsTo<SchoolClass, $this> */
     public function schoolClass(): BelongsTo
     {

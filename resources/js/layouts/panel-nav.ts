@@ -1,8 +1,6 @@
 import type { IconName } from '@/components/icon';
 import { dashboard } from '@/routes';
 import { index as students } from '@/routes/panel/students';
-
-/** short: label ringkas untuk rel ikon tablet dan navigasi bawah ponsel. */
 import { index as settings } from '@/routes/panel/settings';
 import { index as reports } from '@/routes/panel/reports';
 import { index as approvals } from '@/routes/panel/approvals';
@@ -17,6 +15,7 @@ import { index as staffIndex } from '@/routes/panel/staff';
 import { index as schedulesIndex } from '@/routes/panel/schedules';
 import { index as adminsIndex } from '@/routes/panel/admins';
 
+/** short: label ringkas untuk rel ikon tablet dan navigasi bawah ponsel. */
 export type NavItem = {
     label: string;
     short?: string;
@@ -184,6 +183,7 @@ const ROLE_LABELS: [Role, string][] = [
     ['pembina', 'Pembina kegiatan'],
 ];
 
+/** Menu panel untuk peran ini; kosong bila tidak punya panel. Butir pertama menjadi halaman utama panelnya. */
 export function panelMenu(roles: string[]): NavItem[] {
     return allowed(roles).map(({ item }) => item());
 }

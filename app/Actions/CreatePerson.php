@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 /**
  * Membuat akun beserta data guru, pegawai, atau siswa.
- * Username = NIP/NISN; pola sandi awal ada di initialPassword(). Ganti sandi tidak wajib kecuali akun admin dan kepala sekolah.
+ * Username = NIP/NISN; pola sandi awal ada di initialPassword().
  */
 class CreatePerson
 {

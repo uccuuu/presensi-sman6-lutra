@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Panel\PromotionController;
 use App\Http\Controllers\User\AttendanceController as AttendanceActions;
@@ -11,6 +12,7 @@ use App\Models\DailyStatus;
 use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\PrayerAttendance;
+use App\Models\PrayerWindow;
 use App\Models\PromotionPeriod;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -20,6 +22,7 @@ use App\Support\AnnouncementFeed;
 use App\Support\AttendanceReport;
 use App\Support\ClassAccess;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -36,12 +39,14 @@ class TeacherPageController extends Controller
 
         return Inertia::render('teacher/journals', [
             'classes' => $this->taughtClasses($teacher),
+            'lessons' => $teacher->schedules()->inActiveYear()->get(['school_class_id', 'day', 'period']),
             'journals' => $teacher->hasMany(Journal::class)->with(['schoolClass:id,name', 'subject:id,name'])
                 ->whereDate('date', '>=', $weekStart->toDateString())->orderByDesc('date')->orderByDesc('period')->get()
                 ->map(fn (Journal $j) => [
                     'id' => $j->id,
                     'date' => $j->date->toDateString(),
                     'period' => $j->period,
+                    'school_class_id' => $j->school_class_id,
                     'class' => $j->schoolClass->name ?? '',
                     'subject' => $j->subject?->name,
                     'material' => $j->material,
@@ -76,12 +81,16 @@ class TeacherPageController extends Controller
                 'status' => $statuses->get($s['user_id'])?->status,
                 'late_minutes' => $statuses->get($s['user_id'])?->late_minutes,
                 'masuk' => $checkIns->get($s['user_id'])?->recorded_at->format('H:i'),
+                'method' => $checkIns->get($s['user_id'])?->method,
             ])->values(),
         ]);
     }
 
-    public function homeroom(Request $request): Response
+    public function homeroom(Request $request): Response|RedirectResponse
     {
+        if ($request->user()?->hasRole(Role::WaliKelas->value) && ! ClassAccess::homeroomClass($request->user())) {
+            return $this->failure('Anda belum dipilih sebagai wali kelas mana pun. Hubungi admin sekolah.');
+        }
         $class = $this->homeroomClass($request);
         $students = $this->students($class);
         $today = now()->toDateString();
@@ -112,17 +121,7 @@ class TeacherPageController extends Controller
             'status' => $status,
             'requests' => LeaveRequest::whereIn('user_id', $this->students($class)->pluck('user_id'))
                 ->where('status', $status)->with('user:id,name,avatar_path')->latest()->limit(100)->get()
-                ->map(fn (LeaveRequest $l) => [
-                    'id' => $l->id,
-                    'name' => $l->user->name ?? '',
-                    'avatar' => $l->user?->avatar,
-                    'type' => $l->type,
-                    'starts_on' => $l->starts_on->toDateString(),
-                    'ends_on' => $l->ends_on->toDateString(),
-                    'reason' => $l->reason,
-                    'has_attachment' => $l->attachment_path !== null,
-                    'rejection_reason' => $l->rejection_reason,
-                ]),
+                ->map(fn (LeaveRequest $leave) => $leave->card()),
         ]);
     }
 
@@ -131,7 +130,7 @@ class TeacherPageController extends Controller
         $class = $this->homeroomClass($request);
         $data = $request->validate([
             'tanggal' => ['nullable', 'date', 'before_or_equal:today'],
-            'jenis' => ['nullable', Rule::in(['masuk', 'pulang', 'dhuha', 'dzuhur', 'jumat', 'ashar'])],
+            'jenis' => ['nullable', Rule::in(['masuk', 'pulang', ...array_keys(PrayerWindow::LABELS)])],
         ]);
         $date = $data['tanggal'] ?? now()->toDateString();
         $type = $data['jenis'] ?? 'masuk';
@@ -145,6 +144,7 @@ class TeacherPageController extends Controller
                     'name' => $students[$a->user_id]['name'],
                     'time' => $a->recorded_at->format('H:i'),
                     'distance' => (int) round(max(0, $a->distance_to_edge_m)),
+                    'method' => $a->method,
                     'photo' => AttendanceActions::photoUrl($a),
                 ])
             : PrayerAttendance::whereIn('student_id', $students->pluck('student_id'))->whereDate('date', $date)->where('type', $type)->where('status', 'hadir')
@@ -155,6 +155,7 @@ class TeacherPageController extends Controller
                     'name' => $students->firstWhere('student_id', $p->student_id)['name'] ?? '',
                     'time' => $p->recorded_at?->format('H:i'),
                     'distance' => null,
+                    'method' => $p->method,
                     'photo' => PrayerAttendanceController::photoUrl($p),
                 ]);
 
