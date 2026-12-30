@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Panel\PromotionController;
 use App\Http\Controllers\User\AttendanceController as AttendanceActions;
@@ -21,6 +22,7 @@ use App\Support\AnnouncementFeed;
 use App\Support\AttendanceReport;
 use App\Support\ClassAccess;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -81,8 +83,11 @@ class TeacherPageController extends Controller
         ]);
     }
 
-    public function homeroom(Request $request): Response
+    public function homeroom(Request $request): Response|RedirectResponse
     {
+        if ($request->user()?->hasRole(Role::WaliKelas->value) && ! ClassAccess::homeroomClass($request->user())) {
+            return $this->failure('Anda belum dipilih sebagai wali kelas mana pun. Hubungi admin sekolah.');
+        }
         $class = $this->homeroomClass($request);
         $students = $this->students($class);
         $today = now()->toDateString();

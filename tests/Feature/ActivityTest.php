@@ -68,12 +68,29 @@ class ActivityTest extends TestCase
         $this->actingAs($coach)->get(route('panel.activities.index'))->assertForbidden();
     }
 
-    public function test_coach_must_have_the_pembina_role()
+    public function test_coach_must_be_an_active_member_of_staff()
     {
-        $teacher = User::factory()->create()->assignRole(Role::Guru->value);
+        $teacher = User::factory()->create(['is_active' => false])->assignRole(Role::Guru->value);
 
         $this->actingAs($this->admin)->post(route('panel.activities.store'), ['name' => 'Pramuka', 'type' => 'ekstrakurikuler', 'coach_id' => $teacher->id])
             ->assertSessionHasErrors('coach_id');
+    }
+
+    public function test_admin_deletes_activities_and_sessions_without_attendance_records()
+    {
+        $activity = Activity::create(['name' => 'Salah ketik', 'type' => 'ekstrakurikuler']);
+        [$used, $empty] = array_map(fn (string $date) => $activity->sessions()->create(['date' => $date, 'starts_at' => '14:00', 'ends_at' => '15:00']), ['2027-01-09', '2027-01-16']);
+        $student = User::factory()->create()->assignRole(Role::Siswa->value)->student()->create(['nisn' => '0099887766', 'gender' => 'L']);
+        $record = $used->attendances()->create(['student_id' => $student->id, 'status' => 'hadir']);
+
+        $this->actingAs($this->admin)->delete(route('panel.activities.sessions.destroy', $empty));
+        $this->actingAs($this->admin)->delete(route('panel.activities.sessions.destroy', $used))->assertSessionHas('inertia.flash_data.toast.type', 'error');
+        $this->actingAs($this->admin)->delete(route('panel.activities.destroy', $activity))->assertSessionHas('inertia.flash_data.toast.type', 'error');
+        $this->assertSame([$used->id], $activity->sessions()->pluck('id')->all());
+
+        $record->delete();
+        $this->actingAs($this->admin)->delete(route('panel.activities.destroy', $activity))->assertSessionHas('inertia.flash_data.toast.type', 'success');
+        $this->assertModelMissing($activity);
     }
 
     public function test_co_curricular_sessions_need_a_calendar_date()
