@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\SchoolProfile;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -25,6 +26,8 @@ class HandleInertiaRequests extends Middleware
                 'name' => config('school.name'),
                 'place' => trim(config('school.district').', '.config('school.city'), ', '),
             ],
+            // Tombol Pindai kode QR di layar absen hanya tampil bila sekolah menyalakannya.
+            'qrAttendance' => fn () => $request->user() !== null && SchoolProfile::current()->qr_token !== null,
             'unreadNotifications' => fn () => $request->user()?->unreadNotifications()->count() ?? 0,
         ];
     }

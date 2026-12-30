@@ -45,6 +45,8 @@ export const iconCodepoints = {
     person_remove: 61286,
     photo_camera: 58288,
     power_settings_new: 59564,
+    qr_code_2: 57354,
+    qr_code_scanner: 61958,
     refresh: 58837,
     schedule: 57746,
     school: 59404,

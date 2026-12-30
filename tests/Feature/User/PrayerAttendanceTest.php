@@ -6,6 +6,7 @@ use App\Actions\BindDevice;
 use App\Enums\Role;
 use App\Models\AttendanceArea;
 use App\Models\PrayerWindow;
+use App\Models\SchoolProfile;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\SchoolDaySeeder;
@@ -62,6 +63,15 @@ class PrayerAttendanceTest extends TestCase
         $record = $student->student->prayerAttendances()->firstOrFail();
         $this->assertSame('hadir', $record->status);
         Storage::disk('local')->assertExists($record->photo_path);
+    }
+
+    public function test_student_prays_with_the_printed_qr_code()
+    {
+        SchoolProfile::current()->forceFill(['qr_token' => 'rahasia-sekolah'])->save();
+        $student = $this->student('L');
+
+        $this->pray($student, ['photo' => null, 'qr_code' => 'SIMANEM:rahasia-sekolah'])->assertSessionHasNoErrors();
+        $this->assertSame('qr', $student->student->prayerAttendances()->value('method'));
     }
 
     public function test_outside_the_window_is_rejected()
