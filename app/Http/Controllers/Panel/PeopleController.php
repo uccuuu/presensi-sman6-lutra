@@ -20,7 +20,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -215,7 +214,7 @@ class PeopleController extends Controller
         [$password, $fields] = CreatePerson::passwordFor($role, $user->name);
         $user->forceFill($fields)->save();
         $user->endSessions();
-        RateLimiter::clear(User::lockKey($user->username)); // akun yang terkunci bisa langsung dipakai lagi
+        $user->unlock();
 
         activity('akun')->causedBy($request->user())->performedOn($user)->log("Sandi {$user->name} direset");
 

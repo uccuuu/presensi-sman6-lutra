@@ -16,6 +16,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use NotificationChannels\WebPush\HasPushSubscriptions;
@@ -94,10 +95,25 @@ class User extends Authenticatable
         }
     }
 
-    /** Kunci penghitung salah sandi per akun; dihapus saat login berhasil atau sandi direset admin. */
-    public static function lockKey(string $username): string
+    /**
+     * Kunci penghitung salah sandi per akun. Perangkat yang sudah terdaftar punya hitungan sendiri, supaya orang iseng
+     * yang sengaja salah sandi dari HP lain tidak bisa mengunci pemilik akun.
+     */
+    public static function lockKey(string $username, bool $ownDevice = false): string
     {
-        return 'gagal-masuk:'.$username;
+        return 'gagal-masuk:'.$username.($ownDevice ? ':perangkat' : '');
+    }
+
+    /** Akun yang terkunci karena salah sandi bisa langsung dipakai lagi. */
+    public function unlock(): void
+    {
+        RateLimiter::clear(self::lockKey($this->username));
+        RateLimiter::clear(self::lockKey($this->username, ownDevice: true));
+    }
+
+    public function ownsDevice(string $token): bool
+    {
+        return $token !== '' && $this->devices()->where('token_hash', hash('sha256', $token))->exists();
     }
 
     /**

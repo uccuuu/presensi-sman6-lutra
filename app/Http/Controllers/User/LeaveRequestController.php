@@ -9,6 +9,7 @@ use App\Models\LeaveRequest;
 use App\Models\User;
 use App\Notifications\LeaveRequestUpdate;
 use App\Support\SchoolCalendar;
+use App\Support\StoredImage;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
+use Intervention\Image\Laravel\Facades\Image;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Pengajuan izin, sakit, dinas luar, cepat pulang, dan persetujuannya (FR-REQ-01 sampai FR-REQ-05). */
@@ -32,22 +34,31 @@ class LeaveRequestController extends Controller
         $types = $isStudent ? ['izin', 'sakit', 'cepat_pulang'] : ['izin', 'sakit', 'dinas_luar', 'cepat_pulang'];
         $today = now()->toDateString();
 
+        $file = $request->file('attachment');
+        $isPdf = $file?->getMimeType() === 'application/pdf';
+
         $data = $request->validate([
             'type' => ['required', Rule::in($types)],
             'starts_on' => ['required', 'date', 'after_or_equal:'.now()->subDays(7)->toDateString()],
             'ends_on' => ['required', 'date', 'after_or_equal:starts_on', 'before_or_equal:'.now()->addDays(30)->toDateString()],
             'reason' => ['required', 'string', 'max:1000'],
             // Siswa wajib melampirkan foto surat bertanda tangan orang tua untuk izin dan sakit.
-            'attachment' => [Rule::requiredIf($isStudent && $request->input('type') !== 'cepat_pulang'), 'nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:2048'],
+            'attachment' => [Rule::requiredIf($isStudent && $request->input('type') !== 'cepat_pulang'), 'nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:2048',
+                ...($isPdf ? [] : ['dimensions:max_width=4096,max_height=4096'])],
         ]);
 
         if ($data['type'] === 'cepat_pulang') {
             $data['starts_on'] = $data['ends_on'] = $today;
         }
 
+        $directory = 'leave-attachments/'.now()->format('Y-m');
         $leave = $user->leaveRequests()->create([
             ...$data,
-            'attachment_path' => $request->file('attachment')?->store('leave-attachments/'.now()->format('Y-m'), 'local'),
+            'attachment_path' => match (true) {
+                $file === null => null,
+                $isPdf => $file->store($directory, 'local'),
+                default => StoredImage::put(Image::decodePath($file->getRealPath())->scaleDown(1600, 1600), $directory),
+            },
         ]);
 
         Notification::send(

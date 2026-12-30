@@ -5,12 +5,11 @@ namespace App\Http\Controllers\Panel;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\SchoolProfile;
+use App\Support\StoredImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Intervention\Image\Format;
 use Intervention\Image\Laravel\Facades\Image;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -39,12 +38,9 @@ class CardImageController extends Controller
             'image' => ['required', 'image', 'mimes:png,webp', 'max:2048', 'dimensions:max_width=2048,max_height=2048'],
         ], [], ['image' => 'gambar']);
 
-        // Diencode ulang dengan latar transparan: membuang metadata dan isi berkas yang bukan gambar.
-        $path = 'school/'.Str::uuid().'.webp';
-        $webp = Image::decodePath($request->file('image')->getRealPath())->scaleDown(480, 480)->encodeUsingFormat(Format::WEBP, quality: 90);
-        Storage::disk('local')->put($path, (string) $webp);
+        $image = Image::decodePath($request->file('image')->getRealPath())->scaleDown(480, 480);
 
-        return $this->replace($request, $part, $path);
+        return $this->replace($request, $part, StoredImage::put($image, 'school', 90));
     }
 
     public function destroy(Request $request, string $part): RedirectResponse
