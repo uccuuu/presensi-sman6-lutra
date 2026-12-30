@@ -156,6 +156,12 @@ class User extends Authenticatable
         return $this->hasOne(Student::class);
     }
 
+    /** @return HasMany<Activity, $this> kelas kegiatan yang dibina */
+    public function coachedActivities(): HasMany
+    {
+        return $this->hasMany(Activity::class, 'coach_id');
+    }
+
     /** @return HasMany<Attendance, $this> */
     public function attendances(): HasMany
     {

@@ -12,7 +12,7 @@ import {
     StatusChip,
 } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
-import { guide, history, homeroom } from '@/routes';
+import { guide, history } from '@/routes';
 import { index as activities } from '@/routes/activities';
 import { index as announcements } from '@/routes/announcements';
 import { index as attendance } from '@/routes/attendance';
@@ -120,11 +120,12 @@ export default function Home({
                                     label="Riwayat"
                                 />
                             )}
+                            {/* Navigasi bawah wali kelas berisi Kelas, jadi Jurnal dibuka dari sini. */}
                             {isHomeroom && (
                                 <MenuLink
-                                    href={homeroom.url()}
-                                    icon="school"
-                                    label="Kelas"
+                                    href={journals.url()}
+                                    icon="menu_book"
+                                    label="Jurnal"
                                 />
                             )}
                             <MenuLink

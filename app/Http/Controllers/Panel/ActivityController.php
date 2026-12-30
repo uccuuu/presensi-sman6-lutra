@@ -9,6 +9,7 @@ use App\Models\ActivitySession;
 use App\Models\CalendarEvent;
 use App\Models\Student;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -42,7 +43,7 @@ class ActivityController extends Controller
             'students' => Student::where('status', 'aktif')->with(['user:id,name', 'schoolClass:id,name'])->get()
                 ->map(fn (Student $student) => ['id' => $student->id, 'name' => $student->user->name ?? '', 'class' => $student->schoolClass->name ?? null])
                 ->sortBy('name')->values(),
-            'coaches' => User::role(Role::Pembina->value)->orderBy('name')->get(['id', 'name']),
+            'coaches' => $this->coaches()->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -75,7 +76,7 @@ class ActivityController extends Controller
     {
         Gate::authorize('manage-school');
 
-        $activity = Activity::create($this->validated($request));
+        $activity = $this->save($request, new Activity);
 
         return $this->success("Kelas kegiatan {$activity->name} dibuat.");
     }
@@ -84,9 +85,34 @@ class ActivityController extends Controller
     {
         Gate::authorize('manage-school');
 
-        $activity->update($this->validated($request));
+        $this->save($request, $activity);
 
         return $this->success('Kelas kegiatan diperbarui.');
+    }
+
+    /** Hapus kegiatan yang salah dibuat beserta anggota dan sesinya; yang sudah punya presensi tetap disimpan. */
+    public function destroy(Activity $activity): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        if ($activity->sessions()->has('attendances')->exists()) {
+            return $this->failure("{$activity->name} sudah punya catatan presensi, jadi tidak bisa dihapus.");
+        }
+        $activity->delete();
+
+        return $this->success("Kelas kegiatan {$activity->name} dihapus.");
+    }
+
+    public function destroySession(ActivitySession $session): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        if ($session->attendances()->exists()) {
+            return $this->failure('Sesi ini sudah punya catatan presensi, jadi tidak bisa dihapus.');
+        }
+        $session->delete();
+
+        return $this->success('Sesi dihapus.');
     }
 
     public function syncMembers(Request $request, Activity $activity): RedirectResponse
@@ -124,14 +150,22 @@ class ActivityController extends Controller
         return $this->success('Sesi ditambahkan.');
     }
 
-    /** @return array<string, mixed> */
-    private function validated(Request $request): array
+    /** Guru atau tenaga kependidikan yang dipilih sebagai pembina sekaligus mendapat peran pembina. */
+    private function save(Request $request, Activity $activity): Activity
     {
-        return $request->validate([
+        $activity->fill($request->validate([
             'name' => ['required', 'string', 'max:100'],
             'type' => ['required', Rule::in(['ekstrakurikuler', 'kokurikuler'])],
-            // Pembina wajib akun berperan pembina; pembina dari luar sekolah hanya punya peran ini (FR-ACT-05).
-            'coach_id' => ['nullable', Rule::exists('users', 'id')->where(fn ($query) => $query->whereIn('id', User::role(Role::Pembina->value)->select('id')))],
-        ]);
+            'coach_id' => ['nullable', Rule::in([$activity->coach_id, ...$this->coaches()->pluck('id')])],
+        ]))->save();
+        $activity->coach?->assignRole(Role::Pembina->value);
+
+        return $activity;
+    }
+
+    /** @return Builder<User> akun aktif yang bisa menjadi pembina, termasuk pembina dari luar sekolah (FR-ACT-05) */
+    private function coaches(): Builder
+    {
+        return User::role([Role::Guru->value, Role::Pegawai->value, Role::Pembina->value])->where('is_active', true);
     }
 }

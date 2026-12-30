@@ -68,7 +68,7 @@ class PromotionController extends Controller
                     'id' => $class->id, 'name' => $class->name, 'grade' => $class->grade,
                     'students' => (int) $class->getAttribute('students_count'),
                 ]) : [],
-            'years' => $active && ! $period ? AcademicYear::whereKeyNot($active->id)->orderByDesc('starts_on')
+            'years' => $active && ! $period ? AcademicYear::where('starts_on', '>', $active->starts_on)->orderBy('starts_on')
                 ->with(['classes' => fn ($query) => $query->orderBy('grade')->orderBy('name')])->get()
                 ->map(fn (AcademicYear $year) => [
                     'id' => $year->id, 'name' => $year->name,
@@ -85,7 +85,7 @@ class PromotionController extends Controller
         $classes = SchoolClass::where('academic_year_id', $active->id)->get();
 
         $data = $request->validate([
-            'to_year_id' => ['required', 'integer', Rule::exists('academic_years', 'id'), Rule::notIn([$active->id])],
+            'to_year_id' => ['required', 'integer', Rule::in(AcademicYear::where('starts_on', '>', $active->starts_on)->pluck('id'))],
             'mapping' => ['required', 'array'],
             'mapping.*.next_class_id' => ['nullable', 'integer'],
             'mapping.*.repeat_class_id' => ['nullable', 'integer'],
@@ -217,8 +217,7 @@ class PromotionController extends Controller
                     $counts[$decision->decision]++;
                 }
             }
-            AcademicYear::whereKeyNot($period->to_year_id)->update(['is_active' => false]);
-            AcademicYear::whereKey($period->to_year_id)->update(['is_active' => true]);
+            $period->toYear?->activate();
             $period->forceFill(['processed_at' => now()])->save();
 
             return $counts;

@@ -128,9 +128,9 @@ class TestAccounts extends Command
         if ($role === Role::WaliKelas) {
             $user->assignRole(Role::WaliKelas->value);
             $free = SchoolClass::inActiveYear()->whereNull('homeroom_teacher_id')->orderBy('grade')->orderBy('name')->first();
-            $free?->update(['homeroom_teacher_id' => $user->teacher?->id]);
+            $free?->setHomeroom($user->teacher);
             if (! $free) {
-                $this->warn('Semua kelas sudah punya wali kelas; akun uji wali kelas dibuat tanpa kelas perwalian.');
+                $this->warn('Semua kelas sudah punya wali kelas; pilih kelasnya di Data guru sebelum akun uji wali kelas dipakai.');
             }
         }
         if ($role === Role::Siswa && ! $class) {

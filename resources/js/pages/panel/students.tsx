@@ -37,6 +37,7 @@ import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { update as updateAccount } from '@/routes/panel/accounts';
 import {
+    destroy as destroyClass,
     importMethod as importClasses,
     store as storeClass,
     template as classTemplate,
@@ -649,6 +650,10 @@ function ClassesTab({
     const [removingYear, setRemovingYear] = useState<
         Props['years'][number] | null
     >(null);
+    const [activating, setActivating] = useState<Props['years'][number] | null>(
+        null,
+    );
+    const [removing, setRemoving] = useState<SchoolClass | null>(null);
     const [importingClasses, setImportingClasses] = useState(false);
 
     return (
@@ -661,11 +666,12 @@ function ClassesTab({
                             id="year"
                             value={year?.id ?? ''}
                             onChange={(event) =>
-                                event.target.value &&
-                                router.put(
-                                    activate.url(Number(event.target.value)),
-                                    {},
-                                    { preserveScroll: true },
+                                setActivating(
+                                    years.find(
+                                        (item) =>
+                                            item.id ===
+                                            Number(event.target.value),
+                                    ) ?? null,
                                 )
                             }
                         >
@@ -779,6 +785,14 @@ function ClassesTab({
                                         label={`Ubah kelas ${schoolClass.name}`}
                                         onClick={() => setEditing(schoolClass)}
                                     />
+                                    {schoolClass.students_count === 0 && (
+                                        <DeleteButton
+                                            label={`Hapus kelas ${schoolClass.name}`}
+                                            onClick={() =>
+                                                setRemoving(schoolClass)
+                                            }
+                                        />
+                                    )}
                                 </div>
                             </td>
                         </tr>
@@ -907,6 +921,41 @@ function ClassesTab({
                     </Form>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                open={activating !== null}
+                title={`Aktifkan tahun ajaran ${activating?.name ?? ''}?`}
+                description="Kelas, jadwal, dan wali kelas yang dipakai aplikasi langsung berganti ke tahun ajaran ini. Siswa tidak ikut pindah; untuk itu pakai Kenaikan kelas."
+                confirm="Aktifkan"
+                onCancel={() => setActivating(null)}
+                onConfirm={() =>
+                    activating &&
+                    router.put(
+                        activate.url(activating.id),
+                        {},
+                        {
+                            preserveScroll: true,
+                            onFinish: () => setActivating(null),
+                        },
+                    )
+                }
+            />
+
+            <ConfirmDialog
+                open={removing !== null}
+                title={`Hapus kelas ${removing?.name ?? ''}?`}
+                description="Jadwal pelajaran kelas ini ikut terhapus dan wali kelasnya dilepas."
+                confirm="Hapus"
+                destructive
+                onCancel={() => setRemoving(null)}
+                onConfirm={() =>
+                    removing &&
+                    router.delete(destroyClass.url(removing.id), {
+                        preserveScroll: true,
+                        onFinish: () => setRemoving(null),
+                    })
+                }
+            />
 
             <ConfirmDialog
                 open={removingYear !== null}
