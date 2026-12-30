@@ -171,11 +171,14 @@ class SecurityHardeningTest extends TestCase
         $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
         $teacher = User::factory()->create()->teacher()->create(['nip' => '1']);
         $period = PromotionPeriod::create(['from_year_id' => $year->id, 'to_year_id' => $year->id, 'opened_by' => $teacher->user_id]);
+        $activity = Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler']);
+        $subject = Subject::create(['name' => 'Fisika']);
         $parameters = [
             'user' => $teacher->user_id, 'class' => $class->id, 'year' => $year->id, 'kind' => 'siswa', 'part' => 'ttd', 'device' => 1,
-            'activity' => Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler'])->id,
+            'activity' => $activity->id, 'subject' => $subject->id,
+            'session' => $activity->sessions()->create(['date' => '2027-01-09', 'starts_at' => '14:00', 'ends_at' => '15:00'])->id,
             'event' => CalendarEvent::create(['date' => '2027-01-01', 'type' => 'libur', 'description' => 'Libur'])->id,
-            'schedule' => $class->schedules()->create(['teacher_id' => $teacher->id, 'subject_id' => Subject::create(['name' => 'Fisika'])->id, 'day' => 1, 'period' => 1, 'starts_at' => '07:30', 'ends_at' => '08:15'])->id,
+            'schedule' => $class->schedules()->create(['teacher_id' => $teacher->id, 'subject_id' => $subject->id, 'day' => 1, 'period' => 1, 'starts_at' => '07:30', 'ends_at' => '08:15'])->id,
             'promotionClass' => $period->classes()->create(['school_class_id' => $class->id])->id,
         ];
         $allowed = [

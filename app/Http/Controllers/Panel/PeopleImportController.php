@@ -113,9 +113,8 @@ class PeopleImportController extends Controller
                 'religion' => $row['agama'] ?? null,
                 'address' => ($row['alamat'] ?? '') ?: null,
             ]);
-            if (($row['wali_kelas'] ?? '') !== '' && $user->teacher) {
-                $user->assignRole(Role::WaliKelas->value);
-                SchoolClass::whereKey($classes->get($row['wali_kelas']))->update(['homeroom_teacher_id' => $user->teacher->id]);
+            if (($row['wali_kelas'] ?? '') !== '') {
+                $user->teacher?->takeHomeroom(SchoolClass::firstWhere('id', $classes->get($row['wali_kelas'])));
             }
 
             return ['nama' => $user->name, 'username' => $user->username, 'sandi_awal' => $password];
@@ -124,7 +123,7 @@ class PeopleImportController extends Controller
         $className = $targetClass ? $classes->search($targetClass) : false;
         activity('akun')->causedBy($request->user())->log('Impor '.count($credentials).' akun '.PeopleSheet::LABELS[$kind].($className ? " ke kelas {$className}" : '').($failed ? ', '.count($failed).' baris gagal' : ''));
 
-        $response = $this->download("akun-{PeopleSheet::slug($kind)}-".now()->format('Ymd-His').'.xlsx', $credentials, $failed);
+        $response = $this->download('akun-'.PeopleSheet::slug($kind).'-'.now()->format('Ymd-His').'.xlsx', $credentials, $failed);
         // Dibaca dialog impor untuk menampilkan ringkasan tanpa membuka berkas.
         $response->headers->set('X-Import-Saved', (string) count($credentials));
         $response->headers->set('X-Import-Failed', (string) count($failed));

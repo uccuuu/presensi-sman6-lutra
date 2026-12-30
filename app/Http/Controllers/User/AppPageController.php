@@ -150,7 +150,7 @@ class AppPageController extends Controller
                 'class_id' => $s->school_class_id,
             ]);
 
-        return Inertia::render('user/schedule', ['schedules' => $schedules, 'today' => now()->isoWeekday(), 'forTeacher' => $classId === null]);
+        return Inertia::render('user/schedule', ['schedules' => $schedules, 'today' => now()->isoWeekday(), 'forTeacher' => $user->student === null]);
     }
 
     public function announcements(Request $request): Response

@@ -30,7 +30,7 @@ tanpa perlu keluar dan masuk ulang.
 | --- | ------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1   | **Super Admin** (`super_admin`)       | Tidak          | Menggambar area dasar absensi di peta satelit dan batas akurasi GPS, mengelola akun Admin & Kepala Sekolah, mengelola data akun/perangkat, melihat Riwayat aktivitas, serta mengakses panel antrean `/horizon`.                                                                                              |
 | 2   | **Admin** (`admin`)                   | Tidak          | Mengelola pengaturan sekolah, kalender akademik, tahun ajaran, kelas, data siswa, data guru & pegawai, jadwal pelajaran, kelas kegiatan, persetujuan izin guru/pegawai, koreksi seluruh presensi, laporan Excel, jurnal mengajar (baca), pengumuman, Riwayat aktivitas, serta membuat 1 akun Kepala Sekolah. |
-| 3   | **Kepala Sekolah** (`kepala_sekolah`) | Tidak          | Melihat dasbor pemantauan, mengunduh seluruh laporan Excel, membaca jurnal mengajar semua guru, mengirim pengumuman sekolah/jenjang/kelas/kegiatan, serta memperluas atau memperkecil area absensi (0–50 meter per 5 meter).                                                                                 |
+| 3   | **Kepala Sekolah** (`kepala_sekolah`) | Tidak          | Melihat dasbor pemantauan, mengunduh seluruh laporan Excel, membaca jurnal mengajar semua guru, mengirim pengumuman sekolah/jenjang/kelas/kegiatan, serta menggambar dan memperluas area absensi.                                                                                                            |
 | 4   | **Guru** (`guru`)                     | Ya             | Melakukan presensi masuk/pulang, mengajukan izin/sakit/dinas luar/cepat pulang, melihat jadwal mengajar, mengisi jurnal mengajar, serta melihat/mengoreksi kehadiran siswa di kelas yang diajar hari itu.                                                                                                    |
 | 5   | **Wali Kelas** (`wali_kelas`)         | Ya             | Semua hak Guru ditambah menyetujui/menolak pengajuan siswa perwalian, memeriksa swafoto siswa, mengoreksi presensi harian & sholat siswa perwalian, mengirim pengumuman kelas, mengisi keputusan kenaikan kelas, serta mengunduh rekap rapor Excel.                                                          |
 | 6   | **Pembina** (`pembina`)               | Tidak\*        | Mengelola sesi dan koreksi presensi pada kelas kegiatan binaannya, mengirim pengumuman ke anggota kegiatan, serta mengunduh rekap kegiatan. (\*Pembina dari luar sekolah tidak wajib presensi harian; bila pembina adalah guru sekolah, kewajiban presensi mengikuti peran Guru.)                            |
@@ -70,14 +70,22 @@ pengelola aplikasi.
       alasannya pada lembar **`Gagal`** di berkas hasil unduhan. Lembar
       **`Akun`** berisi username dan sandi awal yang diunduh satu kali untuk
       dibagikan.
-    - Di akhir tahun ajaran, gunakan menu **Kenaikan kelas**
-      (`/panel/kenaikan-kelas`) untuk membuka proses kenaikan bersama Wali Kelas
+    - Di akhir tahun ajaran, buat tahun ajaran berikutnya tanpa mengaktifkannya,
+      lalu gunakan menu **Kenaikan kelas** (`/panel/kenaikan-kelas`) untuk
+      menyalin kelas dan membuka proses kenaikan bersama Wali Kelas
       dan memproses perpindahan kelas secara serentak. Untuk siswa yang lulus,
       pindah, atau keluar, ubah statusnya (jangan hapus akun yang sudah memiliki
       riwayat) agar seluruh riwayat presensi tetap terjaga.
 4. **Data guru dan tenaga kependidikan (`/panel/guru`):**
-    - Kelola daftar **Guru** dan **Pegawai** (tab terpisah), tambah satuan atau
-      impor massal dari templat Excel.
+    - Kelola daftar **Guru**, **Tenaga kependidikan**, dan **Pembina luar** (tab
+      terpisah). Guru dan tenaga kependidikan bisa diimpor dari templat Excel;
+      pembina dari luar sekolah ditambah satu per satu.
+    - Di formulir tambah dan ubah guru, admin memilih kelas perwalian (**Wali
+      kelas**) dan menandai guru sebagai **Pembina kegiatan**. Peran wali kelas
+      mengikuti kelasnya di tahun ajaran aktif, jadi tidak ada wali kelas tanpa
+      kelas. Tenaga kependidikan juga bisa menjadi pembina.
+    - Wali kelas tidak bisa dinonaktifkan sebelum kelasnya diberi wali baru, dan
+      peran pembina tidak bisa dilepas selama masih memegang kegiatan.
     - Isi **Kode guru** (angka 1–999) untuk memudahkan pencocokan otomatis saat
       mengimpor jadwal pelajaran.
 5. **Jadwal pelajaran (`/panel/jadwal`):**
@@ -87,8 +95,9 @@ pengelola aplikasi.
       impor dibatalkan agar jadwal lama tidak terganti setengah jalan.
 6. **Kelas kegiatan (`/panel/kegiatan`):**
     - Buat kelas kegiatan berjenis **Ekstrakurikuler** atau **Kokurikuler**,
-      tetapkan Pembina (dapat berupa guru sekolah maupun akun pembina luar
-      sekolah) serta daftar anggota siswa.
+      tetapkan Pembina (guru, tenaga kependidikan, atau pembina luar sekolah;
+      perannya diberikan otomatis) serta daftar anggota siswa. Kegiatan dan sesi
+      yang belum punya catatan presensi bisa dihapus.
     - Jadwalkan **sesi kegiatan** dengan jam mulai dan jam selesai. Khusus sesi
       **Kokurikuler**, tanggal sesi hanya bisa dibuat pada tanggal yang sudah
       ditandai sebagai Kokurikuler di menu **Kalender**.
@@ -122,13 +131,12 @@ pengelola aplikasi.
 5. **Jurnal mengajar (`/panel/jurnal` — Admin dan Kepala Sekolah):**
     - Membaca catatan jurnal pertemuan seluruh guru dengan saringan guru, kelas,
       dan tanggal. Jurnal bersifat pencatatan dan tidak memerlukan persetujuan.
-6. **Area absensi (`/panel/area` untuk Kepala Sekolah; `/panel/area/gambar` untuk Super Admin):**
-    - **Super Admin** menggambar area dasar polygon lokasi sekolah di peta
-      satelit serta menetapkan batas akurasi GPS (5–200 meter, bawaan 50 meter).
-    - **Kepala Sekolah** dapat menyesuaikan perluasan area secara sederhana dari
-      **0 sampai 50 meter** (kelipatan 5 meter) di luar area dasar, misalnya saat
-      upacara atau kegiatan di lapangan sekitar sekolah, serta memeriksa lokasi
-      saat ini dengan tombol **Cek lokasi saya**.
+6. **Area absensi (`/panel/area` dan `/panel/area/gambar` untuk Kepala Sekolah dan Super Admin):**
+    - Menggambar area dasar polygon lokasi sekolah di peta satelit serta
+      menetapkan batas akurasi GPS (5–200 meter, bawaan 50 meter).
+    - Memperluas area dari **0 sampai 50 meter** (kelipatan 5 meter) di luar area
+      dasar, misalnya saat upacara atau kegiatan di lapangan sekitar sekolah,
+      serta memeriksa lokasi saat ini dengan tombol **Cek lokasi saya**.
     - Demi keamanan, setiap penyimpanan perubahan area meminta **konfirmasi kata
       sandi**, tercatat di Riwayat aktivitas, dan otomatis mengirim notifikasi ke
       Super Admin. Admin Sekolah tidak dapat melihat atau mengubah area absensi.
@@ -144,6 +152,7 @@ pengelola aplikasi.
 9. **Akun pimpinan (`/panel/akun-admin` — Super Admin dan Admin):**
     - **Super Admin** membuat akun Admin dan Kepala Sekolah serta menukar peran
       keduanya.
+    - Nama pemilik akun beserta gelarnya diubah lewat menu tindakan **Ubah nama**.
     - **Admin** dapat membuat dan melihat 1 akun Kepala Sekolah aktif (sistem
       menjaga agar hanya ada 1 akun Kepala Sekolah aktif pada satu waktu).
 
@@ -207,7 +216,9 @@ pengelola aplikasi.
 - Jangan membagikan akun atau kata sandi Admin dan Kepala Sekolah kepada pihak
   lain.
 - Sistem otomatis mengunci akun selama **1 jam** bila terjadi **10 kali salah
-  sandi** berturut-turut, dan mencatat setiap login Super Admin, Admin, serta
+  sandi**. Perangkat yang sudah terdaftar di akun itu dihitung terpisah, jadi
+  orang lain yang sengaja salah sandi tidak bisa mengunci pemilik akun. Sistem
+  juga mencatat setiap login Super Admin, Admin, serta
   Kepala Sekolah (termasuk IP dan info perangkat) di menu **Riwayat aktivitas**.
   Periksa catatan ini secara berkala dan segera ganti sandi bila menemukan
   aktivitas masuk yang tidak dikenali.

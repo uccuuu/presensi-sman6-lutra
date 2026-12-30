@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 #[Fillable(['name', 'starts_on', 'ends_on', 'is_active'])]
 class AcademicYear extends Model
@@ -20,21 +21,27 @@ class AcademicYear extends Model
         return self::where('is_active', true)->first();
     }
 
+    /** Jadikan satu-satunya tahun ajaran aktif; peran wali kelas ikut kelas di tahun ajaran ini. */
+    public function activate(): void
+    {
+        DB::transaction(function () {
+            self::whereKeyNot($this->id)->update(['is_active' => false]);
+            $this->update(['is_active' => true]);
+            Teacher::with('user')->get()->each->syncHomeroomRole();
+        });
+    }
+
     /**
      * Alasan tahun ajaran tidak boleh dihapus, atau null bila belum dipakai (salah buat dan boleh dihapus).
-     * Kelas kosong dan jadwalnya ikut terhapus; siswa, jurnal, pengumuman kelas, dan kenaikan kelas tidak.
+     * Kelas kosong dan jadwalnya ikut terhapus.
      */
     public function usage(): ?string
     {
-        $classes = $this->classes()->select('id');
-        $used = array_filter([
-            'siswa' => Student::whereIn('school_class_id', $classes)->exists(),
-            'jurnal mengajar' => Journal::whereIn('school_class_id', $classes)->exists(),
-            'pengumuman kelas' => Announcement::where('target_type', 'kelas')->whereIn('target_id', $classes)->exists(),
-            'kenaikan kelas' => PromotionPeriod::where('from_year_id', $this->id)->orWhere('to_year_id', $this->id)->exists(),
-        ]);
+        if (PromotionPeriod::where('from_year_id', $this->id)->orWhere('to_year_id', $this->id)->exists()) {
+            return 'sudah dipakai kenaikan kelas';
+        }
 
-        return $used ? 'sudah dipakai '.implode(', ', array_keys($used)) : null;
+        return SchoolClass::usageOf($this->classes()->pluck('id')->all());
     }
 
     /** @return HasMany<SchoolClass, $this> */
