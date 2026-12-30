@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** Presensi sholat siswa (FR-PRAY-01 sampai FR-PRAY-03). */
@@ -25,7 +26,7 @@ class PrayerAttendanceController extends Controller
 
         $isHadir = $request->input('status') !== 'berhalangan';
         $data = $request->validate([
-            'type' => ['required', 'in:dhuha,dzuhur,jumat,ashar'],
+            'type' => ['required', Rule::in(array_keys(PrayerWindow::LABELS))],
             'status' => ['required', 'in:hadir,berhalangan'],
             ...($isHadir ? OnSiteCheck::rules() : []),
         ]);
@@ -33,13 +34,10 @@ class PrayerAttendanceController extends Controller
         $now = now();
         OnSiteCheck::deviceAndSchoolDay($request);
 
-        // Hari Jumat siswa laki-laki absen Jumat sebagai ganti Dzuhur (FR-PRAY-02).
-        if (in_array($data['type'], ['dzuhur', 'jumat'], true)) {
-            $expected = $now->isFriday() && $student->gender === 'L' ? 'jumat' : 'dzuhur';
-            if ($data['type'] !== $expected) {
-                OnSiteCheck::fail($expected === 'jumat' ? 'Hari ini absen sholat Jumat, bukan Dzuhur.' : 'Absen sholat Jumat hanya untuk siswa laki-laki pada hari Jumat.');
-            }
+        if (! in_array($data['type'], $student->prayersOn($now), true)) {
+            OnSiteCheck::fail($data['type'] === 'dzuhur' ? 'Hari ini absen sholat Jumat, bukan Dzuhur.' : 'Absen sholat Jumat hanya untuk siswa laki-laki pada hari Jumat.');
         }
+        $label = PrayerWindow::LABELS[$data['type']];
 
         // Berhalangan hanya untuk siswi (FR-PRAY-03).
         if (! $isHadir && $student->gender !== 'P') {
@@ -48,7 +46,7 @@ class PrayerAttendanceController extends Controller
 
         $window = PrayerWindow::where('type', $data['type'])->first() ?? OnSiteCheck::fail('Waktu sholat ini belum diatur admin.');
         if ($now->lt($now->setTimeFromTimeString($window->starts_at)) || $now->gt($now->setTimeFromTimeString($window->ends_at))) {
-            OnSiteCheck::fail("Absen sholat {$data['type']} dibuka pukul ".substr($window->starts_at, 0, 5).' sampai '.substr($window->ends_at, 0, 5).'.');
+            OnSiteCheck::fail("Absen sholat {$label} dibuka pukul ".substr($window->starts_at, 0, 5).' sampai '.substr($window->ends_at, 0, 5).'.');
         }
 
         $record = ['date' => $now->toDateString(), 'type' => $data['type'], 'status' => $data['status'], 'recorded_at' => $now];
@@ -68,7 +66,7 @@ class PrayerAttendanceController extends Controller
             if (isset($record['photo_path'])) {
                 Storage::disk('local')->delete($record['photo_path']);
             }
-            OnSiteCheck::fail("Anda sudah absen sholat {$data['type']} hari ini.");
+            OnSiteCheck::fail("Anda sudah absen sholat {$label} hari ini.");
         }
 
         return $this->success('Presensi sholat tercatat pukul '.$now->format('H:i').'.');

@@ -91,9 +91,9 @@ class TeacherPagesTest extends TestCase
     {
         Storage::fake('local');
         Storage::disk('local')->put('selfies/x.webp', 'img');
-        $prayer = $this->student->prayerAttendances()->create(['date' => '2027-01-04', 'type' => 'dhuha', 'status' => 'hadir', 'recorded_at' => now(), 'photo_path' => 'selfies/x.webp']);
+        $prayer = $this->student->prayerAttendances()->create(['date' => '2027-01-04', 'type' => 'ashar', 'status' => 'hadir', 'recorded_at' => now(), 'photo_path' => 'selfies/x.webp']);
 
-        $this->actingAs($this->wali)->get(route('homeroom.selfies', ['jenis' => 'dhuha']))->assertInertia(fn (Assert $page) => $page
+        $this->actingAs($this->wali)->get(route('homeroom.selfies', ['jenis' => 'ashar']))->assertInertia(fn (Assert $page) => $page
             ->where('items.0.name', 'Rudi')->whereType('items.0.photo', 'string'));
 
         $url = URL::temporarySignedRoute('prayer-attendance.photo', now()->addMinutes(10), ['prayer' => $prayer]);
@@ -112,7 +112,7 @@ class TeacherPagesTest extends TestCase
     public function test_recap_counts_daily_and_prayer_statuses()
     {
         $this->student->user->dailyStatuses()->create(['date' => '2027-01-04', 'status' => 'alpa']);
-        $this->student->prayerAttendances()->create(['date' => '2027-01-04', 'type' => 'dhuha', 'status' => 'tidak_sholat']);
+        $this->student->prayerAttendances()->create(['date' => '2027-01-04', 'type' => 'ashar', 'status' => 'tidak_sholat']);
 
         $this->actingAs($this->wali)->get(route('homeroom.recap'))->assertInertia(fn (Assert $page) => $page
             ->where('rows.0.alpa', 1)->where('rows.0.tidak_sholat', 1));
