@@ -20,7 +20,6 @@ class SeederTest extends TestCase
 
         $admin = User::where('username', 'superadmin')->firstOrFail();
         $this->assertTrue($admin->hasRole(Role::SuperAdmin->value));
-        $this->assertTrue($admin->must_change_password);
         $this->assertDatabaseCount('roles', count(Role::cases()));
     }
 

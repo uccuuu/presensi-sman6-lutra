@@ -18,7 +18,7 @@ class CreatePerson
 
     /**
      * Sandi dan kolom akun untuk akun baru atau reset sandi. Akun admin dan kepala sekolah memakai sandi acak
-     * 10 karakter yang wajib diganti dan tidak disimpan; peran lain memakai sandi awal pola nama yang bisa dilihat lagi oleh admin.
+     * 10 karakter yang tidak disimpan (hanya ditampilkan sekali); peran lain memakai sandi awal pola nama yang bisa dilihat lagi oleh admin.
      *
      * @return array{0: string, 1: array<string, mixed>}
      */
@@ -27,12 +27,12 @@ class CreatePerson
         if (in_array($role, [Role::SuperAdmin, Role::Admin, Role::KepalaSekolah], true)) {
             $password = Str::password(10, symbols: false);
 
-            return [$password, ['password' => $password, 'initial_password' => null, 'must_change_password' => true]];
+            return [$password, ['password' => $password, 'initial_password' => null]];
         }
 
         $password = self::initialPassword($name, $role === Role::Siswa);
 
-        return [$password, ['password' => $password, 'initial_password' => $password, 'must_change_password' => false]];
+        return [$password, ['password' => $password, 'initial_password' => $password]];
     }
 
     /**
@@ -84,7 +84,7 @@ class CreatePerson
                 ]),
                 Role::Pegawai => $user->staff()->create(['nip' => $data['identifier'], 'position' => $data['position'] ?? null]),
                 Role::Pembina, Role::Admin, Role::KepalaSekolah => null,
-                default => $user->teacher()->create(['nip' => $data['identifier'], 'gender' => $data['gender'] ?? null, 'position' => $data['position'] ?? null]),
+                default => $user->teacher()->create(['nip' => $data['identifier'], 'code' => $data['code'] ?? null, 'gender' => $data['gender'] ?? null, 'position' => $data['position'] ?? null]),
             };
 
             return $user;

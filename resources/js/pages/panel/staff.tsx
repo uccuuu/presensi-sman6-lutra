@@ -43,12 +43,14 @@ type Kind = 'guru' | 'pegawai';
 type Person = {
     user_id: number;
     nip: string;
+    code: number | null;
     name: string;
     gender: 'L' | 'P' | null;
     homeroom: string | null;
     position: string | null;
     is_active: boolean;
     editable: boolean;
+    roles: string[];
     device_limit: number;
     has_initial_password: boolean;
     devices: AccountDevice[];
@@ -58,6 +60,11 @@ const NOUN: Record<Kind, string> = {
     guru: 'guru',
     pegawai: 'tenaga kependidikan',
 };
+/** Peran yang bisa ditambahkan admin pada akun guru; peran guru sendiri selalu tetap. */
+const EXTRA_ROLES: [string, string][] = [
+    ['wali_kelas', 'Wali kelas'],
+    ['pembina', 'Pembina kegiatan'],
+];
 const genderLabel = (gender: Person['gender']) =>
     gender === 'L' ? 'Laki-laki' : gender === 'P' ? 'Perempuan' : '-';
 
@@ -88,6 +95,7 @@ export default function Staff({
     const detail = (person: Person) =>
         kind === 'guru'
             ? [
+                  person.code && `Kode ${person.code}`,
                   person.position,
                   person.homeroom && `Wali kelas ${person.homeroom}`,
               ]
@@ -217,6 +225,9 @@ export default function Staff({
                                 </th>
                                 <th className={TH}>Jabatan</th>
                                 {kind === 'guru' && (
+                                    <th className={TH}>Kode</th>
+                                )}
+                                {kind === 'guru' && (
                                     <th className={TH}>Wali kelas</th>
                                 )}
                                 <th className={TH}>Status</th>
@@ -244,6 +255,11 @@ export default function Staff({
                                     {genderLabel(person.gender)}
                                 </td>
                                 <td className={TD}>{person.position || '-'}</td>
+                                {kind === 'guru' && (
+                                    <td className={cn(TD, 'tabular-nums')}>
+                                        {person.code ?? '-'}
+                                    </td>
+                                )}
                                 {kind === 'guru' && (
                                     <td className={TD}>
                                         {person.homeroom || '-'}
@@ -392,7 +408,7 @@ function PersonFields({
             )}
             <Field
                 id="position"
-                label="Jabatan (opsional)"
+                label={kind === 'guru' ? 'Jabatan' : 'Jabatan (opsional)'}
                 error={errors.position}
             >
                 <Input
@@ -400,16 +416,41 @@ function PersonFields({
                     name="position"
                     defaultValue={person?.position ?? ''}
                     maxLength={100}
+                    required={kind === 'guru'}
                     placeholder={
                         kind === 'guru'
-                            ? 'Contoh: Wakasek kurikulum'
+                            ? 'Contoh: Guru mata pelajaran'
                             : 'Contoh: Tata usaha'
                     }
                 />
-                <p className="text-sm font-medium text-muted-foreground">
-                    Kosongkan bila tidak ada; tampil sebagai "-".
-                </p>
+                {kind !== 'guru' && (
+                    <p className="text-sm font-medium text-muted-foreground">
+                        Kosongkan bila tidak ada; tampil sebagai "-".
+                    </p>
+                )}
             </Field>
+            {kind === 'guru' && (
+                <Field
+                    id="code"
+                    label="Kode guru (opsional)"
+                    error={errors.code}
+                >
+                    <Input
+                        id="code"
+                        name="code"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={999}
+                        defaultValue={person?.code ?? ''}
+                        className="w-32"
+                    />
+                    <p className="text-sm font-medium text-muted-foreground">
+                        Nomor guru di pembagian tugas, dipakai saat impor jadwal
+                        pelajaran.
+                    </p>
+                </Field>
+            )}
         </>
     );
 }
@@ -426,26 +467,92 @@ function EditPerson({
     const [active, setActive] = useState<'1' | '0'>(
         person.is_active ? '1' : '0',
     );
+    const initialExtras = EXTRA_ROLES.map(([role]) => role).filter((role) =>
+        person.roles.includes(role),
+    );
+    const [extras, setExtras] = useState<string[]>(initialExtras);
+    const [roleError, setRoleError] = useState<string>();
+
+    const saveAccount = () => {
+        const changes: { is_active?: boolean; roles?: string[] } = {};
+        if ((active === '1') !== person.is_active) {
+            changes.is_active = active === '1';
+        }
+        if (kind === 'guru' && extras.join() !== initialExtras.join()) {
+            changes.roles = ['guru', ...extras];
+        }
+        if (Object.keys(changes).length === 0) {
+            onDone();
+
+            return;
+        }
+        router.put(updateAccount.url(person.user_id), changes, {
+            preserveScroll: true,
+            onSuccess: onDone,
+            onError: (errors) => setRoleError(errors.roles),
+        });
+    };
 
     return (
         <Form
             {...updatePerson.form(person.user_id)}
             id="edit-person"
             options={{ preserveScroll: true }}
-            onSuccess={() =>
-                (active === '1') === person.is_active
-                    ? onDone()
-                    : router.put(
-                          updateAccount.url(person.user_id),
-                          { is_active: active === '1' },
-                          { preserveScroll: true, onSuccess: onDone },
-                      )
-            }
+            onSuccess={saveAccount}
             className="flex flex-col gap-4"
         >
             {({ errors }) => (
                 <>
                     <PersonFields kind={kind} errors={errors} person={person} />
+                    {kind === 'guru' && (
+                        <fieldset className="grid gap-2">
+                            <legend className="mb-2 text-sm leading-none font-medium">
+                                Peran tambahan
+                            </legend>
+                            <div className="grid grid-cols-2 gap-2">
+                                {EXTRA_ROLES.map(([role, label]) => {
+                                    const on = extras.includes(role);
+
+                                    return (
+                                        <label
+                                            key={role}
+                                            className={cn(
+                                                'flex min-h-12 cursor-pointer items-center justify-center rounded-md border px-2 text-center text-label-md focus-within:ring-2 focus-within:ring-ring',
+                                                on
+                                                    ? 'border-2 border-primary bg-accent text-primary'
+                                                    : 'border-input bg-background',
+                                            )}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={on}
+                                                onChange={() =>
+                                                    setExtras(
+                                                        EXTRA_ROLES.map(
+                                                            ([r]) => r,
+                                                        ).filter((r) =>
+                                                            r === role
+                                                                ? !on
+                                                                : extras.includes(
+                                                                      r,
+                                                                  ),
+                                                        ),
+                                                    )
+                                                }
+                                                className="sr-only"
+                                            />
+                                            {label}
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Wali kelas juga otomatis diberikan saat guru
+                                dipilih sebagai wali di Data siswa dan kelas.
+                            </p>
+                            <InputError message={roleError} />
+                        </fieldset>
+                    )}
                     <div className="grid gap-2">
                         <span className="text-sm leading-none font-medium">
                             Status akun

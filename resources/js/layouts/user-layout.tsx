@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/sheet';
 import {
     ATTENDING_ROLES,
+    panelBarMenu,
     panelMenu,
     panelRoleLabel,
 } from '@/layouts/panel-nav';
@@ -400,7 +401,7 @@ function PanelSideNav() {
             <div className="flex items-center justify-center gap-3 min-[840px]:justify-start min-[840px]:px-1">
                 <SchoolLogo className="h-11 w-auto shrink-0" />
                 <div className="hidden min-w-0 min-[840px]:block">
-                    <p className="truncate text-label-md">SMAN 6 Luwu Utara</p>
+                    <p className="truncate text-label-md">SIMANEM</p>
                     <p className="truncate text-sm font-medium text-muted-foreground">
                         {panelRoleLabel(roles)}
                     </p>
@@ -512,7 +513,7 @@ function PanelBottomNav() {
     // Tutup daftar menu saat halaman berganti.
     useEffect(() => setOpen(false), [url]);
 
-    const shown = menu.slice(0, 4);
+    const shown = panelBarMenu(roles);
     const cols = [
         'grid-cols-1',
         'grid-cols-2',
@@ -576,7 +577,7 @@ function PanelBottomNav() {
                         <SchoolLogo className="h-11 w-auto shrink-0" />
                         <div className="min-w-0">
                             <SheetTitle className="truncate text-label-lg">
-                                SMAN 6 Luwu Utara
+                                SIMANEM
                             </SheetTitle>
                             <SheetDescription className="truncate text-sm font-medium">
                                 {panelRoleLabel(roles)}

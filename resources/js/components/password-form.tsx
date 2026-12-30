@@ -20,11 +20,9 @@ function describeRules(rules: string): string {
 /** Formulir ganti kata sandi untuk login pertama, profil pengguna, dan akun panel. */
 export function PasswordForm({
     rules,
-    currentLabel = 'Kata sandi sekarang',
     autoFocus = false,
 }: {
     rules: string;
-    currentLabel?: string;
     autoFocus?: boolean;
 }) {
     const { auth } = usePage().props;
@@ -50,7 +48,7 @@ export function PasswordForm({
                     />
                     <Field
                         id="current_password"
-                        label={currentLabel}
+                        label="Kata sandi sekarang"
                         error={errors.current_password}
                     >
                         <PasswordInput

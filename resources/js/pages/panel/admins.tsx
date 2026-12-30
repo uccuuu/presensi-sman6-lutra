@@ -69,8 +69,17 @@ function RoleChip({ role }: { role: RoleName }) {
     );
 }
 
-/** Akun admin dan kepala sekolah, khusus Super Admin (PA-18, FR-AUTH-06). */
-export default function Admins({ users }: { users: Account[] }) {
+/** Akun pimpinan (PA-18, FR-AUTH-06): Super Admin mengelola admin dan kepala sekolah, Admin hanya kepala sekolah. */
+export default function Admins({
+    users,
+    canManageAdmins,
+}: {
+    users: Account[];
+    canManageAdmins: boolean;
+}) {
+    const principalActive = users.some(
+        (account) => account.role === 'kepala_sekolah' && account.is_active,
+    );
     const [adding, setAdding] = useState(false);
     const [target, setTarget] = useState<{
         account: Account;
@@ -98,7 +107,9 @@ export default function Admins({ users }: { users: Account[] }) {
                 <DropdownMenuContent align="end" className="min-w-52">
                     {(
                         [
-                            ['role', 'Ubah peran', 'swap_horiz'],
+                            ...(canManageAdmins
+                                ? [['role', 'Ubah peran', 'swap_horiz']]
+                                : []),
                             ['password', 'Reset kata sandi', 'lock'],
                             ['devices', 'Reset perangkat', 'smartphone'],
                             [
@@ -129,15 +140,30 @@ export default function Admins({ users }: { users: Account[] }) {
         );
 
     return (
-        <UserLayout title="Akun admin dan kepala sekolah" panel>
-            <Button
-                type="button"
-                className="min-[840px]:self-end"
-                onClick={() => setAdding(true)}
-            >
-                <Icon name="add" />
-                Tambah akun
-            </Button>
+        <UserLayout
+            title={
+                canManageAdmins
+                    ? 'Akun admin dan kepala sekolah'
+                    : 'Akun kepala sekolah'
+            }
+            panel
+        >
+            {canManageAdmins || !principalActive ? (
+                <Button
+                    type="button"
+                    className="min-[840px]:self-end"
+                    onClick={() => setAdding(true)}
+                >
+                    <Icon name="add" />
+                    {canManageAdmins ? 'Tambah akun' : 'Tambah kepala sekolah'}
+                </Button>
+            ) : (
+                <p className="text-sm font-medium text-muted-foreground">
+                    Sekolah hanya punya satu akun kepala sekolah. Bila kepala
+                    sekolah berganti, nonaktifkan akun lama lalu tambahkan yang
+                    baru.
+                </p>
+            )}
 
             <ul className="flex flex-col gap-2 min-[840px]:hidden">
                 {users.map((account) => (
@@ -209,7 +235,11 @@ export default function Admins({ users }: { users: Account[] }) {
 
             <Dialog open={adding} onOpenChange={setAdding}>
                 <DialogContent>
-                    <DialogTitle>Tambah akun</DialogTitle>
+                    <DialogTitle>
+                        {canManageAdmins
+                            ? 'Tambah akun'
+                            : 'Tambah kepala sekolah'}
+                    </DialogTitle>
                     <DialogDescription>
                         Sandi awal ditampilkan sekali dan wajib diganti saat
                         masuk pertama.
@@ -246,7 +276,18 @@ export default function Admins({ users }: { users: Account[] }) {
                                         autoCapitalize="none"
                                     />
                                 </Field>
-                                <RoleField error={errors.role} />
+                                {canManageAdmins ? (
+                                    <RoleField error={errors.role} />
+                                ) : (
+                                    <>
+                                        <input
+                                            type="hidden"
+                                            name="role"
+                                            value="kepala_sekolah"
+                                        />
+                                        <InputError message={errors.role} />
+                                    </>
+                                )}
                                 <FormActions
                                     processing={processing}
                                     onCancel={() => setAdding(false)}

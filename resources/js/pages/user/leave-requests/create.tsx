@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
+import { todayWita } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { index, store } from '@/routes/leave-requests';
 
@@ -115,10 +116,11 @@ async function compressImage(
         return { ok: false, error: ERROR_DECODE };
     }
 
-    const maxDim = Math.max(img.naturalWidth, img.naturalHeight);
-    if (!maxDim) {
+    if (!img.naturalWidth || !img.naturalHeight) {
         return { ok: false, error: ERROR_DECODE };
     }
+
+    const maxDim = Math.max(img.naturalWidth, img.naturalHeight);
 
     const canvas = document.createElement('canvas');
     let supportsWebp = true;
@@ -177,7 +179,12 @@ async function compressImage(
                     { type: blob.type },
                 );
 
-                return { ok: true, file: compressed, originalSize: file.size };
+                return {
+                    ok: true,
+                    file: compressed,
+                    originalSize:
+                        compressed.size < file.size ? file.size : null,
+                };
             }
         }
     } finally {
@@ -239,8 +246,9 @@ export default function CreateLeaveRequest({
               ['dinas_luar', 'Dinas luar'],
               ['cepat_pulang', 'Cepat pulang'],
           ];
+    const today = todayWita();
     const [type, setType] = useState<Type>('izin');
-    const [start, setStart] = useState(new Date().toLocaleDateString('sv-SE'));
+    const [start, setStart] = useState(today);
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [originalSize, setOriginalSize] = useState<number | null>(null);
@@ -343,6 +351,7 @@ export default function CreateLeaveRequest({
             <Form
                 {...store.form()}
                 encType="multipart/form-data"
+                onBefore={() => !compressing}
                 transform={(data) => {
                     const next = { ...data };
                     if (type !== 'cepat_pulang' && file) {
@@ -445,16 +454,12 @@ export default function CreateLeaveRequest({
                                 <input
                                     type="hidden"
                                     name="starts_on"
-                                    value={new Date().toLocaleDateString(
-                                        'sv-SE',
-                                    )}
+                                    value={today}
                                 />
                                 <input
                                     type="hidden"
                                     name="ends_on"
-                                    value={new Date().toLocaleDateString(
-                                        'sv-SE',
-                                    )}
+                                    value={today}
                                 />
                             </>
                         )}

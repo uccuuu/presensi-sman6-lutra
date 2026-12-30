@@ -59,8 +59,8 @@ class AppServiceProvider extends ServiceProvider
     /** Hak akses sesuai matriks SRS bagian 4. */
     protected function configureGates(): void
     {
-        // Area dasar hanya Super Admin; perluasan juga Kepala Sekolah (FR-AREA-01, FR-AREA-03, FR-AREA-05).
-        Gate::define('draw-area', fn (User $user) => $user->hasRole(Role::SuperAdmin->value));
+        // Area dasar dan perluasannya: Super Admin dan Kepala Sekolah (FR-AREA-01, FR-AREA-03, FR-AREA-05).
+        Gate::define('draw-area', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::KepalaSekolah->value]));
         // Data, akun, dan perangkat: Super Admin dan Admin. Jadwal, pengaturan, kalender, dan kegiatan: Admin.
         Gate::define('manage-accounts', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value]));
         Gate::define('manage-school', fn (User $user) => $user->hasRole(Role::Admin->value));

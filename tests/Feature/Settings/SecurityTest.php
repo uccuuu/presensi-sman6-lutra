@@ -30,11 +30,11 @@ class SecurityTest extends TestCase
             );
     }
 
-    public function test_security_page_requires_password_confirmation()
+    public function test_security_page_opens_without_asking_the_password_again()
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->get(route('security.edit'))->assertRedirect(route('password.confirm'));
+        $this->actingAs($user)->get(route('security.edit'))->assertOk();
     }
 
     public function test_two_factor_routes_no_longer_exist()
