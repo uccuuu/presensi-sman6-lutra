@@ -35,7 +35,7 @@ tanpa perlu keluar dan masuk ulang.
 | 5   | **Wali Kelas** (`wali_kelas`)         | Ya             | Semua hak Guru ditambah menyetujui/menolak pengajuan siswa perwalian, memeriksa swafoto siswa, mengoreksi presensi harian & sholat siswa perwalian, mengirim pengumuman kelas, mengisi keputusan kenaikan kelas, serta mengunduh rekap rapor Excel.                                                          |
 | 6   | **Pembina** (`pembina`)               | Tidak\*        | Mengelola sesi dan koreksi presensi pada kelas kegiatan binaannya, mengirim pengumuman ke anggota kegiatan, serta mengunduh rekap kegiatan. (\*Pembina dari luar sekolah tidak wajib presensi harian; bila pembina adalah guru sekolah, kewajiban presensi mengikuti peran Guru.)                            |
 | 7   | **Pegawai** (`pegawai`)               | Ya             | Melakukan presensi masuk/pulang, mengajukan izin/sakit/dinas luar/cepat pulang, serta melihat riwayat presensi dan pengumuman.                                                                                                                                                                               |
-| 8   | **Siswa** (`siswa`)                   | Ya             | Melakukan presensi masuk/pulang, presensi sholat (Dhuha, Dzuhur/Jumat, Ashar, serta pilihan Berhalangan khusus siswi), presensi kelas kegiatan, mengajukan izin/sakit (dengan foto surat orang tua) & cepat pulang, melihat jadwal, kartu pelajar di Profil, riwayat, dan pengumuman.                        |
+| 8   | **Siswa** (`siswa`)                   | Ya             | Melakukan presensi masuk/pulang, presensi sholat (Dzuhur/Jumat, Ashar, serta pilihan Berhalangan khusus siswi), presensi kelas kegiatan, mengajukan izin/sakit (dengan foto surat orang tua) & cepat pulang, melihat jadwal, kartu pelajar di Profil, riwayat, dan pengumuman.                               |
 
 ## 3. Panduan Operasional Harian Admin dan Kepala Sekolah
 
@@ -47,7 +47,7 @@ pengelola aplikasi.
 1. **Pengaturan (`/panel/pengaturan`):**
     - Atur **hari aktif sekolah**, **jam masuk**, **jam pulang** per hari, serta
       **toleransi terlambat** (0–240 menit; menentukan batas tutup absen masuk).
-    - Atur **rentang waktu sholat** (Dhuha, Dzuhur, Jumat, dan Ashar).
+    - Atur **rentang waktu sholat** (Dzuhur, Jumat, dan Ashar).
     - Lengkapi **isi kartu pelajar**: visi, daftar misi (maksimal 10 poin), nama
       dan NIP Kepala Sekolah, tanggal terbit kartu, serta unggah gambar **tanda
       tangan** dan **stempel** berformat PNG atau WebP (latar transparan,
@@ -269,6 +269,13 @@ Seluruh jadwal berikut berjalan otomatis di server mengikuti waktu **WITA
   sandi sama dengan akun dari panel). Tambah `--excel=akun-simanem.xlsx` untuk
   menyimpan daftarnya, atau `--tanpa-buat` untuk hanya menampilkan. Hapus atau
   nonaktifkan akun "... Uji" setelah uji coba selesai.
+- **Uji coba dari laptop sebelum server siap:** jalankan
+  `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1` (pilihan `-Sampai 16`
+  untuk jam tutup, `-Cloudflare` untuk tunnel Cloudflare yang lebih stabil dengan
+  link acak, bisa dibungkus link pendek tetap). Skrip memakai `.env.demo` (dibuat dari `.env.demo.example`),
+  membuka link `https://simanem.loca.lt`, menampilkan sandi tunnel, memberi akun
+  uji batas 50 perangkat, lalu pada jamnya menutup semuanya dan mengembalikan
+  `.env` laptop. Untuk server, mulai dari `.env.production.example`.
 - **Kewajiban penyimpanan kunci rahasia di luar VPS:** Simpan salinan aman
   **`BACKUP_ARCHIVE_PASSWORD`** (dibutuhkan untuk membuka arsip cadangan R2)
   dan **`VAPID_PRIVATE_KEY`** di pengelola kata sandi terpisah di luar VPS.

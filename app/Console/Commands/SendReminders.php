@@ -87,8 +87,6 @@ class SendReminders extends Command
     /** Siswa diingatkan saat rentang sholat dibuka; Jumat untuk siswa laki-laki, Dzuhur untuk lainnya. */
     private function prayerWindows(CarbonImmutable $now): void
     {
-        $labels = ['dhuha' => 'Dhuha', 'dzuhur' => 'Dzuhur', 'jumat' => 'Jumat', 'ashar' => 'Ashar'];
-
         foreach (PrayerWindow::all() as $window) {
             if ($window->type === 'jumat' && ! $now->isFriday()) {
                 continue;
@@ -106,7 +104,7 @@ class SendReminders extends Command
             $students = User::where('is_active', true)->notOnLeave($now->toDateString())->whereHas('student', fn ($q) => $q->praying()->where('status', 'aktif')
                 ->when($gender, fn ($q) => $q->where('gender', $gender)));
 
-            $this->send($students, "Sholat {$labels[$window->type]} dibuka", 'Absen sholat sampai pukul '.substr($window->ends_at, 0, 5).'.', '/sholat');
+            $this->send($students, 'Sholat '.PrayerWindow::LABELS[$window->type].' dibuka', 'Absen sholat sampai pukul '.substr($window->ends_at, 0, 5).'.', '/sholat');
         }
     }
 

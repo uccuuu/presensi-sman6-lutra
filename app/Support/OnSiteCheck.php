@@ -7,10 +7,7 @@ use App\Models\AttendanceArea;
 use App\Models\SchoolDay;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Intervention\Image\Format;
 use Intervention\Image\Laravel\Facades\Image;
 
 /**
@@ -37,8 +34,7 @@ class OnSiteCheck
 
     public static function device(Request $request): void
     {
-        $token = $request->cookies->getString(BindDevice::COOKIE);
-        if ($token === '' || ! $request->user()->devices()->where('token_hash', hash('sha256', $token))->exists()) {
+        if (! $request->user()->ownsDevice($request->cookies->getString(BindDevice::COOKIE))) {
             self::fail('Perangkat ini tidak terdaftar untuk akun Anda.');
         }
     }
@@ -72,13 +68,8 @@ class OnSiteCheck
         return $distance;
     }
 
-    /** Konversi ulang ke WebP 480 px: membuang metadata EXIF dan isi berkas yang bukan gambar (FR-PHOTO-03). */
     public static function storePhoto(UploadedFile $photo): string
     {
-        $path = 'selfies/'.now()->format('Y-m').'/'.Str::uuid().'.webp';
-        $webp = Image::decodePath($photo->getRealPath())->scaleDown(480, 480)->encodeUsingFormat(Format::WEBP, quality: 75);
-        Storage::disk('local')->put($path, (string) $webp);
-
-        return $path;
+        return StoredImage::put(Image::decodePath($photo->getRealPath())->scaleDown(480, 480), 'selfies/'.now()->format('Y-m'), 75);
     }
 }

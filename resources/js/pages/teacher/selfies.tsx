@@ -8,8 +8,9 @@ import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { homeroom } from '@/routes';
 import { correction, selfies } from '@/routes/homeroom';
+import type { PrayerType } from '@/types/app';
 
-type Kind = 'masuk' | 'pulang' | 'dhuha' | 'dzuhur' | 'jumat' | 'ashar';
+type Kind = 'masuk' | 'pulang' | PrayerType;
 type Item = {
     id: number;
     user_id: number | null;
@@ -22,7 +23,6 @@ type Item = {
 const KINDS: [Kind, string][] = [
     ['masuk', 'Masuk'],
     ['pulang', 'Pulang'],
-    ['dhuha', 'Dhuha'],
     ['dzuhur', 'Dzuhur'],
     ['jumat', 'Jumat'],
     ['ashar', 'Ashar'],

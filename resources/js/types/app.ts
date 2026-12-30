@@ -63,8 +63,10 @@ export type Today = {
 
 export type WindowState = 'belum' | 'dibuka' | 'lewat';
 
+export type PrayerType = 'dzuhur' | 'jumat' | 'ashar';
+
 export type PrayerToday = {
-    type: 'dhuha' | 'dzuhur' | 'jumat' | 'ashar';
+    type: PrayerType;
     label: string;
     starts_at: string;
     ends_at: string;

@@ -31,7 +31,7 @@ class AttendanceAreaController extends Controller
         ]);
     }
 
-    /** Penggambaran area absensi (PA-17): Super Admin menaruh titik sudut di peta satelit. */
+    /** Penggambaran area absensi (PA-17): Super Admin atau Kepala Sekolah menaruh titik sudut di peta satelit. */
     public function draw(): Response
     {
         Gate::authorize('draw-area');
@@ -41,7 +41,7 @@ class AttendanceAreaController extends Controller
         ]);
     }
 
-    /** Super Admin menyimpan polygon dasar dan batas akurasi GPS. */
+    /** Super Admin atau Kepala Sekolah menyimpan polygon dasar dan batas akurasi GPS. */
     public function updateBase(Request $request): RedirectResponse
     {
         Gate::authorize('draw-area');
@@ -82,7 +82,7 @@ class AttendanceAreaController extends Controller
         ]);
 
         $area = AttendanceArea::first()
-            ?? throw ValidationException::withMessages(['expansion_m' => 'Area dasar belum digambar oleh Super Admin.']);
+            ?? throw ValidationException::withMessages(['expansion_m' => 'Area dasar belum digambar.']);
 
         return $this->save($request, $area, ['expansion_m' => $data['expansion_m']], 'Perluasan area diubah');
     }

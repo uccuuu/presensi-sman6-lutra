@@ -32,8 +32,6 @@ use Inertia\Response;
 /** Halaman aplikasi siswa, guru, dan pegawai (PU-03 sampai PU-13). Hanya membaca data. */
 class AppPageController extends Controller
 {
-    private const PRAYER_LABELS = ['dhuha' => 'Dhuha', 'dzuhur' => 'Dzuhur', 'jumat' => 'Jumat', 'ashar' => 'Ashar'];
-
     public function home(Request $request): Response
     {
         $user = $this->attendee($request);
@@ -357,21 +355,19 @@ class AppPageController extends Controller
     }
 
     /**
-     * Sholat hari ini yang berlaku untuk siswa ini: Jumat untuk siswa laki-laki pada hari Jumat, Dzuhur untuk lainnya.
+     * Sholat hari ini yang berlaku untuk siswa ini.
      *
      * @return array<int, array<string, mixed>>
      */
     private function prayerToday(Student $student): array
     {
         $now = now();
-        if (! $student->prays() || ! SchoolCalendar::schoolDay($now)) {
+        if (! SchoolCalendar::schoolDay($now)) {
             return [];
         }
-        $friday = $now->isFriday() && $student->gender === 'L';
         $records = $student->prayerAttendances()->whereDate('date', $now->toDateString())->get()->keyBy('type');
 
-        return PrayerWindow::query()->orderBy('starts_at')->get()
-            ->reject(fn (PrayerWindow $w) => $w->type === ($friday ? 'dzuhur' : 'jumat'))
+        return PrayerWindow::whereIn('type', $student->prayersOn($now))->orderBy('starts_at')->get()
             ->map(function (PrayerWindow $w) use ($now, $records) {
                 $start = $now->setTimeFromTimeString($w->starts_at);
                 $end = $now->setTimeFromTimeString($w->ends_at);
@@ -379,7 +375,7 @@ class AppPageController extends Controller
 
                 return [
                     'type' => $w->type,
-                    'label' => self::PRAYER_LABELS[$w->type],
+                    'label' => PrayerWindow::LABELS[$w->type],
                     'starts_at' => $start->format('H:i'),
                     'ends_at' => $end->format('H:i'),
                     'state' => $this->windowState($start, $end),
