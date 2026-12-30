@@ -4,13 +4,28 @@ namespace App\Models;
 
 use App\Enums\Role;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 #[Fillable(['user_id', 'nip', 'code', 'gender', 'position'])]
 class Teacher extends Model
 {
+    /**
+     * Pilihan guru untuk daftar turun, urut nama. Guru nonaktif hanya ikut di saringan data lama.
+     *
+     * @return Collection<int, array{id: int, name: string}>
+     */
+    public static function options(bool $withInactive = false): Collection
+    {
+        return self::whereHas('user', fn (Builder $user) => $user->when(! $withInactive, fn (Builder $query) => $query->where('is_active', true)))
+            ->with('user:id,name')->get()->toBase()
+            ->map(fn (self $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
+            ->sortBy('name')->values();
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

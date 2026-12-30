@@ -7,7 +7,9 @@ use App\Models\Journal;
 use App\Models\Teacher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Jurnal mengajar per pertemuan, tanpa persetujuan (FR-JRN-01). */
 class JournalController extends Controller
@@ -15,19 +17,19 @@ class JournalController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $teacher = $this->teacher($request);
-        $journal = new Journal($this->validated($request));
-        $journal->teacher()->associate($teacher)->save();
+        (new Journal($this->validated($request, $teacher)))->teacher()->associate($teacher)->save();
 
-        return $this->saved('Jurnal disimpan.');
+        return $this->success('Jurnal disimpan.');
     }
 
     public function update(Request $request, Journal $journal): RedirectResponse
     {
-        abort_unless($journal->teacher_id === $this->teacher($request)->id, 403);
+        $teacher = $this->teacher($request);
+        abort_unless($journal->teacher_id === $teacher->id, 403);
 
-        $journal->update($this->validated($request));
+        $journal->update($this->validated($request, $teacher, $journal));
 
-        return $this->saved('Jurnal diperbarui.');
+        return $this->success('Jurnal diperbarui.');
     }
 
     public function destroy(Request $request, Journal $journal): RedirectResponse
@@ -36,7 +38,7 @@ class JournalController extends Controller
 
         $journal->delete();
 
-        return $this->saved('Jurnal dihapus.');
+        return $this->success('Jurnal dihapus.');
     }
 
     private function teacher(Request $request): Teacher
@@ -45,21 +47,25 @@ class JournalController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function validated(Request $request): array
+    private function validated(Request $request, Teacher $teacher, ?Journal $journal = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'date' => ['required', 'date', 'before_or_equal:today'],
             // Hanya kelas yang memang diajar guru ini.
-            'school_class_id' => ['required', 'integer', Rule::exists('schedules', 'school_class_id')->where('teacher_id', $request->user()?->teacher?->id)],
-            'subject_id' => ['nullable', 'integer', Rule::exists('subjects', 'id')],
+            'school_class_id' => ['required', 'integer', Rule::exists('schedules', 'school_class_id')->where('teacher_id', $teacher->id)],
             'period' => ['required', 'integer', 'between:1,15'],
             'material' => ['required', 'string', 'max:2000'],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
-    }
+        $date = Carbon::parse($data['date']);
+        $sameLesson = Journal::where('teacher_id', $teacher->id)->where('school_class_id', $data['school_class_id'])
+            ->whereDate('date', $date)->where('period', $data['period'])->whereKeyNot($journal?->id);
+        if ($sameLesson->exists()) {
+            throw ValidationException::withMessages(['period' => 'Jurnal jam ini sudah ada. Ubah jurnal itu di daftar.']);
+        }
 
-    private function saved(string $message): RedirectResponse
-    {
-        return $this->success($message);
+        // Mapel mengikuti jadwal; jam di luar jadwal (mis. tukar jam) dibiarkan tanpa mapel.
+        return [...$data, 'subject_id' => $teacher->schedules()->where('school_class_id', $data['school_class_id'])
+            ->where('day', $date->isoWeekday())->where('period', $data['period'])->value('subject_id')];
     }
 }

@@ -45,17 +45,14 @@ class ClassController extends Controller
                     'id' => $schedule->id,
                     'day' => $schedule->day,
                     'period' => $schedule->period,
-                    'starts_at' => $schedule->starts_at ? substr($schedule->starts_at, 0, 5) : null,
-                    'ends_at' => $schedule->ends_at ? substr($schedule->ends_at, 0, 5) : null,
+                    ...$schedule->hours(),
                     'subject_id' => $schedule->subject_id,
                     'teacher_id' => $schedule->teacher_id,
                     'subject' => $schedule->subject->name ?? '',
                     'teacher' => $schedule->teacher->user->name ?? '',
                 ]) : [],
             'subjects' => Subject::orderBy('name')->get(['id', 'name']),
-            'teachers' => Teacher::with('user:id,name')->get()
-                ->map(fn (Teacher $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
-                ->sortBy('name')->values(),
+            'teachers' => Teacher::options(),
         ]);
     }
 
@@ -338,8 +335,6 @@ class ClassController extends Controller
 
     private function saved(Request $request, string $description): RedirectResponse
     {
-        activity('kelas')->causedBy($request->user())->log($description);
-
-        return $this->success($description.'.');
+        return $this->recorded($request, 'kelas', $description);
     }
 }

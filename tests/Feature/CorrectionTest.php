@@ -10,6 +10,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
+use Database\Seeders\SchoolDaySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -27,7 +28,7 @@ class CorrectionTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(RoleSeeder::class);
+        $this->seed([RoleSeeder::class, SchoolDaySeeder::class]);
         Carbon::setTestNow('2027-01-06 10:00:00'); // Rabu
 
         $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-01', 'ends_on' => '2027-06-30', 'is_active' => true]);
@@ -68,6 +69,7 @@ class CorrectionTest extends TestCase
     {
         $this->correct($this->homeroom, ['reason' => ''])->assertSessionHasErrors('reason');
         $this->correct($this->homeroom, ['date' => '2027-01-04', 'status' => 'sakit'])->assertSessionHasNoErrors();
+        $this->correct($this->homeroom, ['date' => '2027-01-03'])->assertSessionHasErrors('date'); // Minggu
     }
 
     public function test_unrelated_teachers_and_students_cannot_correct()

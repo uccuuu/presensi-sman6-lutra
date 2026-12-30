@@ -22,7 +22,7 @@ class AttendanceAreaController extends Controller
     /** Area absensi sederhana (PA-06): kepala sekolah memperluas atau memperkecil area per 5 m. */
     public function index(): Response
     {
-        Gate::authorize('adjust-area');
+        Gate::authorize('manage-area');
 
         return Inertia::render('panel/area', [
             'area' => AttendanceArea::forMap(),
@@ -34,7 +34,7 @@ class AttendanceAreaController extends Controller
     /** Penggambaran area absensi (PA-17): Super Admin atau Kepala Sekolah menaruh titik sudut di peta satelit. */
     public function draw(): Response
     {
-        Gate::authorize('draw-area');
+        Gate::authorize('manage-area');
 
         return Inertia::render('panel/area-draw', [
             'area' => AttendanceArea::forMap(),
@@ -44,7 +44,7 @@ class AttendanceAreaController extends Controller
     /** Super Admin atau Kepala Sekolah menyimpan polygon dasar dan batas akurasi GPS. */
     public function updateBase(Request $request): RedirectResponse
     {
-        Gate::authorize('draw-area');
+        Gate::authorize('manage-area');
 
         $data = $request->validate([
             'password' => ['required', 'current_password'],
@@ -74,7 +74,7 @@ class AttendanceAreaController extends Controller
     /** Kepala Sekolah atau Super Admin memperluas atau memperkecil area per 5 meter. */
     public function updateExpansion(Request $request): RedirectResponse
     {
-        Gate::authorize('adjust-area');
+        Gate::authorize('manage-area');
 
         $data = $request->validate([
             'password' => ['required', 'current_password'],

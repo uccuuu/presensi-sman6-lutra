@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -15,6 +16,14 @@ abstract class Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return back();
+    }
+
+    /** Seperti success(), dan perubahannya tercatat di Riwayat aktivitas. */
+    protected function recorded(Request $request, string $log, string $description): RedirectResponse
+    {
+        activity($log)->causedBy($request->user())->log($description);
+
+        return $this->success($description.'.');
     }
 
     /** Kembali ke halaman asal dengan pemberitahuan mengapa tindakan ditolak. */

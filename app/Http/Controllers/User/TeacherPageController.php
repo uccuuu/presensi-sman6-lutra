@@ -39,12 +39,14 @@ class TeacherPageController extends Controller
 
         return Inertia::render('teacher/journals', [
             'classes' => $this->taughtClasses($teacher),
+            'lessons' => $teacher->schedules()->inActiveYear()->get(['school_class_id', 'day', 'period']),
             'journals' => $teacher->hasMany(Journal::class)->with(['schoolClass:id,name', 'subject:id,name'])
                 ->whereDate('date', '>=', $weekStart->toDateString())->orderByDesc('date')->orderByDesc('period')->get()
                 ->map(fn (Journal $j) => [
                     'id' => $j->id,
                     'date' => $j->date->toDateString(),
                     'period' => $j->period,
+                    'school_class_id' => $j->school_class_id,
                     'class' => $j->schoolClass->name ?? '',
                     'subject' => $j->subject?->name,
                     'material' => $j->material,
@@ -118,17 +120,7 @@ class TeacherPageController extends Controller
             'status' => $status,
             'requests' => LeaveRequest::whereIn('user_id', $this->students($class)->pluck('user_id'))
                 ->where('status', $status)->with('user:id,name,avatar_path')->latest()->limit(100)->get()
-                ->map(fn (LeaveRequest $l) => [
-                    'id' => $l->id,
-                    'name' => $l->user->name ?? '',
-                    'avatar' => $l->user?->avatar,
-                    'type' => $l->type,
-                    'starts_on' => $l->starts_on->toDateString(),
-                    'ends_on' => $l->ends_on->toDateString(),
-                    'reason' => $l->reason,
-                    'has_attachment' => $l->attachment_path !== null,
-                    'rejection_reason' => $l->rejection_reason,
-                ]),
+                ->map(fn (LeaveRequest $leave) => $leave->card()),
         ]);
     }
 

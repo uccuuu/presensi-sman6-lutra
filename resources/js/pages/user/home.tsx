@@ -225,7 +225,7 @@ function TodayCard({ today }: { today: Today }) {
     const done = today.masuk && today.pulang;
 
     return (
-        <section className="flex flex-col gap-4 rounded-xl bg-primary p-4 text-primary-foreground shadow-card">
+        <section className="flex flex-col gap-4 rounded-xl bg-navy p-4 text-white shadow-card">
             <div className="flex items-start justify-between gap-3">
                 <div>
                     <p className="text-sm font-medium opacity-80">
@@ -355,7 +355,9 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                             },
                                         })}
                                     >
-                                        Isi jurnal
+                                        {lesson.journal
+                                            ? 'Ubah jurnal'
+                                            : 'Isi jurnal'}
                                     </Link>
                                 </Button>
                             </div>

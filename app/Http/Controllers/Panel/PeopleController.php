@@ -78,9 +78,7 @@ class PeopleController extends Controller
                     'homeroom' => $class->homeroomTeacher?->user?->name,
                     'students_count' => $class->students_count,
                 ]) : [],
-            'teachers' => Teacher::with('user:id,name')->get()
-                ->map(fn (Teacher $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
-                ->sortBy('name')->values(),
+            'teachers' => Teacher::options(),
             'canManageClasses' => $request->user()->can('manage-school'),
             'importColumns' => PeopleSheet::columns('siswa'),
             'religions' => PeopleSheet::RELIGIONS,
