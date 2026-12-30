@@ -184,6 +184,7 @@ class TestAccounts extends Command
             Role::Pembina => 'Pembina',
             Role::Pegawai => 'Tenaga kependidikan',
             Role::Siswa => 'Siswa',
+            Role::Osis => 'Pengurus OSIS',
         };
     }
 }

@@ -23,8 +23,8 @@ use Intervention\Image\Laravel\Facades\Image;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Pengumuman (FR-ANN-01, FR-ANN-02): admin dan kepala sekolah ke semua atau
- * satu jenjang, wali kelas ke kelasnya, pembina ke anggota kegiatannya.
+ * Pengumuman (FR-ANN-01, FR-ANN-02): admin, kepala sekolah, guru, dan pengurus OSIS ke semua, jenjang, atau kelas;
+ * pembina dari luar sekolah hanya ke anggota kegiatannya. Tanpa persetujuan, dengan nama pengirim di tiap pengumuman.
  */
 class AnnouncementController extends Controller
 {
@@ -93,14 +93,11 @@ class AnnouncementController extends Controller
      */
     private function recipients(User $sender, string $type, ?int $targetId): Collection
     {
-        $schoolWide = $sender->hasAnyRole([Role::Admin->value, Role::KepalaSekolah->value]);
-
-        $allowed = match ($type) {
-            'semua', 'jenjang' => $schoolWide,
-            'kelas' => $this->ownsClass($sender, $targetId, $schoolWide),
-            default => $this->coaches($sender, $targetId, $schoolWide),
-        };
-        abort_unless($allowed, 403);
+        abort_unless(match ($type) {
+            'kegiatan' => Activity::sendableBy($sender)->whereKey($targetId)->exists(),
+            'kelas' => $sender->can('announce') && SchoolClass::inActiveYear()->whereKey($targetId)->exists(),
+            default => $sender->can('announce'),
+        }, 403);
 
         if ($type === 'semua') {
             return User::where('is_active', true)->get();
@@ -117,20 +114,5 @@ class AnnouncementController extends Controller
                 default => $student->whereHas('activities', fn ($activity) => $activity->whereKey($targetId)),
             })->where('status', 'aktif'))
             ->get();
-    }
-
-    private function ownsClass(User $sender, ?int $classId, bool $schoolWide): bool
-    {
-        $class = SchoolClass::find($classId);
-
-        return $class !== null && ($schoolWide
-            || ($sender->hasRole(Role::WaliKelas->value) && $class->homeroom_teacher_id !== null && $class->homeroom_teacher_id === $sender->teacher?->id));
-    }
-
-    private function coaches(User $sender, ?int $activityId, bool $schoolWide): bool
-    {
-        $activity = Activity::find($activityId);
-
-        return $activity !== null && ($schoolWide || $activity->coach_id === $sender->id);
     }
 }

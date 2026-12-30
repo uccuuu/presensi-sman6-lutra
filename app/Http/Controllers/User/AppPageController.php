@@ -157,11 +157,13 @@ class AppPageController extends Controller
         $user = $this->attendee($request);
 
         return Inertia::render('user/announcements', [
-            'announcements' => AnnouncementFeed::for($user)->limit(50)->get()->map(fn (Announcement $a) => [
+            'canCreate' => $user->can('announce'),
+            'announcements' => AnnouncementFeed::for($user)->with('author.roles')->limit(50)->get()->map(fn (Announcement $a) => [
                 'id' => $a->id,
                 'title' => $a->title,
                 'body' => $a->body,
                 'image' => $a->image,
+                'sender' => $a->sender(),
                 'target_type' => $a->target_type,
                 'created_at' => $a->created_at?->toIso8601String(),
             ]),

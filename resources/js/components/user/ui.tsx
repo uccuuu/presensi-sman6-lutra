@@ -95,6 +95,25 @@ export function Chip({
     );
 }
 
+/** Penanda pengurus OSIS di samping nama siswa; bukan status, jadi memakai biru tua polos tanpa ikon. */
+export function OsisBadge() {
+    return (
+        <span className="inline-flex shrink-0 items-center rounded-sm bg-navy px-2 py-0.5 text-label-sm text-white">
+            OSIS
+        </span>
+    );
+}
+
+/** Nama pengirim pengumuman dan sebutannya, mis. "Rina Sari, S.Pd. · Guru". */
+export function Sender({ sender }: { sender: { name: string; role: string } }) {
+    return (
+        <span className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1">
+            <span className="min-w-0 break-words">{sender.name}</span>
+            {sender.role === 'OSIS' ? <OsisBadge /> : `· ${sender.role}`}
+        </span>
+    );
+}
+
 export function EmptyState({
     title,
     description,

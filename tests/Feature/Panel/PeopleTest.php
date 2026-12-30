@@ -231,6 +231,26 @@ class PeopleTest extends TestCase
         $this->assertSame(['guru'], $rina->fresh()?->getRoleNames()->all());
     }
 
+    public function test_admin_marks_a_student_as_osis_from_the_edit_form_only()
+    {
+        $data = ['name' => 'Andi Saputra', 'identifier' => '0071234567', 'gender' => 'L'];
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), [...$data, 'is_osis' => '1'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => 'Siti', 'identifier' => '0071234568', 'gender' => 'P']);
+        $andi = User::where('username', '0071234567')->firstOrFail();
+        $this->assertFalse($andi->hasRole(Role::Osis->value));
+
+        $this->actingAs($this->admin)->put(route('panel.people.update', $andi), [...$data, 'is_osis' => '1'])->assertSessionHasNoErrors();
+        $this->assertTrue($andi->fresh()?->hasAllRoles(['siswa', 'osis']));
+        $this->assertDatabaseHas('activity_log', ['description' => 'Andi Saputra dijadikan pengurus OSIS']);
+        $this->actingAs($this->admin)->get(route('panel.students.index', ['kelas' => 'osis']))
+            ->assertInertia(fn ($page) => $page->where('students.total', 1)->where('students.data.0.is_osis', true)->where('filters.kelas', 'osis'));
+        $this->actingAs($this->admin)->get(route('panel.students.index', ['kelas' => 'x']))->assertSessionHasErrors('kelas');
+
+        // Siswa yang lulus atau pindah tidak lagi tercatat sebagai pengurus.
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $andi), ['student_status' => 'pindah'])->assertSessionHasNoErrors();
+        $this->assertFalse($andi->fresh()?->hasRole(Role::Osis->value));
+    }
+
     public function test_admin_manages_coaches_from_outside_the_school()
     {
         $this->actingAs($this->admin)->post(route('panel.people.store', 'pembina'), ['name' => 'Pelatih Karate', 'identifier' => 'pelatih.karate'])->assertSessionHasErrors('identifier');

@@ -361,17 +361,6 @@ export function ConfirmDialog({
     );
 }
 
-export const ROLE_LABELS: Record<string, string> = {
-    super_admin: 'Super Admin',
-    admin: 'Admin',
-    kepala_sekolah: 'Kepala Sekolah',
-    guru: 'Guru',
-    wali_kelas: 'Wali kelas',
-    pembina: 'Pembina',
-    pegawai: 'Tenaga kependidikan',
-    siswa: 'Siswa',
-};
-
 export type SessionState = 'terjadwal' | 'dibuka' | 'selesai';
 
 const SESSION_STATES: Record<
