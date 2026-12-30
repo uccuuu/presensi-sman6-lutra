@@ -271,7 +271,8 @@ Seluruh jadwal berikut berjalan otomatis di server mengikuti waktu **WITA
   nonaktifkan akun "... Uji" setelah uji coba selesai.
 - **Uji coba dari laptop sebelum server siap:** jalankan
   `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1` (pilihan `-Sampai 16`
-  untuk jam tutup). Skrip memakai `.env.demo` (dibuat dari `.env.demo.example`),
+  untuk jam tutup, `-Cloudflare` untuk tunnel Cloudflare yang lebih stabil dengan
+  link acak, bisa dibungkus link pendek tetap). Skrip memakai `.env.demo` (dibuat dari `.env.demo.example`),
   membuka link `https://simanem.loca.lt`, menampilkan sandi tunnel, memberi akun
   uji batas 50 perangkat, lalu pada jamnya menutup semuanya dan mengembalikan
   `.env` laptop. Untuk server, mulai dari `.env.production.example`.
