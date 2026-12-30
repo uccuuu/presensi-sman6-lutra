@@ -2,6 +2,10 @@
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\demo.ps1            # sampai 18.00
 #   powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Sampai 16  # sampai 16.00
+#   powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Cloudflare # Cloudflare: lebih stabil, link acak
+#
+# -Cloudflare memakai cloudflared (harus sudah terpasang) dan tidak punya halaman sandi tunnel. Linknya acak dan
+# berganti tiap dijalankan; bungkus dengan link pendek tetap (misalnya s.id/simanem) lalu ubah tujuannya tiap hari.
 #
 # Yang dilakukan: memakai .env.demo selama demo (dibuat sekali dari .env.demo.example dengan APP_KEY, VAPID, dan
 # database .env laptop), build ulang aplikasi, membuka batas 50 perangkat untuk akun uji, menyalakan server, jadwal
@@ -9,7 +13,8 @@
 # akun uji ke 1. Menekan Ctrl+C juga menutup demo dengan rapi.
 param(
     [int] $Sampai = 18,
-    [string] $Nama = 'simanem'
+    [string] $Nama = 'simanem',
+    [switch] $Cloudflare
 )
 
 $ErrorActionPreference = 'Stop'
@@ -50,20 +55,45 @@ try {
     php artisan simanem:akun-uji --tanpa-buat --perangkat=50 | Out-Null
     Write-Host 'Akun uji: batas 50 perangkat, kunci salah sandi dibuka.'
 
+    if ($Cloudflare) {
+        if (-not (Get-Command cloudflared -ErrorAction SilentlyContinue)) { throw 'cloudflared belum terpasang: winget install Cloudflare.cloudflared' }
+        # cloudflared menulis link acaknya ke stderr; ambil dari berkas log, lalu jadikan APP_URL selama demo.
+        $log = Join-Path $env:TEMP 'simanem-cloudflared.log'
+        Remove-Item $log -ErrorAction SilentlyContinue
+        $proses += Start-Process cloudflared -ArgumentList 'tunnel --no-autoupdate --url http://localhost:8000' -PassThru -NoNewWindow -RedirectStandardError $log
+        $link = $null
+        for ($i = 0; $i -lt 60 -and -not $link; $i++) {
+            Start-Sleep -Seconds 1
+            if (Test-Path $log) {
+                $found = Select-String -Path $log -Pattern 'https://[a-z0-9-]+\.trycloudflare\.com' | Select-Object -First 1
+                if ($found) { $link = $found.Matches[0].Value }
+            }
+        }
+        if (-not $link) { throw "Link Cloudflare tidak muncul dalam 60 detik. Cek koneksi internet; log: $log" }
+        $env_ = (Get-Content .env) -replace '^APP_URL=.*$', "APP_URL=$link"
+        [IO.File]::WriteAllLines((Join-Path (Get-Location) '.env'), [string[]] $env_) # UTF-8 tanpa BOM
+        php artisan config:clear | Out-Null
+    }
+
     $proses += Start-Process php -ArgumentList 'artisan serve --port=8000' -PassThru -NoNewWindow
     $proses += Start-Process php -ArgumentList 'artisan schedule:work' -PassThru -NoNewWindow
     $proses += Start-Process php -ArgumentList 'artisan queue:work --tries=3' -PassThru -NoNewWindow
-    $proses += Start-Process npx.cmd -ArgumentList "--yes localtunnel --port 8000 --subdomain $Nama" -PassThru -NoNewWindow
-    Start-Sleep -Seconds 8
 
-    try {
-        $sandi = (Invoke-WebRequest https://loca.lt/mytunnelpassword -UseBasicParsing).Content.Trim()
-    } catch {
-        $sandi = '(gagal diambil; buka https://loca.lt/mytunnelpassword di browser laptop ini)'
-    }
     Write-Host ''
-    Write-Host "Link        : https://$Nama.loca.lt  (pastikan baris 'your url is' di atas sama)"
-    Write-Host "Sandi tunnel: $sandi"
+    if ($Cloudflare) {
+        Write-Host "Link        : $link"
+        Write-Host '              Tempel ke link pendek tetap (misalnya s.id/simanem). Tanpa sandi tunnel.'
+    } else {
+        $proses += Start-Process npx.cmd -ArgumentList "--yes localtunnel --port 8000 --subdomain $Nama" -PassThru -NoNewWindow
+        Start-Sleep -Seconds 8
+        try {
+            $sandi = (Invoke-WebRequest https://loca.lt/mytunnelpassword -UseBasicParsing).Content.Trim()
+        } catch {
+            $sandi = '(gagal diambil; buka https://loca.lt/mytunnelpassword di browser laptop ini)'
+        }
+        Write-Host "Link        : https://$Nama.loca.lt  (pastikan baris 'your url is' di atas sama)"
+        Write-Host "Sandi tunnel: $sandi"
+    }
     Write-Host "Demo ditutup otomatis pukul $($akhir.ToString('HH.mm')). Tekan Ctrl+C untuk menutup lebih awal."
     Write-Host 'Jangan biarkan laptop sleep dan jangan tutup jendela ini.'
 
