@@ -95,6 +95,21 @@ export function Chip({
     );
 }
 
+export type AttendanceMethod = 'foto' | 'qr' | null;
+
+/** Cara absen tercatat: swafoto atau kode QR sekolah. Kosong untuk catatan dari koreksi atau pengajuan. */
+export function MethodChip({ method }: { method: AttendanceMethod }) {
+    if (!method) {
+        return null;
+    }
+
+    return method === 'qr' ? (
+        <Chip tone="netral" icon="qr_code_2" label="QR" />
+    ) : (
+        <Chip tone="netral" icon="photo_camera" label="Foto" />
+    );
+}
+
 /** Penanda pengurus OSIS di samping nama siswa; bukan status, jadi memakai biru tua polos tanpa ikon. */
 export function OsisBadge() {
     return (

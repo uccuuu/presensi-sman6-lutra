@@ -37,6 +37,7 @@ class MyActivityController extends Controller
                     'class' => $student->schoolClass->name ?? null,
                     'status' => $records->get($student->id)?->status,
                     'time' => $records->get($student->id)?->recorded_at?->format('H:i'),
+                    'method' => $records->get($student->id)?->method,
                 ])->sortBy('name')->values();
         }
 

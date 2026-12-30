@@ -81,6 +81,7 @@ class TeacherPageController extends Controller
                 'status' => $statuses->get($s['user_id'])?->status,
                 'late_minutes' => $statuses->get($s['user_id'])?->late_minutes,
                 'masuk' => $checkIns->get($s['user_id'])?->recorded_at->format('H:i'),
+                'method' => $checkIns->get($s['user_id'])?->method,
             ])->values(),
         ]);
     }
@@ -143,6 +144,7 @@ class TeacherPageController extends Controller
                     'name' => $students[$a->user_id]['name'],
                     'time' => $a->recorded_at->format('H:i'),
                     'distance' => (int) round(max(0, $a->distance_to_edge_m)),
+                    'method' => $a->method,
                     'photo' => AttendanceActions::photoUrl($a),
                 ])
             : PrayerAttendance::whereIn('student_id', $students->pluck('student_id'))->whereDate('date', $date)->where('type', $type)->where('status', 'hadir')
@@ -153,6 +155,7 @@ class TeacherPageController extends Controller
                     'name' => $students->firstWhere('student_id', $p->student_id)['name'] ?? '',
                     'time' => $p->recorded_at?->format('H:i'),
                     'distance' => null,
+                    'method' => $p->method,
                     'photo' => PrayerAttendanceController::photoUrl($p),
                 ]);
 

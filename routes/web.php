@@ -170,6 +170,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('panel/pengaturan/kartu-pelajar/{part}', [CardImageController::class, 'destroy'])->whereIn('part', ['ttd', 'stempel'])->name('panel.settings.card-image.destroy');
     Route::get('kartu-pelajar/{part}', [CardImageController::class, 'show'])->whereIn('part', ['ttd', 'stempel'])->name('school-card.image');
     Route::put('panel/pengaturan/waktu-sholat', [SchoolSettingsController::class, 'updatePrayerWindows'])->name('panel.settings.prayer-windows');
+    Route::put('panel/pengaturan/kode-qr', [SchoolSettingsController::class, 'updateQrCode'])->name('panel.settings.qr-code.update');
+    Route::delete('panel/pengaturan/kode-qr', [SchoolSettingsController::class, 'destroyQrCode'])->name('panel.settings.qr-code.destroy');
     Route::get('panel/kalender', [SchoolSettingsController::class, 'calendar'])->name('panel.calendar.index');
     Route::post('panel/kalender', [SchoolSettingsController::class, 'storeCalendarEvent'])->name('panel.calendar.store');
     Route::delete('panel/kalender/{event}', [SchoolSettingsController::class, 'destroyCalendarEvent'])->name('panel.calendar.destroy');

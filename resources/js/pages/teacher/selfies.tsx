@@ -3,7 +3,8 @@ import { Icon } from '@/components/icon';
 import { LoadingImage } from '@/components/loading-image';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { EmptyState } from '@/components/user/ui';
+import { EmptyState, MethodChip } from '@/components/user/ui';
+import type { AttendanceMethod } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { homeroom } from '@/routes';
@@ -17,6 +18,7 @@ type Item = {
     name: string;
     time: string | null;
     distance: number | null;
+    method: AttendanceMethod;
     photo: string | null;
 };
 
@@ -98,8 +100,8 @@ export default function Selfies({
 
             {items.length === 0 ? (
                 <EmptyState
-                    title="Belum ada swafoto"
-                    description="Tidak ada presensi dengan foto untuk pilihan ini."
+                    title="Belum ada yang absen"
+                    description="Tidak ada presensi untuk pilihan ini."
                 />
             ) : (
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -116,11 +118,20 @@ export default function Selfies({
                                         className="size-full object-cover"
                                     />
                                 ) : (
-                                    <div className="flex size-full items-center justify-center text-muted-foreground">
+                                    <div className="flex size-full flex-col items-center justify-center gap-1 p-2 text-center text-muted-foreground">
                                         <Icon
-                                            name="photo_camera"
+                                            name={
+                                                item.method === 'qr'
+                                                    ? 'qr_code_2'
+                                                    : 'photo_camera'
+                                            }
                                             className="text-4xl"
                                         />
+                                        <span className="text-label-sm">
+                                            {item.method === 'qr'
+                                                ? 'Absen pakai kode QR'
+                                                : 'Foto sudah dihapus'}
+                                        </span>
                                     </div>
                                 )}
                             </div>
@@ -128,6 +139,7 @@ export default function Selfies({
                                 <p className="truncate text-label-md">
                                     {item.name}
                                 </p>
+                                <MethodChip method={item.method} />
                                 <p className="text-sm font-medium text-muted-foreground tabular-nums">
                                     {item.time ?? 'Belum absen'}
                                     {item.distance !== null &&

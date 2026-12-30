@@ -287,7 +287,7 @@ function SideNav() {
                 aria-current={isActive(attendance.url()) ? 'page' : undefined}
                 className="inline-flex size-14 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] min-[840px]:h-13 min-[840px]:w-full min-[840px]:rounded-md"
             >
-                <Icon name="fingerprint" />
+                <Icon name="photo_camera" />
                 <span className="hidden min-[840px]:inline">Absen</span>
             </Link>
             <nav
@@ -374,9 +374,10 @@ function BottomNav() {
                         aria-current={
                             isActive(attendance.url()) ? 'page' : undefined
                         }
-                        className="-mt-4 inline-flex size-14 items-center justify-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow-dialog transition-transform hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]"
+                        // Tombol Absen (kamera untuk swafoto dan kode QR): sedikit lebih besar dan lebih tinggi dari menu lain agar mudah ditemukan.
+                        className="-mt-7 inline-flex size-16 items-center justify-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow-dialog transition-transform hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]"
                     >
-                        <Icon name="fingerprint" />
+                        <Icon name="photo_camera" className="text-[1.75rem]" />
                     </Link>
                 </div>
                 {item(bottom[2])}

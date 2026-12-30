@@ -56,14 +56,14 @@ class PrayerAttendanceController extends Controller
                 'lat' => $data['lat'],
                 'lng' => $data['lng'],
                 'accuracy_m' => $data['accuracy'],
-                'photo_path' => OnSiteCheck::storePhoto($data['photo']),
+                ...OnSiteCheck::proof($data),
             ];
         }
 
         try {
             $student->prayerAttendances()->create($record);
         } catch (UniqueConstraintViolationException) {
-            if (isset($record['photo_path'])) {
+            if (! empty($record['photo_path'])) {
                 Storage::disk('local')->delete($record['photo_path']);
             }
             OnSiteCheck::fail("Anda sudah absen sholat {$label} hari ini.");

@@ -122,8 +122,8 @@ class AppPageController extends Controller
                 'date' => $s->date->toDateString(),
                 'status' => $s->status,
                 'late_minutes' => $s->late_minutes,
-                'masuk' => $times->get($s->date->toDateString())?->firstWhere('type', 'masuk')?->recorded_at->format('H:i'),
-                'pulang' => $times->get($s->date->toDateString())?->firstWhere('type', 'pulang')?->recorded_at->format('H:i'),
+                ...collect(['masuk', 'pulang'])->mapWithKeys(fn (string $type) => [$type => ($record = $times->get($s->date->toDateString())?->firstWhere('type', $type))
+                    ? ['time' => $record->recorded_at->format('H:i'), 'method' => $record->method] : null])->all(),
             ])->values(),
         ]);
     }
