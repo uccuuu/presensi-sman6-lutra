@@ -90,7 +90,7 @@ Super Admin, Admin, Kepala Sekolah, Guru, Wali Kelas, Pembina Kegiatan, Pegawai,
 
 | ID         | Kebutuhan                                                                                                                     | Prioritas | Kode         |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------- | --------- | ------------ |
-| FR-AREA-01 | Super Admin menggambar area dasar berupa polygon pada peta satelit dan menyimpannya sebagai GeoJSON.                          | W         | BE-11, PA-17 |
+| FR-AREA-01 | Super Admin atau Kepala Sekolah menggambar area dasar berupa polygon pada peta satelit dan menyimpannya sebagai GeoJSON.      | W         | BE-11, PA-17 |
 | FR-AREA-02 | Super Admin dapat memakai lingkaran (titik pusat dan radius) sebagai alternatif polygon.                                      | P         | BE-11        |
 | FR-AREA-03 | Kepala Sekolah dapat memperluas atau memperkecil area per 5 meter, dengan batas 0 sampai 50 meter dari area dasar.            | W         | BE-11, PA-06 |
 | FR-AREA-04 | Setiap penyimpanan area meminta konfirmasi kata sandi, tercatat di riwayat aktivitas, dan mengirim notifikasi ke Super Admin. | W         | BE-11        |
