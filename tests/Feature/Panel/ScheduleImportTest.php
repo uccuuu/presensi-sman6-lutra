@@ -13,8 +13,10 @@ use App\Support\ScheduleSheet;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use OpenSpout\Reader\XLSX\Reader;
+use Spatie\SimpleExcel\SimpleExcelWriter;
 use Tests\TestCase;
 
 class ScheduleImportTest extends TestCase
@@ -28,6 +30,7 @@ class ScheduleImportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        Storage::fake('local');
         $this->seed(RoleSeeder::class);
         $this->admin = User::factory()->create()->assignRole(Role::Admin->value);
         $this->year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
@@ -75,7 +78,11 @@ class ScheduleImportTest extends TestCase
                 ['code' => 28, 'name' => 'ASTRIAWATI, S.Pd', 'subjects' => [10 => 'EKONOMI', 11 => '"PRAKARYA;EKONOMI"'], 'hours' => ['X-1' => 1, 'XI-1' => 1], 'homeroom' => 'X-1'],
             ],
             'grid' => [1 => [2 => ['XI-1' => 1, 'X-1' => '28 EKO'], 3 => ['XI-1' => 28]], 5 => [2 => ['X-1' => 28]]],
-            'times' => [2 => ['08.00', '08.45'], 3 => ['8.45', '09.30'], 9 => ['12.45', '13.30', '13.00', '13.45']],
+            'times' => [
+                1 => [2 => ['08.00', '08.45'], 3 => ['8.45', '09.30'], 9 => ['12.45', '13.30']],
+                2 => [2 => ['08.10', '08.50']], // Selasa s/d Kamis; juga dipakai Jumat yang tidak punya jam ke-2
+                5 => [9 => ['13.00', '13.45']],
+            ],
         ]))->assertSessionHasNoErrors();
 
         $x = SchoolClass::where('name', 'X-1')->firstOrFail(); // kelas baru dari DESIGN
@@ -87,7 +94,8 @@ class ScheduleImportTest extends TestCase
         $this->assertSame(1, Subject::whereRaw('lower(name) = ?', ['kimia'])->count());
         $this->assertDatabaseHas('schedules', ['school_class_id' => $xi->id, 'day' => 1, 'period' => 2, 'teacher_id' => $arham->id, 'subject_id' => $kimia->id, 'starts_at' => '08:00:00', 'ends_at' => '08:45:00']);
         $this->assertDatabaseHas('schedules', ['school_class_id' => $xi->id, 'day' => 1, 'period' => 3, 'teacher_id' => $astri->id, 'subject_id' => Subject::where('name', 'Prakarya / Ekonomi')->value('id'), 'starts_at' => '08:45:00']);
-        $this->assertDatabaseHas('schedules', ['school_class_id' => $x->id, 'day' => 5, 'period' => 2, 'subject_id' => Subject::where('name', 'Ekonomi')->value('id'), 'starts_at' => '08:00:00']);
+        $this->assertDatabaseHas('schedules', ['school_class_id' => $x->id, 'day' => 5, 'period' => 2, 'subject_id' => Subject::where('name', 'Ekonomi')->value('id'), 'starts_at' => '08:10:00']);
+        Storage::disk('local')->assertExists(ScheduleSheet::STORED);
         $this->assertSame(5, Schedule::count()); // 4 baru + jadwal XII-1 yang tidak ada di berkas
     }
 
@@ -105,7 +113,7 @@ class ScheduleImportTest extends TestCase
                 ['code' => 9, 'name' => 'Pak Tono', 'subjects' => [10 => 'KIMIA']],
             ],
             'grid' => [1 => [2 => ['X-1' => 5, 'XI-1' => 5, 'X-9' => 5], 3 => ['X-1' => 77, 'XI-1' => 'Pak Budi'], 4 => ['X-1' => 9]]],
-            'times' => [1 => ['08.00', '07.15']],
+            'times' => [1 => [1 => ['08.00', '07.15']]],
         ]))->assertSessionHasErrors('file');
 
         $errors = (string) session('errors')?->first('file');
@@ -114,9 +122,10 @@ class ScheduleImportTest extends TestCase
         $this->assertStringContainsString('kode 77 tidak ada di DESIGN', $errors);
         $this->assertStringContainsString('"Pak Budi" bukan kode guru', $errors);
         $this->assertStringContainsString('Guru kode 9 (Pak Tono) belum ada di Data guru', $errors);
-        $this->assertStringContainsString('Jam masuk jam ke-1:', $errors);
+        $this->assertStringContainsString('Jam masuk Senin jam ke-1:', $errors);
         $this->assertSame(1, Schedule::count());
         $this->assertSame(2, SchoolClass::count());
+        Storage::disk('local')->assertMissing(ScheduleSheet::STORED);
     }
 
     public function test_missing_grade_subject_uses_the_teachers_only_subject_with_a_warning()
@@ -156,9 +165,10 @@ class ScheduleImportTest extends TestCase
 
         $sheet = ScheduleSheet::read($path);
         $this->assertSame([], $sheet['errors']);
-        $this->assertSame(['name' => 'Rina Sari, S.Pd.', 'subjects' => [10 => 'Prakarya;Ekonomi', 11 => '', 12 => ''], 'homeroom' => 'X-1'], $sheet['teachers'][5]);
+        $this->assertSame(['name' => 'Rina Sari, S.Pd.', 'subjects' => [10 => 'Prakarya;Ekonomi', 11 => '', 12 => ''], 'homeroom' => 'X-1', 'row' => 6], $sheet['teachers'][5]);
         $this->assertSame([['day' => 5, 'period' => 2, 'class' => 'X-1', 'code' => 5, 'at' => 'Jumat jam ke-2 kelas X-1']], $sheet['cells']);
         $this->assertSame(['08:00:00', '08:45:00'], ScheduleSheet::timesFor($sheet['times'], 5, 2));
+        $this->assertNull(ScheduleSheet::timesFor($sheet['times'], 1, 2)); // Senin tidak punya jadwal ber-jam di jam itu
 
         $this->import(new UploadedFile($path, 'jadwal.xlsx', null, null, true))->assertSessionHasNoErrors();
         $this->assertDatabaseHas('schedules', ['school_class_id' => $class->id, 'day' => 5, 'period' => 2, 'subject_id' => $subject->id]);
@@ -166,6 +176,29 @@ class ScheduleImportTest extends TestCase
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.schedules.template'))->assertForbidden();
         $this->actingAs($guru)->post(route('panel.schedules.import'))->assertForbidden();
+    }
+
+    public function test_two_table_waka_bell_sheet_and_separate_monday_table_are_both_read()
+    {
+        $path = tempnam(sys_get_temp_dir(), 'jam').'.xlsx';
+        SimpleExcelWriter::create($path)->noHeaderRow()->addRows([
+            ['JAM MASUK SENIN S/D KAMIS', '', '', '', '', "JAM MASUK JUM'AT"],
+            [],
+            [1, '07.15', '08.00', '', '', 1, '07.30', '08.10'],
+            [2, '08.00', '08.45', '', '', 2, '08.10', '08.50'],
+        ])->close();
+        $old = ScheduleSheet::read($path)['times'];
+        $this->assertSame(['07:15:00', '08:00:00'], ScheduleSheet::timesFor($old, 3, 1));
+        $this->assertSame(['07:30:00', '08:10:00'], ScheduleSheet::timesFor($old, 5, 1));
+        $this->assertSame(['08:00:00', '08:45:00'], ScheduleSheet::timesFor($old, 6, 2)); // Sabtu memakai jam Kamis
+
+        SimpleExcelWriter::create($path)->noHeaderRow()->addRows([
+            ['JAM MASUK SENIN', '', '', '', '', 'JAM MASUK SELASA S/D KAMIS'],
+            [1, '07.15', '08.10', '', '', 1, '07.30', '08.10'],
+        ])->close();
+        $new = ScheduleSheet::read($path)['times'];
+        $this->assertSame(['07:15:00', '08:10:00'], ScheduleSheet::timesFor($new, 1, 1));
+        $this->assertSame(['07:30:00', '08:10:00'], ScheduleSheet::timesFor($new, 2, 1));
     }
 
     public function test_manual_schedule_time_is_optional()
