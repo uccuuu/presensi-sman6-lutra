@@ -143,7 +143,7 @@ Tabel 3.3.1 Penentuan status harian:
 
 | ID         | Kebutuhan                                                                                                                                                                                  | Prioritas | Kode         |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------ |
-| FR-PRAY-01 | Siswa dapat absen Dhuha, Dzuhur, dan Ashar hanya dalam rentang waktu yang diatur admin, di dalam area, dengan swafoto.                                                                     | W         | BE-17, PU-05 |
+| FR-PRAY-01 | Siswa dapat absen Dzuhur dan Ashar hanya dalam rentang waktu yang diatur admin, di dalam area, dengan swafoto.                                                                             | W         | BE-17, PU-05 |
 | FR-PRAY-02 | Pada hari Jumat, siswa laki-laki absen Jumat sebagai ganti Dzuhur.                                                                                                                         | W         | BE-17        |
 | FR-PRAY-03 | Siswi dapat memilih Berhalangan sebagai ganti absen sholat. Pilihan ini tidak tampil untuk siswa laki-laki.                                                                                | W         | BE-17        |
 | FR-PRAY-04 | Siswa laki-laki yang tidak absen dalam rentang waktu mendapat tanda Tidak sholat setelah rentang berakhir, kecuali yang izin atau sakit. Presensi sholat hanya untuk siswa beragama Islam. | W         | BE-17        |
@@ -343,7 +343,7 @@ Tabel 3.12.1 Kejadian notifikasi:
 | classes                                                               | id, nama, jenjang, wali_kelas_id, tahun_ajaran                                                   |
 | subjects, schedules                                                   | kelas, guru, mata pelajaran, hari, jam ke-, jam mulai dan selesai (opsional)                     |
 | school_days                                                           | hari, aktif, jam_masuk, jam_pulang                                                               |
-| prayer_windows                                                        | jenis (dhuha, dzuhur, jumat, ashar), jam_mulai, jam_selesai                                      |
+| prayer_windows                                                        | jenis (dzuhur, jumat, ashar), jam_mulai, jam_selesai                                             |
 | calendar_events                                                       | tanggal, jenis (libur, cuti bersama, kokurikuler), keterangan                                    |
 | attendance_areas                                                      | base_geojson, expansion_m, accuracy_limit_m, updated_by                                          |
 | attendances                                                           | user_id, tanggal, jenis (masuk, pulang), waktu_server, lat, lng, akurasi, jarak_batas, foto_path |

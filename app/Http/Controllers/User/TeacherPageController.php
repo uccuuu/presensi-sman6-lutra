@@ -11,6 +11,7 @@ use App\Models\DailyStatus;
 use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\PrayerAttendance;
+use App\Models\PrayerWindow;
 use App\Models\PromotionPeriod;
 use App\Models\SchoolClass;
 use App\Models\Student;
@@ -131,7 +132,7 @@ class TeacherPageController extends Controller
         $class = $this->homeroomClass($request);
         $data = $request->validate([
             'tanggal' => ['nullable', 'date', 'before_or_equal:today'],
-            'jenis' => ['nullable', Rule::in(['masuk', 'pulang', 'dhuha', 'dzuhur', 'jumat', 'ashar'])],
+            'jenis' => ['nullable', Rule::in(['masuk', 'pulang', ...array_keys(PrayerWindow::LABELS)])],
         ]);
         $date = $data['tanggal'] ?? now()->toDateString();
         $type = $data['jenis'] ?? 'masuk';

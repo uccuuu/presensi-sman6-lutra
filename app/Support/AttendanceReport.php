@@ -78,7 +78,7 @@ class AttendanceReport
     }
 
     /**
-     * Sholat siswa, dihitung dari semua jenis sholat (Dhuha, Dzuhur, Jumat, Ashar). Berhalangan tidak ikut dihitung
+     * Sholat siswa, dihitung dari semua jenis sholat (Dzuhur atau Jumat, Ashar). Berhalangan tidak ikut dihitung
      * dalam % sholat.
      *
      * @param  Collection<int, User>  $students  dengan relasi student

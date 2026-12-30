@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property CarbonImmutable $date
- * @property string $type
+ * @property key-of<PrayerWindow::LABELS> $type
  * @property string $status
  * @property CarbonImmutable|null $recorded_at
  */

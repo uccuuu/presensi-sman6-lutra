@@ -28,7 +28,7 @@ class SchoolSettingsController extends Controller
         Gate::authorize('manage-school');
         $days = SchoolDay::all()->keyBy('day');
         $windows = PrayerWindow::all()->keyBy('type');
-        $defaults = ['dhuha' => ['07:00', '07:30'], 'dzuhur' => ['12:00', '12:45'], 'jumat' => ['11:45', '12:45'], 'ashar' => ['15:15', '15:45']];
+        $defaults = ['dzuhur' => ['12:00', '12:45'], 'jumat' => ['11:45', '12:45'], 'ashar' => ['15:15', '15:45']];
 
         $profile = SchoolProfile::current();
 
@@ -84,8 +84,8 @@ class SchoolSettingsController extends Controller
         Gate::authorize('manage-school');
 
         $data = $request->validate([
-            'windows' => ['required', 'array', 'size:4'],
-            'windows.*.type' => ['required', Rule::in(['dhuha', 'dzuhur', 'jumat', 'ashar']), 'distinct'],
+            'windows' => ['required', 'array', 'size:'.count(PrayerWindow::LABELS)],
+            'windows.*.type' => ['required', Rule::in(array_keys(PrayerWindow::LABELS)), 'distinct'],
             'windows.*.starts_at' => ['required', 'date_format:H:i'],
             'windows.*.ends_at' => ['required', 'date_format:H:i', 'after:windows.*.starts_at'],
         ]);

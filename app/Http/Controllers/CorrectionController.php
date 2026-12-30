@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Models\ActivitySession;
 use App\Models\DailyStatus;
+use App\Models\PrayerWindow;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\ClassAccess;
@@ -54,7 +55,7 @@ class CorrectionController extends Controller
         $data = $request->validate([
             'student_id' => ['required', 'integer', 'exists:students,id'],
             'date' => ['required', 'date', 'before_or_equal:today'],
-            'type' => ['required', Rule::in(['dhuha', 'dzuhur', 'jumat', 'ashar'])],
+            'type' => ['required', Rule::in(array_keys(PrayerWindow::LABELS))],
             'status' => ['required', Rule::in(['hadir', 'berhalangan', 'tidak_sholat'])],
             'reason' => ['required', 'string', 'max:500'],
         ]);
@@ -66,7 +67,12 @@ class CorrectionController extends Controller
             throw ValidationException::withMessages(['status' => 'Berhalangan hanya untuk siswi.']);
         }
 
-        $date = CarbonImmutable::parse($data['date'])->toDateString();
+        $date = CarbonImmutable::parse($data['date']);
+        if (! in_array($data['type'], $student->prayersOn($date), true)) {
+            throw ValidationException::withMessages(['date' => 'Siswa ini tidak absen sholat '.PrayerWindow::LABELS[$data['type']].' pada tanggal itu.']);
+        }
+
+        $date = $date->toDateString();
         $record = $student->prayerAttendances()->firstOrNew(['date' => $date, 'type' => $data['type']]);
         $old = $record->status;
         $record->status = $data['status'];

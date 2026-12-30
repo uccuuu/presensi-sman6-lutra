@@ -17,7 +17,7 @@ import {
     prayerWindows,
     schoolDays,
 } from '@/routes/panel/settings';
-import type { SignatureBlock } from '@/types/app';
+import type { PrayerType, SignatureBlock } from '@/types/app';
 
 type Day = {
     day: number;
@@ -33,7 +33,7 @@ type CardProps = {
     card_date: string;
 };
 type Window = {
-    type: 'dhuha' | 'dzuhur' | 'jumat' | 'ashar';
+    type: PrayerType;
     starts_at: string;
     ends_at: string;
 };
@@ -48,8 +48,7 @@ const DAY_NAMES = [
     'Sabtu',
     'Minggu',
 ];
-const PRAYER_NAMES: Record<Window['type'], string> = {
-    dhuha: 'Dhuha',
+const PRAYER_NAMES: Record<PrayerType, string> = {
     dzuhur: 'Dzuhur',
     jumat: 'Jumat',
     ashar: 'Ashar',
@@ -235,7 +234,7 @@ export default function Settings(props: {
                     Siswa hanya bisa absen sholat di antara jam mulai dan
                     selesai. Sholat Jumat menggantikan Dzuhur pada hari Jumat.
                 </p>
-                <div className="grid gap-3 min-[600px]:grid-cols-2">
+                <div className="grid gap-3 min-[600px]:grid-cols-2 min-[1000px]:grid-cols-3">
                     {windows.map((window, i) => (
                         <fieldset
                             key={window.type}
