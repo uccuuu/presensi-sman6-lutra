@@ -104,7 +104,7 @@ class WorkbookCells
         $xml = $zip->getFromName($path);
         $dom = new DOMDocument;
         // Berkas dari luar: tanpa entitas luar dan tanpa jaringan.
-        if ($xml === false || ! $dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT | LIBXML_PARSEHUGE)) {
+        if ($xml === false || ! $dom->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT)) {
             throw new RuntimeException("Bagian {$path} di berkas Excel tidak terbaca.");
         }
 

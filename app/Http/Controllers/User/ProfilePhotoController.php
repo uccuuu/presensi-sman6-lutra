@@ -5,11 +5,10 @@ namespace App\Http\Controllers\User;
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\StoredImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Intervention\Image\Format;
 use Intervention\Image\Laravel\Facades\Image;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -22,16 +21,12 @@ class ProfilePhotoController extends Controller
             'photo' => ['required', 'file', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:min_width=200,min_height=200,max_width=4096,max_height=4096'],
         ]);
 
-        // Diencode ulang: potong pas foto 2x3 (400x600 piksel, sesuai kotak foto kartu pelajar), buang metadata EXIF termasuk lokasi.
-        $webp = Image::decodePath($request->file('photo')->getRealPath())
-            ->cover(400, 600)
-            ->encodeUsingFormat(Format::WEBP, quality: 80);
+        // Pas foto 2x3, sesuai kotak foto kartu pelajar.
+        $image = Image::decodePath($request->file('photo')->getRealPath())->cover(400, 600);
 
         $user = $request->user();
         $old = $user->avatar_path;
-        $path = 'avatars/'.Str::uuid().'.webp';
-        Storage::disk('local')->put($path, (string) $webp);
-        $user->forceFill(['avatar_path' => $path])->save();
+        $user->forceFill(['avatar_path' => StoredImage::put($image, 'avatars')])->save();
 
         if ($old) {
             Storage::disk('local')->delete($old);

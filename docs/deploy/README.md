@@ -170,11 +170,11 @@ maxmemory-policy noeviction
 
 Catatan penting:
 
-- Gunakan `maxmemory-policy noeviction` agar antrean Horizon dan sesi login
-  tidak terhapus diam-diam saat memori penuh.
+- Gunakan `maxmemory-policy noeviction` agar antrean Horizon tidak terhapus
+  diam-diam saat memori penuh.
 - Jika staging dan produksi berada pada VPS yang sama, bedakan `REDIS_PREFIX`,
   `HORIZON_PREFIX`, `REDIS_DB`, dan `REDIS_CACHE_DB` di `.env` masing-masing
-  agar cache, sesi, dan antrean tidak bercampur.
+  agar cache dan antrean tidak bercampur.
 - Mulai ulang Redis lalu verifikasi:
 
 ```bash
@@ -201,7 +201,7 @@ berikut di staging dan produksi:
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`                                                                                    | `127.0.0.1`, `6379`, dan sandi Redis dari `/etc/redis/redis.conf`.                                                                                                                                                                                                     |
 | `QUEUE_CONNECTION`                                                                                                              | `redis` (wajib agar Horizon memproses antrean Web Push dan notifikasi).                                                                                                                                                                                                |
 | `CACHE_STORE`                                                                                                                   | `redis` (disarankan di staging dan produksi untuk rate limiter dan kunci pengingat harian).                                                                                                                                                                            |
-| `SESSION_DRIVER`                                                                                                                | `redis` (disarankan agar sesi cepat dan konsisten antar worker).                                                                                                                                                                                                       |
+| `SESSION_DRIVER`                                                                                                                | `database` (wajib: reset sandi dan reset perangkat memutus sesi lama lewat tabel `sessions`).                                                                                                                                                                          |
 | `SESSION_SECURE_COOKIE`                                                                                                         | `true` (belum tertulis di `.env.example`; wajib ditambahkan agar cookie sesi dan `device_token` hanya dikirim lewat HTTPS).                                                                                                                                            |
 | `LOG_STACK`                                                                                                                     | `daily` (rotasi log harian, bukan `single`).                                                                                                                                                                                                                           |
 | `LOG_LEVEL`                                                                                                                     | `warning` (atau `info` sementara saat investigasi di staging).                                                                                                                                                                                                         |

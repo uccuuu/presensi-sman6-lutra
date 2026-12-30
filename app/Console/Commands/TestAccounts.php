@@ -11,7 +11,6 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\RateLimiter;
 use OpenSpout\Writer\XLSX\Options;
 use OpenSpout\Writer\XLSX\Writer;
 
@@ -107,7 +106,7 @@ class TestAccounts extends Command
         $users = User::where('name', 'like', '%Uji%')->get();
         foreach ($users as $user) {
             $user->forceFill(['device_limit' => $limit])->save();
-            RateLimiter::clear(User::lockKey($user->username));
+            $user->unlock();
             if ($limit === 1) {
                 $user->devices()->delete();
             }

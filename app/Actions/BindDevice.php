@@ -21,11 +21,6 @@ class BindDevice
 
     public function __invoke(Request $request, User $user): void
     {
-        // Super Admin dan Admin mengelola sistem dari beberapa perangkat dan tidak melakukan presensi.
-        if ($user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value])) {
-            return;
-        }
-
         // Fortify memanggil callback login dua kali per permintaan; pakai token yang sudah dibuat sebelumnya.
         $token = (string) ($request->attributes->get(self::COOKIE) ?? $request->cookie(self::COOKIE));
         $device = $token !== '' ? $user->devices()->where('token_hash', hash('sha256', $token))->first() : null;
@@ -37,11 +32,13 @@ class BindDevice
         }
 
         $token = $token !== '' ? $token : Str::random(64);
-        DB::transaction(function () use ($request, $user, $token) {
+        // Super Admin dan Admin mengelola sistem dari beberapa perangkat dan tidak melakukan presensi, jadi tanpa batas.
+        $limited = ! $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value]);
+        DB::transaction(function () use ($request, $user, $token, $limited) {
             // Baris akun dikunci: dua perangkat yang masuk bersamaan tidak bisa sama-sama lolos batas perangkat.
             User::whereKey($user->id)->lockForUpdate()->first();
 
-            if ($user->devices()->count() >= $user->device_limit) {
+            if ($limited && $user->devices()->count() >= $user->device_limit) {
                 throw ValidationException::withMessages([
                     'username' => 'Akun ini sudah terdaftar di perangkat lain. Hubungi admin sekolah untuk mereset perangkat.',
                 ]);
