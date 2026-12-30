@@ -29,7 +29,7 @@ class PrayerAttendanceTest extends TestCase
             'base_geojson' => ['type' => 'Polygon', 'coordinates' => [[[120, -2], [120.001, -2], [120.001, -2.001], [120, -2.001], [120, -2]]]],
             'accuracy_limit_m' => 50,
         ]);
-        foreach (['dhuha' => ['07:00', '08:00'], 'dzuhur' => ['12:00', '13:00'], 'jumat' => ['11:45', '13:00'], 'ashar' => ['15:15', '16:00']] as $type => [$start, $end]) {
+        foreach (['dzuhur' => ['12:00', '13:00'], 'jumat' => ['11:45', '13:00'], 'ashar' => ['15:15', '16:00']] as $type => [$start, $end]) {
             PrayerWindow::create(['type' => $type, 'starts_at' => $start, 'ends_at' => $end]);
         }
         Carbon::setTestNow('2027-01-04 12:10:00'); // Senin
@@ -116,8 +116,8 @@ class PrayerAttendanceTest extends TestCase
         $this->artisan('presensi:tandai-tidak-sholat')->assertSuccessful();
         $this->artisan('presensi:tandai-tidak-sholat')->assertSuccessful();
 
-        $this->assertSame(['dhuha' => 'tidak_sholat', 'dzuhur' => 'tidak_sholat'], $missed->student->prayerAttendances()->orderBy('type')->pluck('status', 'type')->all());
-        $this->assertSame(['dhuha' => 'tidak_sholat', 'dzuhur' => 'hadir'], $prayed->student->prayerAttendances()->orderBy('type')->pluck('status', 'type')->all());
+        $this->assertSame(['dzuhur' => 'tidak_sholat'], $missed->student->prayerAttendances()->orderBy('type')->pluck('status', 'type')->all());
+        $this->assertSame(['dzuhur' => 'hadir'], $prayed->student->prayerAttendances()->orderBy('type')->pluck('status', 'type')->all());
         $this->assertSame(0, $girl->student->prayerAttendances()->count());
     }
 
@@ -135,7 +135,7 @@ class PrayerAttendanceTest extends TestCase
 
         $this->assertSame(0, $christian->student->prayerAttendances()->count());
         $this->assertSame(0, $sick->student->prayerAttendances()->count());
-        $this->assertSame(['dhuha', 'dzuhur'], $missed->student->prayerAttendances()->orderBy('type')->pluck('type')->all());
+        $this->assertSame(['dzuhur'], $missed->student->prayerAttendances()->orderBy('type')->pluck('type')->all());
 
         $this->actingAs($christian)->get(route('prayers.index'))->assertForbidden();
         $this->actingAs($christian)->get(route('beranda'))->assertInertia(fn ($page) => $page->where('auth.prays', false)->has('prayers', 0));

@@ -23,7 +23,7 @@ class MarkMissedPrayers extends Command
         }
 
         $date = $now->toDateString();
-        $types = $now->isFriday() ? ['dhuha', 'jumat', 'ashar'] : ['dhuha', 'dzuhur', 'ashar'];
+        $types = [$now->isFriday() ? 'jumat' : 'dzuhur', 'ashar'];
         $count = 0;
 
         foreach (PrayerWindow::whereIn('type', $types)->get() as $window) {
