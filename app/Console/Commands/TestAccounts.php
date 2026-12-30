@@ -11,6 +11,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\RateLimiter;
 use OpenSpout\Writer\XLSX\Options;
 use OpenSpout\Writer\XLSX\Writer;
 
@@ -18,7 +19,8 @@ use OpenSpout\Writer\XLSX\Writer;
  * Daftar akun per peran untuk uji coba pihak sekolah. Peran yang belum punya akun dibuatkan satu akun uji lewat
  * CreatePerson, jadi username (NIP/NISN) dan pola sandi awalnya sama dengan akun yang dibuat admin dari panel.
  */
-#[Signature('simanem:akun-uji {--excel= : simpan daftar ke berkas .xlsx ini juga} {--tanpa-buat : hanya tampilkan, jangan buat akun}')]
+#[Signature('simanem:akun-uji {--excel= : simpan daftar ke berkas .xlsx ini juga} {--tanpa-buat : hanya tampilkan, jangan buat akun}
+    {--perangkat= : batas perangkat akun uji (nama memuat "Uji"), mis. 50 saat uji coba dan 1 sesudahnya}')]
 #[Description('Tampilkan nama dan username tiap peran; buat akun uji untuk peran yang belum punya akun')]
 class TestAccounts extends Command
 {
@@ -42,6 +44,13 @@ class TestAccounts extends Command
             return self::FAILURE;
         }
 
+        $limit = $this->option('perangkat');
+        if ($limit !== null && (! ctype_digit((string) $limit) || $limit < 1 || $limit > 255)) {
+            $this->error('--perangkat harus angka 1 sampai 255.');
+
+            return self::FAILURE;
+        }
+
         $created = [];
         if (! $this->option('tanpa-buat')) {
             foreach (self::SAMPLES as $role => [$name, $identifier]) {
@@ -55,6 +64,10 @@ class TestAccounts extends Command
                 }
                 $created[$role] = $this->create($createPerson, Role::from($role), $name, $identifier);
             }
+        }
+
+        if ($limit !== null) {
+            $this->setDeviceLimit((int) $limit);
         }
 
         $rows = [];
@@ -83,6 +96,24 @@ class TestAccounts extends Command
         }
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Uji coba: satu akun dipakai bersama di banyak HP. Kunci salah sandi ikut dibuka, karena satu akun dicoba banyak
+     * orang. Kembali ke 1: perangkat yang sempat dipakai ikut dihapus, jadi akun kembali bersih.
+     */
+    private function setDeviceLimit(int $limit): void
+    {
+        $users = User::where('name', 'like', '%Uji%')->get();
+        foreach ($users as $user) {
+            $user->forceFill(['device_limit' => $limit])->save();
+            RateLimiter::clear(User::lockKey($user->username));
+            if ($limit === 1) {
+                $user->devices()->delete();
+            }
+        }
+        activity('akun')->log("Batas perangkat {$users->count()} akun uji diatur ke {$limit}");
+        $this->info("Batas perangkat {$users->count()} akun uji: {$limit}".($limit === 1 ? ' (perangkat lama dihapus)' : '').'; kunci salah sandi dibuka.');
     }
 
     /** @return array{0: User, 1: string} */
