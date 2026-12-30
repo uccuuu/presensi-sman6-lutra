@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Actions\BindDevice;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
@@ -105,5 +106,19 @@ class AuthenticationTest extends TestCase
             ->post(route('login.store'), ['username' => $user->username, 'password' => 'password'])
             ->assertSessionHasErrors('username');
         $this->assertGuest();
+    }
+
+    public function test_wrong_passwords_from_other_devices_do_not_lock_out_the_owners_device()
+    {
+        $user = User::factory()->create();
+        $user->devices()->create(['token_hash' => hash('sha256', 'hp-pemilik')]);
+        RateLimiter::increment(User::lockKey($user->username), 3600, 10);
+        $login = fn (string $token) => $this->withCookie(BindDevice::COOKIE, $token)
+            ->post(route('login.store'), ['username' => $user->username, 'password' => 'password']);
+
+        $login('hp-orang-iseng')->assertSessionHasErrors('username');
+        $this->assertGuest();
+        $login('hp-pemilik')->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($user);
     }
 }

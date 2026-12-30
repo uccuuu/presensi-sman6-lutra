@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Role;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -40,6 +41,25 @@ class Announcement extends Model
             'kelas' => 'Kelas '.(SchoolClass::find($this->target_id)->name ?? '-'),
             default => Activity::find($this->target_id)->name ?? 'Kelas kegiatan',
         };
+    }
+
+    /**
+     * Nama dan sebutan pengirim. Siswa hanya bisa mengirim sebagai OSIS, jadi pengumuman lamanya tetap berlabel OSIS
+     * setelah ia tidak lagi menjadi pengurus.
+     *
+     * @return array{name: string, role: string}
+     */
+    public function sender(): array
+    {
+        $roles = $this->author?->roles->pluck('name') ?? collect();
+
+        return ['name' => $this->author->name ?? '', 'role' => match (true) {
+            $roles->contains(Role::KepalaSekolah->value) => 'Kepala Sekolah',
+            $roles->contains(Role::Admin->value) => 'Admin',
+            $roles->contains(Role::Siswa->value) => 'OSIS',
+            $roles->contains(Role::Guru->value) => 'Guru',
+            default => 'Pembina',
+        }];
     }
 
     /** @return BelongsTo<User, $this> */

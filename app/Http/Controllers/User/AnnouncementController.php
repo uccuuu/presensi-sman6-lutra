@@ -10,23 +10,21 @@ use App\Models\SchoolClass;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use App\Support\AnnouncementFeed;
+use App\Support\StoredImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Intervention\Image\Format;
 use Intervention\Image\Laravel\Facades\Image;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Pengumuman (FR-ANN-01, FR-ANN-02): admin dan kepala sekolah ke semua atau
- * satu jenjang, wali kelas ke kelasnya, pembina ke anggota kegiatannya.
+ * Pengumuman (FR-ANN-01, FR-ANN-02): admin, kepala sekolah, guru, dan pengurus OSIS ke semua, jenjang, atau kelas;
+ * pembina dari luar sekolah hanya ke anggota kegiatannya. Tanpa persetujuan, dengan nama pengirim di tiap pengumuman.
  */
 class AnnouncementController extends Controller
 {
@@ -48,7 +46,9 @@ class AnnouncementController extends Controller
         $recipients = $this->recipients($user, $data['target_type'], $data['target_id']);
 
         $announcement = new Announcement($data);
-        $announcement->image_path = $request->hasFile('image') ? $this->storeImage($request->file('image')) : null;
+        $image = $request->file('image');
+        $announcement->image_path = $image
+            ? StoredImage::put(Image::decodePath($image->getRealPath())->scaleDown(1600, 1600), 'announcements/'.now()->format('Y-m')) : null;
         $announcement->author()->associate($user)->save();
 
         Notification::send($recipients->reject(fn (User $recipient) => $recipient->is($user)), new NewAnnouncement($announcement));
@@ -86,16 +86,6 @@ class AnnouncementController extends Controller
         return $this->privateFile($announcement->image_path, 'private, max-age=604800, immutable');
     }
 
-    /** Diencode ulang ke WebP sisi panjang 1600 px: membuang metadata dan isi berkas yang bukan gambar. */
-    private function storeImage(UploadedFile $file): string
-    {
-        $path = 'announcements/'.now()->format('Y-m').'/'.Str::uuid().'.webp';
-        $webp = Image::decodePath($file->getRealPath())->scaleDown(1600, 1600)->encodeUsingFormat(Format::WEBP, quality: 80);
-        Storage::disk('local')->put($path, (string) $webp);
-
-        return $path;
-    }
-
     /**
      * Sekaligus memeriksa hak pengirim atas sasarannya; 403 bila tidak berhak.
      *
@@ -103,14 +93,11 @@ class AnnouncementController extends Controller
      */
     private function recipients(User $sender, string $type, ?int $targetId): Collection
     {
-        $schoolWide = $sender->hasAnyRole([Role::Admin->value, Role::KepalaSekolah->value]);
-
-        $allowed = match ($type) {
-            'semua', 'jenjang' => $schoolWide,
-            'kelas' => $this->ownsClass($sender, $targetId, $schoolWide),
-            default => $this->coaches($sender, $targetId, $schoolWide),
-        };
-        abort_unless($allowed, 403);
+        abort_unless(match ($type) {
+            'kegiatan' => Activity::sendableBy($sender)->whereKey($targetId)->exists(),
+            'kelas' => $sender->can('announce') && SchoolClass::inActiveYear()->whereKey($targetId)->exists(),
+            default => $sender->can('announce'),
+        }, 403);
 
         if ($type === 'semua') {
             return User::where('is_active', true)->get();
@@ -127,20 +114,5 @@ class AnnouncementController extends Controller
                 default => $student->whereHas('activities', fn ($activity) => $activity->whereKey($targetId)),
             })->where('status', 'aktif'))
             ->get();
-    }
-
-    private function ownsClass(User $sender, ?int $classId, bool $schoolWide): bool
-    {
-        $class = SchoolClass::find($classId);
-
-        return $class !== null && ($schoolWide
-            || ($sender->hasRole(Role::WaliKelas->value) && $class->homeroom_teacher_id !== null && $class->homeroom_teacher_id === $sender->teacher?->id));
-    }
-
-    private function coaches(User $sender, ?int $activityId, bool $schoolWide): bool
-    {
-        $activity = Activity::find($activityId);
-
-        return $activity !== null && ($schoolWide || $activity->coach_id === $sender->id);
     }
 }

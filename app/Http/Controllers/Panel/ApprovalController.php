@@ -22,20 +22,12 @@ class ApprovalController extends Controller
             'requests' => LeaveRequest::decidedByAdmin()
                 ->where('status', $status)->with('user:id,name,avatar_path', 'user.roles:id,name')->latest()->limit(100)->get()
                 ->map(fn (LeaveRequest $leave) => [
-                    'id' => $leave->id,
-                    'name' => $leave->user->name ?? '',
-                    'avatar' => $leave->user?->avatar,
+                    ...$leave->card(),
                     'role' => match (true) {
                         $leave->user?->hasRole(Role::Siswa->value) => 'Siswa',
                         $leave->user?->hasRole(Role::Pegawai->value) => 'Tenaga kependidikan',
                         default => 'Guru',
                     },
-                    'type' => $leave->type,
-                    'starts_on' => $leave->starts_on->toDateString(),
-                    'ends_on' => $leave->ends_on->toDateString(),
-                    'reason' => $leave->reason,
-                    'has_attachment' => $leave->attachment_path !== null,
-                    'rejection_reason' => $leave->rejection_reason,
                 ]),
         ]);
     }

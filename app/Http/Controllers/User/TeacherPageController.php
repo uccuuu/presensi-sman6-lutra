@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Panel\PromotionController;
 use App\Http\Controllers\User\AttendanceController as AttendanceActions;
@@ -21,6 +22,7 @@ use App\Support\AnnouncementFeed;
 use App\Support\AttendanceReport;
 use App\Support\ClassAccess;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -37,12 +39,14 @@ class TeacherPageController extends Controller
 
         return Inertia::render('teacher/journals', [
             'classes' => $this->taughtClasses($teacher),
+            'lessons' => $teacher->schedules()->inActiveYear()->get(['school_class_id', 'day', 'period']),
             'journals' => $teacher->hasMany(Journal::class)->with(['schoolClass:id,name', 'subject:id,name'])
                 ->whereDate('date', '>=', $weekStart->toDateString())->orderByDesc('date')->orderByDesc('period')->get()
                 ->map(fn (Journal $j) => [
                     'id' => $j->id,
                     'date' => $j->date->toDateString(),
                     'period' => $j->period,
+                    'school_class_id' => $j->school_class_id,
                     'class' => $j->schoolClass->name ?? '',
                     'subject' => $j->subject?->name,
                     'material' => $j->material,
@@ -81,8 +85,11 @@ class TeacherPageController extends Controller
         ]);
     }
 
-    public function homeroom(Request $request): Response
+    public function homeroom(Request $request): Response|RedirectResponse
     {
+        if ($request->user()?->hasRole(Role::WaliKelas->value) && ! ClassAccess::homeroomClass($request->user())) {
+            return $this->failure('Anda belum dipilih sebagai wali kelas mana pun. Hubungi admin sekolah.');
+        }
         $class = $this->homeroomClass($request);
         $students = $this->students($class);
         $today = now()->toDateString();
@@ -113,17 +120,7 @@ class TeacherPageController extends Controller
             'status' => $status,
             'requests' => LeaveRequest::whereIn('user_id', $this->students($class)->pluck('user_id'))
                 ->where('status', $status)->with('user:id,name,avatar_path')->latest()->limit(100)->get()
-                ->map(fn (LeaveRequest $l) => [
-                    'id' => $l->id,
-                    'name' => $l->user->name ?? '',
-                    'avatar' => $l->user?->avatar,
-                    'type' => $l->type,
-                    'starts_on' => $l->starts_on->toDateString(),
-                    'ends_on' => $l->ends_on->toDateString(),
-                    'reason' => $l->reason,
-                    'has_attachment' => $l->attachment_path !== null,
-                    'rejection_reason' => $l->rejection_reason,
-                ]),
+                ->map(fn (LeaveRequest $leave) => $leave->card()),
         ]);
     }
 

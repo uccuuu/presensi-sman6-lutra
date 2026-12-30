@@ -44,8 +44,7 @@ class TeachingReport
             return [];
         }
         $active = SchoolDay::where('is_active', true)->pluck('day')->all();
-        $holidays = CalendarEvent::whereBetween('date', [$start->toDateString(), $end->toDateString()])
-            ->whereIn('type', ['libur', 'cuti_bersama'])->get()->map(fn (CalendarEvent $event) => $event->date->toDateString())->all();
+        $holidays = CalendarEvent::holidays()->whereBetween('date', [$start->toDateString(), $end->toDateString()])->get()->map(fn (CalendarEvent $event) => $event->date->toDateString())->all();
 
         $days = [];
         for ($date = $start; $date <= $end; $date = $date->addDay()) {
@@ -134,12 +133,7 @@ class TeachingReport
             $absent = $count['sakit'] + $count['izin_dinas'] + $count['alpa'];
 
             return ['no' => $index + 1, 'nama' => $teacher->user->name ?? '', 'kode' => $teacher->code === null ? '' : (string) $teacher->code,
-                ...$count, 'tidak_hadir' => $absent, 'persen_hadir' => self::percent($count['jam_kbm'] - $absent, $count['jam_kbm'])];
+                ...$count, 'tidak_hadir' => $absent, 'persen_hadir' => AttendanceReport::percent($count['jam_kbm'] - $absent, $count['jam_kbm'])];
         })->values()->all();
-    }
-
-    public static function percent(int $part, int $whole): ?float
-    {
-        return $whole > 0 ? round($part / $whole * 100, 1) : null;
     }
 }

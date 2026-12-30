@@ -79,7 +79,7 @@ Super Admin, Admin, Kepala Sekolah, Guru, Wali Kelas, Pembina Kegiatan, Pegawai,
 | ID         | Kebutuhan                                                                                                                                                                                                                                                                                                                                                                    | Prioritas | Kode  |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ----- |
 | FR-AUTH-01 | Sistem menerima login dengan username dan kata sandi.                                                                                                                                                                                                                                                                                                                        | W         | BE-04 |
-| FR-AUTH-02 | Sistem mengunci percobaan login sementara setelah 5 kali gagal dalam 1 menit untuk kombinasi username dan IP, dan mengunci akun 1 jam setelah 10 kali salah sandi dari perangkat mana pun.                                                                                                                                                                                   | W         | BE-04 |
+| FR-AUTH-02 | Sistem mengunci percobaan login sementara setelah 5 kali gagal dalam 1 menit untuk kombinasi username dan IP, dan mengunci akun 1 jam setelah 10 kali salah sandi; perangkat yang sudah terdaftar di akun itu dihitung terpisah.                                                                                                                                             | W         | BE-04 |
 | FR-AUTH-03 | Sandi awal siswa = kata kedua nama (maks. 6 huruf) + angka acak hingga 8 karakter; sandi awal non-admin lain = 4 huruf pertama nama + 2 angka acak; ganti sandi opsional (min. 8 karakter, huruf dan angka). Admin dapat melihat sandi awal (terenkripsi, tercatat) sampai pengguna menggantinya; sandi admin dan kepala sekolah acak 10 karakter, hanya ditampilkan sekali. | W         | BE-05 |
 | FR-AUTH-04 | Dicabut (27 Desember 2026, keputusan pemilik proyek): 2FA tidak dipakai. Sebelumnya Super Admin dan Admin wajib 2FA berbasis aplikasi autentikator.                                                                                                                                                                                                                          | -         | BE-06 |
 | FR-AUTH-05 | Sistem mencatat token perangkat saat login. Login dari perangkat baru ditolak bila batas perangkat akun sudah tercapai, dengan pesan untuk menghubungi admin.                                                                                                                                                                                                                | W         | BE-08 |
@@ -181,14 +181,14 @@ Tabel 3.3.1 Penentuan status harian:
 
 ### 3.9 Jadwal, jurnal, pengumuman
 
-| ID        | Kebutuhan                                                                                                                      | Prioritas | Kode                |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------------- |
-| FR-SCH-01 | Admin mengelola jadwal pelajaran secara manual atau lewat impor Excel.                                                         | W         | BE-21, PA-11        |
-| FR-SCH-02 | Guru melihat jadwal mengajarnya; siswa melihat jadwal kelasnya.                                                                | W         | PU-10               |
-| FR-JRN-01 | Guru mengisi jurnal per pertemuan: tanggal, kelas, jam ke-, materi, catatan.                                                   | W         | BE-22, PU-11        |
-| FR-JRN-02 | Kepala sekolah dan admin membaca seluruh jurnal dengan saringan guru, kelas, dan tanggal. Jurnal tidak memerlukan persetujuan. | W         | PA-05               |
-| FR-ANN-01 | Admin dan kepala sekolah mengirim pengumuman ke semua pengguna atau jenjang tertentu.                                          | W         | BE-23, PA-02        |
-| FR-ANN-02 | Wali kelas mengirim pengumuman ke siswa di kelasnya; pembina ke anggota kegiatannya.                                           | W         | BE-23, PU-21, PA-02 |
+| ID        | Kebutuhan                                                                                                                                                                                                                                                           | Prioritas | Kode                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------- |
+| FR-SCH-01 | Admin mengelola jadwal pelajaran secara manual atau lewat impor Excel.                                                                                                                                                                                              | W         | BE-21, PA-11        |
+| FR-SCH-02 | Guru melihat jadwal mengajarnya; siswa melihat jadwal kelasnya.                                                                                                                                                                                                     | W         | PU-10               |
+| FR-JRN-01 | Guru mengisi jurnal per pertemuan: tanggal, kelas, jam ke-, materi, catatan.                                                                                                                                                                                        | W         | BE-22, PU-11        |
+| FR-JRN-02 | Kepala sekolah dan admin membaca seluruh jurnal dengan saringan guru, kelas, dan tanggal. Jurnal tidak memerlukan persetujuan.                                                                                                                                      | W         | PA-05               |
+| FR-ANN-01 | Admin, kepala sekolah, guru, dan siswa pengurus OSIS mengirim pengumuman ke semua pengguna, jenjang, atau kelas tanpa persetujuan. Nama dan sebutan pengirim tampil di setiap pengumuman. Pengirim menghapus kirimannya sendiri; admin menghapus kiriman siapa pun. | W         | BE-23, PA-02        |
+| FR-ANN-02 | Pengumuman ke anggota kegiatan dikirim admin, kepala sekolah, guru, dan pembina kegiatan itu. Pembina dari luar sekolah hanya ke kegiatannya.                                                                                                                       | W         | BE-23, PU-21, PA-02 |
 
 ### 3.10 Data dan impor
 
@@ -279,7 +279,7 @@ Tabel 3.12.1 Kejadian notifikasi:
 | Koreksi presensi                              | -   | Semua | -      | Kelas diajar | Kelas wali | Kegiatan | -       | -             |
 | Lihat Tidak sholat dan berhalangan            | -   | Ya    | -      | -            | Kelas wali | -        | -       | Milik sendiri |
 | Jurnal mengajar                               | -   | Baca  | Baca   | Tulis        | Tulis      | -        | -       | -             |
-| Buat pengumuman                               | -   | Ya    | Ya     | -            | Kelas wali | Kegiatan | -       | -             |
+| Buat pengumuman                               | -   | Ya    | Ya     | Ya           | Ya         | Kegiatan | -       | Pengurus OSIS |
 | Dasbor dan laporan                            | -   | Ya    | Ya     | Kelas diajar | Kelas wali | Kegiatan | -       | -             |
 | Riwayat aktivitas                             | Ya  | Ya    | -      | -            | -          | -        | -       | -             |
 
@@ -396,44 +396,44 @@ Tabel 3.12.1 Kejadian notifikasi:
 
 ## 9. Lampiran: Daftar Halaman
 
-| Kode  | Halaman                                 | Peran                            |
-| ----- | --------------------------------------- | -------------------------------- |
-| PU-01 | Login                                   | Semua                            |
-| PU-02 | Ganti kata sandi pertama                | Semua                            |
-| PU-03 | Beranda Hari Ini                        | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-04 | Presensi masuk dan pulang               | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-05 | Presensi sholat                         | Siswa                            |
-| PU-06 | Presensi kelas kegiatan                 | Siswa                            |
-| PU-07 | Riwayat presensi                        | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-08 | Daftar pengajuan                        | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-09 | Buat pengajuan                          | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-10 | Jadwal                                  | Guru, Siswa                      |
-| PU-11 | Jurnal mengajar                         | Guru                             |
-| PU-12 | Kontrol kehadiran siswa                 | Guru                             |
-| PU-13 | Pengumuman                              | Semua                            |
-| PU-14 | Notifikasi                              | Semua                            |
-| PU-15 | Profil dan kata sandi                   | Semua                            |
-| PU-16 | Panduan pemasangan dan penggunaan       | Semua                            |
-| PU-17 | Persetujuan pengajuan siswa             | Wali Kelas                       |
-| PU-18 | Pemeriksaan swafoto siswa               | Wali Kelas                       |
-| PU-19 | Rekap kelas dan ekspor rapor            | Wali Kelas                       |
-| PU-20 | Koreksi presensi kelas perwalian        | Wali Kelas                       |
-| PU-21 | Pengumuman kelas                        | Wali Kelas                       |
-| PA-01 | Kelas kegiatan saya                     | Pembina                          |
-| PA-02 | Buat pengumuman                         | Admin, Kepala Sekolah, Pembina   |
-| PA-03 | Dasbor pemantauan                       | Kepala Sekolah, Admin            |
-| PA-04 | Rekap dan laporan                       | Kepala Sekolah, Admin            |
-| PA-05 | Jurnal mengajar seluruh guru            | Kepala Sekolah, Admin            |
-| PA-06 | Area absensi (tampilan sederhana)       | Kepala Sekolah                   |
-| PA-07 | Data guru dan pegawai                   | Admin                            |
-| PA-08 | Data siswa dan kelas                    | Admin                            |
-| PA-09 | Impor Excel                             | Admin                            |
-| PA-10 | Akun, peran, dan perangkat              | Admin                            |
-| PA-11 | Kelola jadwal pelajaran                 | Admin                            |
-| PA-12 | Pengaturan jam sekolah dan waktu sholat | Admin                            |
-| PA-13 | Kalender akademik                       | Admin                            |
-| PA-14 | Kelola kelas kegiatan dan sesi          | Admin                            |
-| PA-15 | Persetujuan pengajuan guru dan pegawai  | Admin                            |
-| PA-16 | Riwayat aktivitas                       | Admin, Super Admin               |
-| PA-17 | Penggambaran area absensi               | Super Admin                      |
-| PA-18 | Akun admin dan kepala sekolah           | Super Admin                      |
+| Kode  | Halaman                                 | Peran                                               |
+| ----- | --------------------------------------- | --------------------------------------------------- |
+| PU-01 | Login                                   | Semua                                               |
+| PU-02 | Ganti kata sandi pertama                | Semua                                               |
+| PU-03 | Beranda Hari Ini                        | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-04 | Presensi masuk dan pulang               | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-05 | Presensi sholat                         | Siswa                                               |
+| PU-06 | Presensi kelas kegiatan                 | Siswa                                               |
+| PU-07 | Riwayat presensi                        | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-08 | Daftar pengajuan                        | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-09 | Buat pengajuan                          | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-10 | Jadwal                                  | Guru, Siswa                                         |
+| PU-11 | Jurnal mengajar                         | Guru                                                |
+| PU-12 | Kontrol kehadiran siswa                 | Guru                                                |
+| PU-13 | Pengumuman                              | Semua                                               |
+| PU-14 | Notifikasi                              | Semua                                               |
+| PU-15 | Profil dan kata sandi                   | Semua                                               |
+| PU-16 | Panduan pemasangan dan penggunaan       | Semua                                               |
+| PU-17 | Persetujuan pengajuan siswa             | Wali Kelas                                          |
+| PU-18 | Pemeriksaan swafoto siswa               | Wali Kelas                                          |
+| PU-19 | Rekap kelas dan ekspor rapor            | Wali Kelas                                          |
+| PU-20 | Koreksi presensi kelas perwalian        | Wali Kelas                                          |
+| PU-21 | Pengumuman kelas                        | Wali Kelas                                          |
+| PA-01 | Kelas kegiatan saya                     | Pembina                                             |
+| PA-02 | Buat pengumuman                         | Admin, Kepala Sekolah, Pembina, Guru, Pengurus OSIS |
+| PA-03 | Dasbor pemantauan                       | Kepala Sekolah, Admin                               |
+| PA-04 | Rekap dan laporan                       | Kepala Sekolah, Admin                               |
+| PA-05 | Jurnal mengajar seluruh guru            | Kepala Sekolah, Admin                               |
+| PA-06 | Area absensi (tampilan sederhana)       | Kepala Sekolah                                      |
+| PA-07 | Data guru dan pegawai                   | Admin                                               |
+| PA-08 | Data siswa dan kelas                    | Admin                                               |
+| PA-09 | Impor Excel                             | Admin                                               |
+| PA-10 | Akun, peran, dan perangkat              | Admin                                               |
+| PA-11 | Kelola jadwal pelajaran                 | Admin                                               |
+| PA-12 | Pengaturan jam sekolah dan waktu sholat | Admin                                               |
+| PA-13 | Kalender akademik                       | Admin                                               |
+| PA-14 | Kelola kelas kegiatan dan sesi          | Admin                                               |
+| PA-15 | Persetujuan pengajuan guru dan pegawai  | Admin                                               |
+| PA-16 | Riwayat aktivitas                       | Admin, Super Admin                                  |
+| PA-17 | Penggambaran area absensi               | Super Admin                                         |
+| PA-18 | Akun admin dan kepala sekolah           | Super Admin                                         |

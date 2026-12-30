@@ -75,6 +75,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('jurnal/{journal}', [JournalController::class, 'update'])->name('journals.update');
     Route::delete('jurnal/{journal}', [JournalController::class, 'destroy'])->name('journals.destroy');
     Route::post('pengumuman', [AnnouncementController::class, 'store'])->middleware('throttle:10,1')->name('announcements.store');
+    Route::get('pengumuman/buat', [PanelAnnouncementController::class, 'create'])->name('announcements.create');
     Route::get('pengumuman/{announcement}/gambar', [AnnouncementController::class, 'image'])->name('announcements.image');
     Route::delete('pengumuman/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
@@ -112,16 +113,19 @@ Route::middleware(['auth'])->group(function () {
     Route::post('panel/kegiatan', [ActivityController::class, 'store'])->name('panel.activities.store');
     Route::put('panel/kegiatan/{activity}', [ActivityController::class, 'update'])->name('panel.activities.update');
     Route::put('panel/kegiatan/{activity}/anggota', [ActivityController::class, 'syncMembers'])->name('panel.activities.members');
+    Route::delete('panel/kegiatan/{activity}', [ActivityController::class, 'destroy'])->name('panel.activities.destroy');
+    Route::delete('panel/kegiatan/sesi/{session}', [ActivityController::class, 'destroySession'])->name('panel.activities.sessions.destroy');
     Route::post('panel/kegiatan/{activity}/sesi', [ActivityController::class, 'storeSession'])->name('panel.activities.sessions.store');
 
     Route::get('panel/guru', [PeopleController::class, 'staff'])->name('panel.staff.index');
     Route::get('panel/siswa', [PeopleController::class, 'students'])->name('panel.students.index');
-    Route::post('panel/orang/{kind}', [PeopleController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.people.store');
+    Route::post('panel/orang/{kind}', [PeopleController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa', 'pembina'])->name('panel.people.store');
     Route::get('panel/impor/{kind}/templat', [PeopleImportController::class, 'template'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.import.template');
     Route::post('panel/impor/{kind}', [PeopleImportController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->middleware('throttle:10,1')->name('panel.import.store');
     Route::put('panel/orang/{user}', [PeopleController::class, 'update'])->name('panel.people.update');
     Route::get('panel/akun-admin', [AdminAccountController::class, 'index'])->name('panel.admins.index');
     Route::post('panel/akun-admin', [AdminAccountController::class, 'store'])->name('panel.admins.store');
+    Route::put('panel/akun-admin/{user}/nama', [AdminAccountController::class, 'rename'])->name('panel.admins.rename');
     Route::put('panel/akun-admin/{user}/peran', [AdminAccountController::class, 'updateRole'])->name('panel.admins.role');
     Route::put('panel/akun/{user}', [PeopleController::class, 'updateAccount'])->name('panel.accounts.update');
     Route::delete('panel/akun/{user}', [PeopleController::class, 'destroy'])->name('panel.accounts.destroy');
@@ -135,12 +139,16 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('panel/tahun-ajaran', [ClassController::class, 'storeYear'])->name('panel.years.store');
     Route::put('panel/tahun-ajaran/{year}/aktifkan', [ClassController::class, 'activateYear'])->name('panel.years.activate');
+    Route::post('panel/tahun-ajaran/{year}/salin-kelas', [ClassController::class, 'copyClasses'])->name('panel.years.copy-classes');
     Route::delete('panel/tahun-ajaran/{year}', [ClassController::class, 'destroyYear'])->name('panel.years.destroy');
     Route::get('panel/kelas/templat', [ClassController::class, 'classTemplate'])->name('panel.classes.template');
     Route::post('panel/kelas/impor', [ClassController::class, 'importClasses'])->middleware('throttle:10,1')->name('panel.classes.import');
     Route::post('panel/kelas', [ClassController::class, 'storeClass'])->name('panel.classes.store');
     Route::put('panel/kelas/{class}', [ClassController::class, 'updateClass'])->name('panel.classes.update');
+    Route::delete('panel/kelas/{class}', [ClassController::class, 'destroyClass'])->name('panel.classes.destroy');
     Route::post('panel/mapel', [ClassController::class, 'storeSubject'])->name('panel.subjects.store');
+    Route::put('panel/mapel/{subject}', [ClassController::class, 'updateSubject'])->name('panel.subjects.update');
+    Route::delete('panel/mapel/{subject}', [ClassController::class, 'destroySubject'])->name('panel.subjects.destroy');
     Route::get('panel/kenaikan-kelas', [PromotionController::class, 'index'])->name('panel.promotions.index');
     Route::post('panel/kenaikan-kelas', [PromotionController::class, 'open'])->name('panel.promotions.open');
     Route::delete('panel/kenaikan-kelas', [PromotionController::class, 'cancel'])->name('panel.promotions.cancel');
@@ -152,6 +160,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('panel/jadwal/templat', [ScheduleImportController::class, 'template'])->name('panel.schedules.template');
     Route::post('panel/jadwal/impor', [ScheduleImportController::class, 'store'])->middleware('throttle:10,1')->name('panel.schedules.import');
     Route::post('panel/kelas/{class}/jadwal', [ClassController::class, 'storeSchedule'])->name('panel.schedules.store');
+    Route::put('panel/jadwal/{schedule}', [ClassController::class, 'updateSchedule'])->name('panel.schedules.update');
     Route::delete('panel/jadwal/{schedule}', [ClassController::class, 'destroySchedule'])->name('panel.schedules.destroy');
 
     Route::get('panel/pengaturan', [SchoolSettingsController::class, 'index'])->name('panel.settings.index');

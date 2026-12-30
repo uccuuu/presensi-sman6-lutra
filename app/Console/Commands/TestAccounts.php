@@ -11,7 +11,6 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\RateLimiter;
 use OpenSpout\Writer\XLSX\Options;
 use OpenSpout\Writer\XLSX\Writer;
 
@@ -107,7 +106,7 @@ class TestAccounts extends Command
         $users = User::where('name', 'like', '%Uji%')->get();
         foreach ($users as $user) {
             $user->forceFill(['device_limit' => $limit])->save();
-            RateLimiter::clear(User::lockKey($user->username));
+            $user->unlock();
             if ($limit === 1) {
                 $user->devices()->delete();
             }
@@ -129,9 +128,9 @@ class TestAccounts extends Command
         if ($role === Role::WaliKelas) {
             $user->assignRole(Role::WaliKelas->value);
             $free = SchoolClass::inActiveYear()->whereNull('homeroom_teacher_id')->orderBy('grade')->orderBy('name')->first();
-            $free?->update(['homeroom_teacher_id' => $user->teacher?->id]);
+            $free?->setHomeroom($user->teacher);
             if (! $free) {
-                $this->warn('Semua kelas sudah punya wali kelas; akun uji wali kelas dibuat tanpa kelas perwalian.');
+                $this->warn('Semua kelas sudah punya wali kelas; pilih kelasnya di Data guru sebelum akun uji wali kelas dipakai.');
             }
         }
         if ($role === Role::Siswa && ! $class) {
@@ -185,6 +184,7 @@ class TestAccounts extends Command
             Role::Pembina => 'Pembina',
             Role::Pegawai => 'Tenaga kependidikan',
             Role::Siswa => 'Siswa',
+            Role::Osis => 'Pengurus OSIS',
         };
     }
 }

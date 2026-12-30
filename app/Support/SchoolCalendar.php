@@ -14,9 +14,7 @@ class SchoolCalendar
     {
         $day = SchoolDay::where('day', $date->isoWeekday())->where('is_active', true)->first();
 
-        $isHoliday = CalendarEvent::whereDate('date', $date->toDateString())
-            ->whereIn('type', ['libur', 'cuti_bersama'])
-            ->exists();
+        $isHoliday = CalendarEvent::holidays()->whereDate('date', $date->toDateString())->exists();
 
         return $isHoliday ? null : $day;
     }
