@@ -900,11 +900,25 @@ const SHIRT =
     'M0 360 L0 304 C6 276 30 262 62 254 L100 240 Q120 254 140 240 L178 254 C210 262 234 276 240 304 L240 360 Z';
 const FACE =
     'M80 130 C80 92 100 76 120 76 C140 76 160 92 160 130 C160 168 154 194 142 210 C134 220 127 224 120 224 C113 224 106 220 98 210 C86 194 80 168 80 130 Z';
+const CLOTH = '#F7F4EE';
+const CLOTH_SHADE = '#E6DFD2';
+const CLOTH_LINE = '#D6CEBF';
+
+/** Bayangan lembut di kedua bahu agar kain tidak tampak datar. */
+function ShoulderShade() {
+    return (
+        <path
+            d="M0 360 L0 304 C6 276 30 262 62 254 C40 268 22 296 14 360 Z M240 360 L240 304 C234 276 210 262 178 254 C200 268 218 296 226 360 Z"
+            fill={CLOTH_SHADE}
+            opacity=".55"
+        />
+    );
+}
 
 function PortraitBoy() {
     return (
         <>
-            {/* leher */}
+            {/* leher dengan bayangan dagu */}
             <path
                 d="M101 200 L139 200 L141 252 Q120 266 99 252 Z"
                 fill="#EDAE88"
@@ -913,83 +927,126 @@ function PortraitBoy() {
                 d="M102 214 Q120 240 138 214 L139 230 Q120 248 101 230 Z"
                 fill="#DE9A76"
             />
-            <path d={SHIRT} fill="#F7F4EE" />
-            <path
-                d="M62 254 C54 286 52 320 54 360 M178 254 C186 286 188 320 186 360"
-                stroke="#E3DCCF"
-                strokeWidth="2"
-                fill="none"
+            <path d={SHIRT} fill={CLOTH} />
+            <ShoulderShade />
+            {/* lipit kancing di bawah dasi */}
+            <path d="M120 286 L120 360" stroke={CLOTH_LINE} strokeWidth="1.5" />
+            {/* papan nama hitam */}
+            <rect
+                x="40"
+                y="298"
+                width="46"
+                height="12"
+                rx="2.5"
+                fill="#2B2C31"
             />
-            {/* papan nama dan saku berlogo OSIS */}
-            <rect x="40" y="300" width="44" height="11" rx="2" fill="#2F2F33" />
             <rect
                 x="46"
-                y="304.5"
-                width="32"
-                height="2"
-                rx="1"
-                fill="#E8E8E8"
+                y="302.5"
+                width="34"
+                height="1.8"
+                rx=".9"
+                fill="#F2F2F2"
             />
-            <path
-                d="M158 300 L204 300 L204 360 L158 360 Z"
-                fill="none"
-                stroke="#DDD5C7"
-                strokeWidth="2"
+            <rect
+                x="52"
+                y="305.6"
+                width="22"
+                height="1.3"
+                rx=".65"
+                fill="#BDBDC2"
             />
+            {/* saku dengan badge OSIS */}
             <path
-                d="M174 310 L188 310 L188 320 Q181 328 174 320 Z"
-                fill="#E5B52F"
-            />
-            <path
-                d="M177.5 313 L184.5 313 L184.5 319 Q181 323 177.5 319 Z"
-                fill="#7A4A21"
-            />
-            {/* dasi abu-abu */}
-            <path d="M114 260 L126 260 L124 276 L116 276 Z" fill="#6F7781" />
-            <path d="M116 276 L124 276 L131 360 L109 360 Z" fill="#8A929C" />
-            <path d="M120 278 L127 360" stroke="#7D858F" strokeWidth="2" />
-            {/* kerah */}
-            <path
-                d="M98 236 L118 262 L102 286 L82 248 Z M142 236 L122 262 L138 286 L158 248 Z"
-                fill="#FFFFFF"
-                stroke="#D9D2C4"
+                d="M156 304 L204 304 L204 352 Q180 358 156 352 Z"
+                fill="#F1ECE3"
+                stroke={CLOTH_LINE}
                 strokeWidth="1.5"
                 strokeLinejoin="round"
+            />
+            <path d="M156 314 L204 314" stroke={CLOTH_LINE} strokeWidth="1.2" />
+            <path
+                d="M173 318 L187 318 L187 328 Q180 336 173 328 Z"
+                fill="#E5B52F"
+                stroke="#C9971B"
+                strokeWidth=".8"
+            />
+            <path
+                d="M176.5 321 L183.5 321 L183.5 327 Q180 331 176.5 327 Z"
+                fill="#7A4A21"
+            />
+            {/* dasi abu-abu: simpul, badan, dan garis tengah */}
+            <path d="M120 266 L131 354 L120 360 L109 354 Z" fill="#7E8691" />
+            <path d="M120 270 L131 354 L120 360 Z" fill="#6E7680" />
+            <path d="M112 258 L128 258 L125 274 L115 274 Z" fill="#646C76" />
+            <path
+                d="M114 260 L126 260"
+                stroke="#7F8792"
+                strokeWidth="1.2"
+                strokeLinecap="round"
+            />
+            {/* pita kerah di belakang leher, lalu kerah yang terlipat rapi */}
+            <path
+                d="M98 240 Q120 256 142 240 L144 248 Q120 266 96 248 Z"
+                fill="#EDE7DC"
+            />
+            <path
+                d="M99 238 L116 262 L102 290 C94 278 87 264 82 250 Z M141 238 L124 262 L138 290 C146 278 153 264 158 250 Z"
+                fill="#FFFFFF"
+                stroke={CLOTH_LINE}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+            />
+            <path
+                d="M102 290 C98 282 94 274 90 266 M138 290 C142 282 146 274 150 266"
+                stroke="#EAE4D8"
+                strokeWidth="2"
+                strokeLinecap="round"
+                fill="none"
             />
             {/* telinga */}
             {[80, 160].map((x) => (
                 <g key={x}>
                     <ellipse cx={x} cy="152" rx="9" ry="15" fill={SKIN} />
-                    <ellipse
-                        cx={x}
-                        cy="152"
-                        rx="4.5"
-                        ry="9"
-                        fill={SKIN_SHADE}
+                    <path
+                        d={
+                            x < 120
+                                ? 'M82 142 C76 144 75 156 78 162 C80 164 82 163 82 160'
+                                : 'M158 142 C164 144 165 156 162 162 C160 164 158 163 158 160'
+                        }
+                        stroke={SKIN_SHADE}
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        fill="none"
                     />
                 </g>
             ))}
             <path d={FACE} fill={SKIN} />
-            {/* rambut pendek rapi dengan belahan samping */}
+            {/* rambut pendek rapi: belahan kiri, poni disisir ke kanan, cambang sampai atas telinga */}
             <path
-                d="M81.5 150 C72 100 88 62 121 60 C155 58 171 92 158.5 150 C157.5 132 156 117 151 103 C140 96 128 94 116 96 C106 98 98 100 92 100 C86.5 113 84 128 81.5 150 Z"
+                d="M80 152 C72 126 72 98 86 80 C100 64 124 60 144 64 C162 70 172 88 170 112 C169 128 165 140 160 152 C158 136 155 122 149 112 C142 104 132 101 122 102 C112 103 104 102 97 108 C90 116 84 132 80 152 Z"
                 fill="#2B1F1A"
             />
-            {/* belahan samping dan kilau rambut */}
             <path
-                d="M101 67 C99 78 96 89 92 99"
+                d="M97 108 C104 97 118 91 134 93 C143 94 149 100 151 110 C143 103 133 100 122 101 C112 102 104 103 97 108 Z"
+                fill="#33251E"
+            />
+            {/* garis belahan dan kilau tipis mengikuti arah sisiran */}
+            <path
+                d="M103 70 C99 82 97 95 97 108"
                 stroke="#120C09"
-                strokeWidth="1.6"
-                opacity=".7"
+                strokeWidth="1.4"
                 strokeLinecap="round"
                 fill="none"
+                opacity=".8"
             />
             <path
-                d="M106 70 C122 64 140 67 152 78 M112 82 C126 77 140 79 150 88"
-                stroke="#4E3A2F"
-                strokeWidth="2.5"
+                d="M112 72 C128 66 148 70 160 84 M110 84 C126 79 144 82 156 94"
+                stroke="#5A463A"
+                strokeWidth="1.8"
                 strokeLinecap="round"
                 fill="none"
+                opacity=".7"
             />
             <Face girl={false} />
         </>
@@ -999,46 +1056,67 @@ function PortraitBoy() {
 function PortraitGirl() {
     return (
         <>
-            <path d={SHIRT} fill="#F7F4EE" />
-            {/* jilbab putih: pas di kepala, melingkar di bawah dagu, jatuh di bahu sampai dada */}
+            <path d={SHIRT} fill={CLOTH} />
+            <ShoulderShade />
+            {/* jilbab putih: pas di kepala, terlipat rapi di bawah dagu, jatuh menutup dada */}
             <path
-                d="M120 66 C151 66 170 90 170 134 C171 170 168 198 161 220 C180 238 207 250 223 264 C235 276 240 290 240 304 L240 326 Q182 348 120 350 Q58 348 0 326 L0 304 C0 290 5 276 17 264 C33 250 60 238 79 220 C72 198 69 170 70 134 C70 90 89 66 120 66 Z"
-                fill="#F4F1EA"
+                d="M120 70 C150 70 168 92 168 132 C168 160 166 186 160 204 C154 222 188 238 206 258 C214 272 216 290 214 312 Q170 344 120 346 Q70 344 26 312 C24 290 26 272 34 258 C52 238 86 222 80 204 C74 186 72 160 72 132 C72 92 90 70 120 70 Z"
+                fill="#F5F2EB"
+            />
+            {/* bayangan sisi kepala dan tepi bawah kain */}
+            <path
+                d="M72 132 C72 160 74 186 80 204 C86 222 52 238 34 258 C54 242 82 228 90 206 C84 186 80 160 72 132 Z M168 132 C168 160 166 186 160 204 C154 222 188 238 206 258 C186 242 158 228 150 206 C156 186 160 160 168 132 Z"
+                fill={CLOTH_SHADE}
             />
             <path
-                d="M0 326 Q58 348 120 350 Q182 348 240 326"
-                stroke="#DDD5C6"
-                strokeWidth="2.5"
-                fill="none"
-            />
-            {/* lipatan kain di bawah dagu dan di bahu */}
-            <path
-                d="M96 214 C103 234 111 242 120 243 C129 242 137 234 144 214 C143 232 134 248 120 251 C106 248 97 232 96 214 Z"
-                fill="#ECE6DB"
-            />
-            <path
-                d="M82 232 C70 262 60 296 54 340 M158 232 C170 262 180 296 186 340 M104 256 C100 286 97 314 96 348 M136 256 C140 286 143 314 144 348"
-                stroke="#E3DCCF"
+                d="M26 312 Q70 344 120 346 Q170 344 214 312"
+                stroke={CLOTH_LINE}
                 strokeWidth="2"
                 strokeLinecap="round"
                 fill="none"
             />
+            {/* kilau di puncak kepala */}
             <path
-                d="M74 150 C76 184 82 206 92 220 M166 150 C164 184 158 206 148 220"
-                stroke="#ECE6DB"
-                strokeWidth="1.6"
+                d="M98 84 C108 77 132 77 142 84"
+                stroke="#FFFFFF"
+                strokeWidth="5"
+                strokeLinecap="round"
+                fill="none"
+                opacity=".9"
+            />
+            {/* lipatan kain dari bawah dagu ke dada */}
+            <path
+                d="M98 226 C108 246 132 246 142 226 C138 250 128 262 120 264 C112 262 102 250 98 226 Z"
+                fill={CLOTH_SHADE}
+            />
+            <path
+                d="M92 238 C86 262 80 288 76 320 M148 238 C154 262 160 288 164 320 M112 266 C110 288 108 310 108 336 M128 266 C130 288 132 310 132 336"
+                stroke={CLOTH_SHADE}
+                strokeWidth="2.2"
                 strokeLinecap="round"
                 fill="none"
             />
-            {/* ciput tipis di tepi wajah */}
+            {/* tepi kain yang membingkai wajah */}
             <path
-                d="M85 136 C85 99 101 83 120 83 C139 83 155 99 155 136 C155 169 149 194 137 208 C130 216 125 219 120 219 C115 219 110 216 103 208 C91 194 85 169 85 136 Z"
-                fill="#E9E3D8"
+                d="M84 136 C84 98 100 82 120 82 C140 82 156 98 156 136 C156 170 150 196 138 210 C131 219 125 222 120 222 C115 222 109 219 102 210 C90 196 84 170 84 136 Z"
+                fill={CLOTH_SHADE}
             />
             <path
                 d="M88 134 C88 102 103 88 120 88 C137 88 152 102 152 134 C152 166 146 190 135 204 C129 211 124 214 120 214 C116 214 111 211 105 204 C94 190 88 166 88 134 Z"
                 fill={SKIN}
             />
+            {/* bayangan tipis kain di dahi */}
+            <path
+                d="M94 108 C104 96 136 96 146 108"
+                stroke={SKIN_SHADE}
+                strokeWidth="2"
+                strokeLinecap="round"
+                fill="none"
+                opacity=".5"
+            />
+            {/* peniti kecil di bawah dagu */}
+            <circle cx="120" cy="230" r="3" fill="#D7CFC0" />
+            <circle cx="119.2" cy="229.2" r="1" fill="#FFFFFF" />
             <Face girl />
         </>
     );
