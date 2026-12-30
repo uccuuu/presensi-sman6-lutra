@@ -59,9 +59,6 @@ class CardImageController extends Controller
             Storage::disk('local')->delete($old);
         }
 
-        $message = self::LABELS[$part].' kartu pelajar '.($path ? 'disimpan' : 'dihapus');
-        activity('pengaturan')->causedBy($request->user())->log($message);
-
-        return $this->success($message.'.');
+        return $this->recorded($request, 'pengaturan', self::LABELS[$part].' kartu pelajar '.($path ? 'disimpan' : 'dihapus'));
     }
 }

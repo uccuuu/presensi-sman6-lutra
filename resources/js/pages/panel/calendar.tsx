@@ -253,7 +253,8 @@ export default function Calendar({
                 <DialogContent>
                     <DialogTitle>Tambah agenda</DialogTitle>
                     <DialogDescription>
-                        Libur dan cuti bersama tidak dihitung alpa.
+                        Libur dan cuti bersama tidak dihitung alpa. Untuk libur
+                        panjang, isi tanggal sampai.
                     </DialogDescription>
                     {adding && (
                         <EventForm
@@ -295,15 +296,24 @@ function EventForm({ date, onDone }: { date: string; onDone: () => void }) {
         >
             {({ processing, errors }) => (
                 <>
-                    <Field id="date" label="Tanggal" error={errors.date}>
-                        <Input
-                            id="date"
-                            name="date"
-                            type="date"
-                            defaultValue={date}
-                            required
-                        />
-                    </Field>
+                    <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+                        <Field id="date" label="Tanggal" error={errors.date}>
+                            <Input
+                                id="date"
+                                name="date"
+                                type="date"
+                                defaultValue={date}
+                                required
+                            />
+                        </Field>
+                        <Field
+                            id="ends_on"
+                            label="Sampai (opsional)"
+                            error={errors.ends_on}
+                        >
+                            <Input id="ends_on" name="ends_on" type="date" />
+                        </Field>
+                    </div>
                     <div className="grid gap-2">
                         <span className="text-sm leading-none font-medium">
                             Jenis

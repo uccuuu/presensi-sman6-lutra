@@ -55,7 +55,7 @@ class JournalAnnouncementTest extends TestCase
     public function test_teacher_writes_and_edits_only_own_journal()
     {
         $teacher = $this->teacher();
-        $this->classA->schedules()->create(['teacher_id' => $teacher->teacher?->id, 'subject_id' => Subject::create(['name' => 'Matematika'])->id, 'day' => 1, 'period' => 2, 'starts_at' => '08:15', 'ends_at' => '09:00']);
+        $this->classA->schedules()->create(['teacher_id' => $teacher->teacher?->id, 'subject_id' => Subject::create(['name' => 'Matematika'])->id, 'day' => min(6, today()->isoWeekday()), 'period' => 2, 'starts_at' => '08:15', 'ends_at' => '09:00']);
         $this->actingAs($teacher)->post(route('journals.store'), ['date' => today()->toDateString(), 'school_class_id' => $this->classB->id, 'period' => 1, 'material' => 'x'])
             ->assertSessionHasErrors('school_class_id');
         $entry = ['date' => today()->toDateString(), 'school_class_id' => $this->classA->id, 'period' => 2, 'material' => 'Persamaan kuadrat'];
@@ -63,6 +63,12 @@ class JournalAnnouncementTest extends TestCase
         $this->actingAs($teacher)->post(route('journals.store'), $entry)->assertSessionHasNoErrors();
         $journal = Journal::firstOrFail();
         $this->assertSame($teacher->teacher?->id, $journal->teacher_id);
+        $this->assertSame(today()->isSunday() ? null : 'Matematika', $journal->subject?->name);
+
+        // Satu jam pelajaran satu jurnal; jurnalnya sendiri tetap bisa diubah.
+        $this->actingAs($teacher)->post(route('journals.store'), $entry)->assertSessionHasErrors('period');
+        $this->actingAs($teacher)->put(route('journals.update', $journal), [...$entry, 'material' => 'Akar persamaan'])->assertSessionHasNoErrors();
+        $this->assertSame('Akar persamaan', $journal->fresh()?->material);
 
         $this->actingAs($this->teacher())->put(route('journals.update', $journal), $entry)->assertForbidden();
         $this->actingAs($teacher)->post(route('journals.store'), [...$entry, 'date' => today()->addDay()->toDateString()])->assertSessionHasErrors('date');

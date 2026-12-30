@@ -160,7 +160,7 @@ class AttendanceReport
     }
 
     /** Persen satu desimal; tanpa data (mis. belum ada hari sekolah) kosong, bukan 0%. */
-    private static function percent(int $part, int $whole): ?float
+    public static function percent(int $part, int $whole): ?float
     {
         return $whole > 0 ? round($part / $whole * 100, 1) : null;
     }

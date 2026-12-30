@@ -60,12 +60,11 @@ class AppServiceProvider extends ServiceProvider
     protected function configureGates(): void
     {
         // Area dasar dan perluasannya: Super Admin dan Kepala Sekolah (FR-AREA-01, FR-AREA-03, FR-AREA-05).
-        Gate::define('draw-area', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::KepalaSekolah->value]));
+        Gate::define('manage-area', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::KepalaSekolah->value]));
         // Data, akun, dan perangkat: Super Admin dan Admin. Jadwal, pengaturan, kalender, dan kegiatan: Admin.
         Gate::define('manage-accounts', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value]));
         Gate::define('manage-school', fn (User $user) => $user->hasRole(Role::Admin->value));
         Gate::define('attend', fn (User $user) => $user->hasAnyRole(Role::ATTENDEES));
-        Gate::define('adjust-area', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::KepalaSekolah->value]));
     }
 
     protected function configureDefaults(): void

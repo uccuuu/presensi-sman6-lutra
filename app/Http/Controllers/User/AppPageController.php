@@ -138,12 +138,11 @@ class AppPageController extends Controller
             ->when($classId, fn ($q) => $q->where('school_class_id', $classId), fn ($q) => $q->where('teacher_id', $teacherId ?? 0)->inActiveYear())
             ->with(['subject:id,name', 'teacher.user:id,name', 'schoolClass:id,name'])
             ->orderBy('day')->orderBy('period')->get()
-            ->map(fn ($s) => [
+            ->map(fn (Schedule $s) => [
                 'id' => $s->id,
                 'day' => $s->day,
                 'period' => $s->period,
-                'starts_at' => $s->starts_at ? substr($s->starts_at, 0, 5) : null,
-                'ends_at' => $s->ends_at ? substr($s->ends_at, 0, 5) : null,
+                ...$s->hours(),
                 'subject' => $s->subject->name ?? '',
                 'teacher' => $s->teacher->user->name ?? '',
                 'class' => $s->schoolClass->name ?? '',
@@ -299,8 +298,7 @@ class AppPageController extends Controller
                 'class' => $s->schoolClass->name ?? '',
                 'subject' => $s->subject->name ?? '',
                 'period' => $s->period,
-                'starts_at' => $s->starts_at ? substr($s->starts_at, 0, 5) : null,
-                'ends_at' => $s->ends_at ? substr($s->ends_at, 0, 5) : null,
+                ...$s->hours(),
                 'journal' => $filled->contains(fn ($j) => $j->school_class_id === $s->school_class_id && $j->period === $s->period),
             ])->all();
     }

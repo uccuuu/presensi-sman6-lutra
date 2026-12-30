@@ -161,7 +161,6 @@ class ReportController extends Controller
             'activity_id' => [$preview ? 'nullable' : 'required_if:group,kegiatan', 'nullable', 'integer', 'exists:activities,id'],
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from', 'before_or_equal:'.Carbon::parse($from)->addYear()->toDateString()],
-            'format' => ['nullable', 'in:xlsx'],
         ]);
     }
 

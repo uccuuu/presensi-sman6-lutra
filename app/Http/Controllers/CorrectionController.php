@@ -9,6 +9,7 @@ use App\Models\PrayerWindow;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\ClassAccess;
+use App\Support\SchoolCalendar;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +34,9 @@ class CorrectionController extends Controller
         abort_unless($this->canCorrectDaily($request->user(), $target, $date), 403);
 
         $status = DailyStatus::firstOrNew(['user_id' => $target->id, 'date' => $date->toDateString()]);
+        if (! $status->exists && ! SchoolCalendar::schoolDay($date)) {
+            throw ValidationException::withMessages(['date' => 'Tanggal itu bukan hari sekolah, jadi tidak ada presensi yang dikoreksi.']);
+        }
         $old = $status->only(['status', 'late_minutes']);
         $status->fill([
             'status' => $data['status'],

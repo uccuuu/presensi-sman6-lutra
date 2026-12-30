@@ -53,7 +53,8 @@ pengelola aplikasi.
       tangan** dan **stempel** berformat PNG atau WebP (latar transparan,
       maksimal 2 MB).
 2. **Kalender (`/panel/kalender`):**
-    - Tambahkan tanggal **Libur**, **Cuti bersama**, dan **Kokurikuler**.
+    - Tambahkan tanggal **Libur**, **Cuti bersama**, dan **Kokurikuler**. Libur
+      panjang cukup diisi sekali dengan tanggal **Sampai** (paling lama 60 hari).
     - Bila hari libur mendadak baru ditambahkan setelah jam pulang, sistem
       otomatis menghapus tanda alpa dan tidak sholat otomatis pada tanggal
       tersebut. Sebaliknya, bila tanda libur pada tanggal yang sudah lewat

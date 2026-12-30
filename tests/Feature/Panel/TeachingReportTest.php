@@ -131,7 +131,7 @@ class TeachingReportTest extends TestCase
     {
         [$rina, $budi] = $this->week();
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
-        $query = ['group' => 'kbm', 'from' => '2027-01-04', 'to' => '2027-01-31', 'format' => 'xlsx'];
+        $query = ['group' => 'kbm', 'from' => '2027-01-04', 'to' => '2027-01-31'];
 
         $this->actingAs($kepsek)->get(route('panel.reports.attendance', $query))->assertRedirect();
         $this->assertSame('error', session('inertia.flash_data')['toast']['type'] ?? null);
