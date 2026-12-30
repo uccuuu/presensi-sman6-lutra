@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/sheet';
 import {
     ATTENDING_ROLES,
+    panelBarMenu,
     panelMenu,
     panelRoleLabel,
 } from '@/layouts/panel-nav';
@@ -22,7 +23,6 @@ import { backHref, canGoBack } from '@/lib/back';
 import { cn } from '@/lib/utils';
 import {
     beranda,
-    dashboard,
     guide,
     history,
     homeroom,
@@ -51,9 +51,6 @@ type Props = {
     panel?: boolean;
     children: ReactNode;
 };
-
-// Peran yang punya panel; pembina yang juga guru pindah ke Kegiatan saya.
-const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin', 'pembina'];
 
 /** Menu sesuai peran (PU-03): siswa dan pegawai melihat Riwayat, guru Jurnal, wali kelas Kelas. */
 function useNav() {
@@ -107,7 +104,7 @@ function useNav() {
     return {
         bottom,
         side,
-        isLeader: roles.some((role) => LEADER_ROLES.includes(role)),
+        panelHome: panelMenu(roles)[0]?.href,
     };
 }
 
@@ -277,7 +274,7 @@ function NotificationBell() {
 /** Tablet (md): rel ikon sempit seperti Stitch PU-03 768 px. Laptop (lg): menu samping lengkap seperti PU-03 1280 px. */
 function SideNav() {
     const isActive = useIsActive();
-    const { side, isLeader } = useNav();
+    const { side, panelHome } = useNav();
 
     return (
         <aside className="sticky top-0 hidden h-svh w-[calc(7rem+env(safe-area-inset-left))] shrink-0 flex-col items-center gap-4 overflow-y-auto border-r border-border bg-card pt-[calc(1rem+env(safe-area-inset-top))] pr-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] min-[600px]:flex min-[840px]:w-[calc(16rem+env(safe-area-inset-left))] min-[840px]:items-stretch min-[840px]:pr-4 min-[840px]:pl-[calc(1rem+env(safe-area-inset-left))]">
@@ -322,9 +319,9 @@ function SideNav() {
                     </Link>
                 ))}
             </nav>
-            {isLeader && (
+            {panelHome && (
                 <Link
-                    href={dashboard.url()}
+                    href={panelHome}
                     className="mt-auto flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-md border border-border px-1 text-label-sm text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:text-label-md"
                 >
                     <Icon name="swap_horiz" />
@@ -400,7 +397,7 @@ function PanelSideNav() {
             <div className="flex items-center justify-center gap-3 min-[840px]:justify-start min-[840px]:px-1">
                 <SchoolLogo className="h-11 w-auto shrink-0" />
                 <div className="hidden min-w-0 min-[840px]:block">
-                    <p className="truncate text-label-md">SMAN 6 Luwu Utara</p>
+                    <p className="truncate text-label-md">SIMANEM</p>
                     <p className="truncate text-sm font-medium text-muted-foreground">
                         {panelRoleLabel(roles)}
                     </p>
@@ -512,7 +509,7 @@ function PanelBottomNav() {
     // Tutup daftar menu saat halaman berganti.
     useEffect(() => setOpen(false), [url]);
 
-    const shown = menu.slice(0, 4);
+    const shown = panelBarMenu(roles);
     const cols = [
         'grid-cols-1',
         'grid-cols-2',
@@ -576,7 +573,7 @@ function PanelBottomNav() {
                         <SchoolLogo className="h-11 w-auto shrink-0" />
                         <div className="min-w-0">
                             <SheetTitle className="truncate text-label-lg">
-                                SMAN 6 Luwu Utara
+                                SIMANEM
                             </SheetTitle>
                             <SheetDescription className="truncate text-sm font-medium">
                                 {panelRoleLabel(roles)}

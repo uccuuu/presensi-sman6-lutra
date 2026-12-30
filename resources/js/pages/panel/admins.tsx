@@ -36,7 +36,7 @@ import {
     resetPassword,
     update as updateAccount,
 } from '@/routes/panel/accounts';
-import { role as updateRole, store } from '@/routes/panel/admins';
+import { rename, role as updateRole, store } from '@/routes/panel/admins';
 
 type RoleName = 'super_admin' | 'admin' | 'kepala_sekolah';
 type Account = {
@@ -46,7 +46,7 @@ type Account = {
     role: RoleName;
     is_active: boolean;
 };
-type Action = 'role' | 'password' | 'devices' | 'active';
+type Action = 'name' | 'role' | 'password' | 'devices' | 'active';
 
 const ROLES: Record<RoleName, [string, IconName]> = {
     super_admin: ['Super Admin', 'manage_accounts'],
@@ -69,8 +69,17 @@ function RoleChip({ role }: { role: RoleName }) {
     );
 }
 
-/** Akun admin dan kepala sekolah, khusus Super Admin (PA-18, FR-AUTH-06). */
-export default function Admins({ users }: { users: Account[] }) {
+/** Akun pimpinan (PA-18, FR-AUTH-06): Super Admin mengelola admin dan kepala sekolah, Admin hanya kepala sekolah. */
+export default function Admins({
+    users,
+    canManageAdmins,
+}: {
+    users: Account[];
+    canManageAdmins: boolean;
+}) {
+    const principalActive = users.some(
+        (account) => account.role === 'kepala_sekolah' && account.is_active,
+    );
     const [adding, setAdding] = useState(false);
     const [target, setTarget] = useState<{
         account: Account;
@@ -98,7 +107,10 @@ export default function Admins({ users }: { users: Account[] }) {
                 <DropdownMenuContent align="end" className="min-w-52">
                     {(
                         [
-                            ['role', 'Ubah peran', 'swap_horiz'],
+                            ['name', 'Ubah nama', 'edit'],
+                            ...(canManageAdmins
+                                ? [['role', 'Ubah peran', 'swap_horiz']]
+                                : []),
                             ['password', 'Reset kata sandi', 'lock'],
                             ['devices', 'Reset perangkat', 'smartphone'],
                             [
@@ -129,15 +141,30 @@ export default function Admins({ users }: { users: Account[] }) {
         );
 
     return (
-        <UserLayout title="Akun admin dan kepala sekolah" panel>
-            <Button
-                type="button"
-                className="min-[840px]:self-end"
-                onClick={() => setAdding(true)}
-            >
-                <Icon name="add" />
-                Tambah akun
-            </Button>
+        <UserLayout
+            title={
+                canManageAdmins
+                    ? 'Akun admin dan kepala sekolah'
+                    : 'Akun kepala sekolah'
+            }
+            panel
+        >
+            {canManageAdmins || !principalActive ? (
+                <Button
+                    type="button"
+                    className="min-[840px]:self-end"
+                    onClick={() => setAdding(true)}
+                >
+                    <Icon name="add" />
+                    {canManageAdmins ? 'Tambah akun' : 'Tambah kepala sekolah'}
+                </Button>
+            ) : (
+                <p className="text-sm font-medium text-muted-foreground">
+                    Sekolah hanya punya satu akun kepala sekolah. Bila kepala
+                    sekolah berganti, nonaktifkan akun lama lalu tambahkan yang
+                    baru.
+                </p>
+            )}
 
             <ul className="flex flex-col gap-2 min-[840px]:hidden">
                 {users.map((account) => (
@@ -209,10 +236,14 @@ export default function Admins({ users }: { users: Account[] }) {
 
             <Dialog open={adding} onOpenChange={setAdding}>
                 <DialogContent>
-                    <DialogTitle>Tambah akun</DialogTitle>
+                    <DialogTitle>
+                        {canManageAdmins
+                            ? 'Tambah akun'
+                            : 'Tambah kepala sekolah'}
+                    </DialogTitle>
                     <DialogDescription>
-                        Sandi awal ditampilkan sekali dan wajib diganti saat
-                        masuk pertama.
+                        Sandi awal hanya ditampilkan sekali setelah disimpan.
+                        Pemilik akun bisa menggantinya di Akun saya.
                     </DialogDescription>
                     <Form
                         {...store.form()}
@@ -246,7 +277,18 @@ export default function Admins({ users }: { users: Account[] }) {
                                         autoCapitalize="none"
                                     />
                                 </Field>
-                                <RoleField error={errors.role} />
+                                {canManageAdmins ? (
+                                    <RoleField error={errors.role} />
+                                ) : (
+                                    <>
+                                        <input
+                                            type="hidden"
+                                            name="role"
+                                            value="kepala_sekolah"
+                                        />
+                                        <InputError message={errors.role} />
+                                    </>
+                                )}
                                 <FormActions
                                     processing={processing}
                                     onCancel={() => setAdding(false)}
@@ -254,6 +296,48 @@ export default function Admins({ users }: { users: Account[] }) {
                             </>
                         )}
                     </Form>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog
+                open={target?.action === 'name'}
+                onOpenChange={(open) => !open && close()}
+            >
+                <DialogContent>
+                    <DialogTitle>Ubah nama</DialogTitle>
+                    <DialogDescription>
+                        Username {target?.account.username} tidak berubah.
+                    </DialogDescription>
+                    {target && (
+                        <Form
+                            {...rename.form(target.account.id)}
+                            options={{ preserveScroll: true }}
+                            onSuccess={close}
+                            className="flex flex-col gap-4"
+                        >
+                            {({ processing, errors }) => (
+                                <>
+                                    <Field
+                                        id="new-name"
+                                        label="Nama lengkap beserta gelar"
+                                        error={errors.name}
+                                    >
+                                        <Input
+                                            id="new-name"
+                                            name="name"
+                                            defaultValue={target.account.name}
+                                            maxLength={150}
+                                            required
+                                        />
+                                    </Field>
+                                    <FormActions
+                                        processing={processing}
+                                        onCancel={close}
+                                    />
+                                </>
+                            )}
+                        </Form>
+                    )}
                 </DialogContent>
             </Dialog>
 
@@ -294,7 +378,7 @@ export default function Admins({ users }: { users: Account[] }) {
             <ConfirmDialog
                 open={target?.action === 'password'}
                 title={`Reset kata sandi ${target?.account.name ?? ''}?`}
-                description="Sandi lama tidak berlaku lagi. Sandi awal baru ditampilkan sekali dan wajib diganti saat masuk."
+                description="Sandi lama tidak berlaku lagi. Sandi awal baru hanya ditampilkan sekali."
                 confirm="Reset sandi"
                 onCancel={close}
                 onConfirm={() =>

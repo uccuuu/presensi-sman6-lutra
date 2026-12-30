@@ -12,9 +12,15 @@ export async function shrinkImage(
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(bitmap.width * ratio);
     canvas.height = Math.round(bitmap.height * ratio);
-    canvas
-        .getContext('2d')
-        ?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const context = canvas.getContext('2d');
+
+    if (context) {
+        // JPEG tanpa transparansi: bagian bening PNG menjadi putih, bukan hitam.
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    }
+
     bitmap.close();
     const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, 'image/jpeg', 0.9),

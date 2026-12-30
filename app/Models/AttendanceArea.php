@@ -67,10 +67,4 @@ class AttendanceArea extends Model
 
         return $polygon->contains(new Coordinate($lat, $lng)) ? -$nearest : $nearest;
     }
-
-    /** Titik berada di area dasar ditambah perluasan dari Kepala Sekolah (FR-ATT-02). */
-    public function contains(float $lat, float $lng): bool
-    {
-        return $this->distanceToEdge($lat, $lng) <= $this->expansion_m;
-    }
 }

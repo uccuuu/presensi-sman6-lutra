@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
+import { FileImportDialog } from '@/components/panel/file-import-dialog';
 import {
     ConfirmDialog,
     DeleteButton,
+    EditButton,
     FormActions,
     TD,
     TH,
@@ -28,19 +30,32 @@ import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import {
     destroy,
+    importMethod,
     index,
     store as storeSchedule,
+    template,
+    update as updateSchedule,
 } from '@/routes/panel/schedules';
 import { index as students } from '@/routes/panel/students';
-import { store as storeSubject } from '@/routes/panel/subjects';
+import {
+    destroy as destroySubject,
+    store as storeSubject,
+    update as updateSubject,
+} from '@/routes/panel/subjects';
 
 type Option = { id: number; name: string };
+
+/** "07:30–08:15", atau kosong bila waktu jam pelajaran belum diisi sekolah. */
+const time = (item: Schedule) =>
+    item.starts_at ? `${item.starts_at}–${item.ends_at}` : '';
 type Schedule = {
     id: number;
     day: number;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
+    subject_id: number;
+    teacher_id: number;
     subject: string;
     teacher: string;
 };
@@ -63,8 +78,12 @@ export default function Schedules({
 }) {
     const today = new Date().getDay();
     const [day, setDay] = useState(today >= 1 && today <= 6 ? today : 1);
-    const [adding, setAdding] = useState(false);
+    const [editing, setEditing] = useState<Schedule | 'new' | null>(null);
+    const current = editing === 'new' ? null : editing;
     const [subjectsOpen, setSubjectsOpen] = useState(false);
+    const [subject, setSubject] = useState<Option | null>(null); // yang sedang diubah namanya
+    const [removingSubject, setRemovingSubject] = useState<Option | null>(null);
+    const [importing, setImporting] = useState(false);
     const [removing, setRemoving] = useState<Schedule | null>(null);
     const className = classes.find((item) => item.id === classId)?.name;
     const rows = schedules.filter((item) => item.day === day);
@@ -124,7 +143,15 @@ export default function Schedules({
                             <Icon name="menu_book" />
                             Mata pelajaran
                         </Button>
-                        <Button type="button" onClick={() => setAdding(true)}>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setImporting(true)}
+                        >
+                            <Icon name="upload_file" />
+                            Impor jadwal
+                        </Button>
+                        <Button type="button" onClick={() => setEditing('new')}>
                             <Icon name="add" />
                             Tambah jadwal
                         </Button>
@@ -164,7 +191,7 @@ export default function Schedules({
                     <Button
                         type="button"
                         className="mt-2"
-                        onClick={() => setAdding(true)}
+                        onClick={() => setEditing('new')}
                     >
                         <Icon name="add" />
                         Tambah jadwal
@@ -186,10 +213,15 @@ export default function Schedules({
                                         {item.subject}
                                     </p>
                                     <p className="truncate text-sm font-medium text-muted-foreground">
-                                        {item.starts_at}–{item.ends_at} ·{' '}
-                                        {item.teacher}
+                                        {[time(item), item.teacher]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </p>
                                 </div>
+                                <EditButton
+                                    label={`Ubah jam ke-${item.period}`}
+                                    onClick={() => setEditing(item)}
+                                />
                                 <DeleteButton
                                     label={`Hapus jam ke-${item.period}`}
                                     onClick={() => setRemoving(item)}
@@ -222,13 +254,22 @@ export default function Schedules({
                                         'whitespace-nowrap text-muted-foreground tabular-nums',
                                     )}
                                 >
-                                    {item.starts_at}–{item.ends_at}
+                                    {time(item) || '-'}
                                 </td>
                                 <td className={cn(TD, 'text-base font-medium')}>
                                     {item.subject}
                                 </td>
                                 <td className={TD}>{item.teacher}</td>
-                                <td className={cn(TD, 'py-1 text-right')}>
+                                <td
+                                    className={cn(
+                                        TD,
+                                        'py-1 text-right whitespace-nowrap',
+                                    )}
+                                >
+                                    <EditButton
+                                        label={`Ubah jam ke-${item.period}`}
+                                        onClick={() => setEditing(item)}
+                                    />
                                     <DeleteButton
                                         label={`Hapus jam ke-${item.period}`}
                                         onClick={() => setRemoving(item)}
@@ -240,14 +281,21 @@ export default function Schedules({
                 </>
             )}
 
-            <Dialog open={adding} onOpenChange={setAdding}>
+            <Dialog
+                open={editing !== null}
+                onOpenChange={(open) => !open && setEditing(null)}
+            >
                 <DialogContent>
-                    <DialogTitle>Tambah jadwal</DialogTitle>
+                    <DialogTitle>
+                        {current ? 'Ubah jadwal' : 'Tambah jadwal'}
+                    </DialogTitle>
                     <DialogDescription>Kelas {className}</DialogDescription>
                     <Form
-                        {...storeSchedule.form(classId)}
+                        {...(current
+                            ? updateSchedule.form(current.id)
+                            : storeSchedule.form(classId))}
                         options={{ preserveScroll: true, preserveState: true }}
-                        onSuccess={() => setAdding(false)}
+                        onSuccess={() => setEditing(null)}
                         className="flex flex-col gap-4"
                     >
                         {({ processing, errors }) => (
@@ -261,7 +309,7 @@ export default function Schedules({
                                         <Select
                                             id="day"
                                             name="day"
-                                            defaultValue={day}
+                                            defaultValue={current?.day ?? day}
                                         >
                                             {DAYS.map((label, i) => (
                                                 <option
@@ -286,46 +334,52 @@ export default function Schedules({
                                             max={15}
                                             required
                                             defaultValue={
-                                                rows.length
-                                                    ? Math.min(
-                                                          15,
-                                                          Math.max(
-                                                              ...rows.map(
-                                                                  (item) =>
-                                                                      item.period,
-                                                              ),
-                                                          ) + 1,
-                                                      )
-                                                    : 1
+                                                current
+                                                    ? current.period
+                                                    : rows.length
+                                                      ? Math.min(
+                                                            15,
+                                                            Math.max(
+                                                                ...rows.map(
+                                                                    (item) =>
+                                                                        item.period,
+                                                                ),
+                                                            ) + 1,
+                                                        )
+                                                      : 1
                                             }
                                             aria-invalid={!!errors.period}
                                         />
                                     </Field>
                                     <Field
                                         id="starts_at"
-                                        label="Jam mulai"
+                                        label="Jam mulai (opsional)"
                                         error={errors.starts_at}
                                     >
                                         <Input
                                             id="starts_at"
                                             name="starts_at"
                                             type="time"
-                                            required
                                             defaultValue={
-                                                rows.at(-1)?.ends_at ?? '07:30'
+                                                (current
+                                                    ? current.starts_at
+                                                    : rows.at(-1)?.ends_at) ??
+                                                ''
                                             }
                                         />
                                     </Field>
                                     <Field
                                         id="ends_at"
-                                        label="Jam selesai"
+                                        label="Jam selesai (opsional)"
                                         error={errors.ends_at}
                                     >
                                         <Input
                                             id="ends_at"
                                             name="ends_at"
                                             type="time"
-                                            required
+                                            defaultValue={
+                                                current?.ends_at ?? ''
+                                            }
                                         />
                                     </Field>
                                 </div>
@@ -338,7 +392,7 @@ export default function Schedules({
                                         id="subject_id"
                                         name="subject_id"
                                         required
-                                        defaultValue=""
+                                        defaultValue={current?.subject_id ?? ''}
                                     >
                                         <option value="" disabled>
                                             {subjects.length
@@ -364,7 +418,7 @@ export default function Schedules({
                                         id="teacher_id"
                                         name="teacher_id"
                                         required
-                                        defaultValue=""
+                                        defaultValue={current?.teacher_id ?? ''}
                                     >
                                         <option value="" disabled>
                                             Pilih guru
@@ -381,7 +435,7 @@ export default function Schedules({
                                 </Field>
                                 <FormActions
                                     processing={processing}
-                                    onCancel={() => setAdding(false)}
+                                    onCancel={() => setEditing(null)}
                                 />
                             </>
                         )}
@@ -396,13 +450,23 @@ export default function Schedules({
                         Mata pelajaran dipakai bersama oleh semua kelas.
                     </DialogDescription>
                     {subjects.length > 0 ? (
-                        <ul className="flex max-h-64 flex-col divide-y divide-border overflow-y-auto rounded-md border border-border">
+                        <ul className="flex max-h-72 flex-col divide-y divide-border overflow-y-auto rounded-md border border-border">
                             {subjects.map((item) => (
                                 <li
                                     key={item.id}
-                                    className="px-4 py-3 text-base font-medium"
+                                    className="flex items-center gap-1 py-1 pr-1 pl-4"
                                 >
-                                    {item.name}
+                                    <span className="min-w-0 flex-1 text-base font-medium">
+                                        {item.name}
+                                    </span>
+                                    <EditButton
+                                        label={`Ubah ${item.name}`}
+                                        onClick={() => setSubject(item)}
+                                    />
+                                    <DeleteButton
+                                        label={`Hapus ${item.name}`}
+                                        onClick={() => setRemovingSubject(item)}
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -412,15 +476,21 @@ export default function Schedules({
                         </p>
                     )}
                     <Form
-                        {...storeSubject.form()}
+                        key={subject?.id ?? 'new'}
+                        {...(subject
+                            ? updateSubject.form(subject.id)
+                            : storeSubject.form())}
                         options={{ preserveScroll: true, preserveState: true }}
+                        onSuccess={() => setSubject(null)}
                         resetOnSuccess
                         className="flex flex-col gap-2"
                     >
                         {({ processing, errors }) => (
                             <>
                                 <Label htmlFor="subject_name">
-                                    Tambah mata pelajaran
+                                    {subject
+                                        ? `Ubah nama ${subject.name}`
+                                        : 'Tambah mata pelajaran'}
                                 </Label>
                                 <div className="flex gap-2">
                                     <Input
@@ -428,6 +498,7 @@ export default function Schedules({
                                         name="name"
                                         maxLength={100}
                                         required
+                                        defaultValue={subject?.name}
                                         placeholder="Contoh: Biologi"
                                     />
                                     <Button
@@ -437,9 +508,11 @@ export default function Schedules({
                                         {processing ? (
                                             <Spinner />
                                         ) : (
-                                            <Icon name="add" />
+                                            <Icon
+                                                name={subject ? 'check' : 'add'}
+                                            />
                                         )}
-                                        Tambah
+                                        {subject ? 'Simpan' : 'Tambah'}
                                     </Button>
                                 </div>
                                 <InputError message={errors.name} />
@@ -448,6 +521,36 @@ export default function Schedules({
                     </Form>
                 </DialogContent>
             </Dialog>
+
+            <FileImportDialog
+                open={importing}
+                onClose={() => setImporting(false)}
+                title="Impor jadwal pelajaran"
+                description="Unggah berkas jadwal dari Waka Kurikulum apa adanya (sheet DESIGN, SUSUN, dan JAM MASUK). Kode guru, kelas dan wali kelas, mapel, jadwal, dan jam pelajaran ikut terisi. Jadwal kelas yang ada di berkas diganti seluruhnya."
+                templateUrl={template.url()}
+                templateLabel="Unduh jadwal (format Waka)"
+                form={importMethod.form()}
+                fileLabel="Pilih berkas jadwal dari Waka"
+                accept=".xlsx"
+                hint=".xlsx, paling besar 5 MB"
+            />
+
+            <ConfirmDialog
+                open={removingSubject !== null}
+                title={`Hapus mata pelajaran ${removingSubject?.name ?? ''}?`}
+                description="Mata pelajaran yang masih ada di jadwal tidak bisa dihapus."
+                confirm="Hapus"
+                destructive
+                onCancel={() => setRemovingSubject(null)}
+                onConfirm={() =>
+                    removingSubject &&
+                    router.delete(destroySubject.url(removingSubject.id), {
+                        preserveScroll: true,
+                        preserveState: true,
+                        onFinish: () => setRemovingSubject(null),
+                    })
+                }
+            />
 
             <ConfirmDialog
                 open={removing !== null}

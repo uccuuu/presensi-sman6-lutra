@@ -158,7 +158,10 @@ export function AccountSection({
                         className="size-12"
                         aria-label="Kurangi batas perangkat"
                         disabled={limit <= 1}
-                        onClick={() => saveLimit(limit - 1)}
+                        // Batas akun uji bisa di atas 5; satu ketukan langsung kembali ke rentang yang boleh dipakai.
+                        onClick={() =>
+                            saveLimit(Math.min(limit - 1, MAX_DEVICES))
+                        }
                     >
                         <span aria-hidden="true" className="text-xl">
                             −

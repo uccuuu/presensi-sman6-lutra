@@ -32,8 +32,6 @@ use Inertia\Response;
 /** Halaman aplikasi siswa, guru, dan pegawai (PU-03 sampai PU-13). Hanya membaca data. */
 class AppPageController extends Controller
 {
-    private const PRAYER_LABELS = ['dhuha' => 'Dhuha', 'dzuhur' => 'Dzuhur', 'jumat' => 'Jumat', 'ashar' => 'Ashar'];
-
     public function home(Request $request): Response
     {
         $user = $this->attendee($request);
@@ -140,19 +138,18 @@ class AppPageController extends Controller
             ->when($classId, fn ($q) => $q->where('school_class_id', $classId), fn ($q) => $q->where('teacher_id', $teacherId ?? 0)->inActiveYear())
             ->with(['subject:id,name', 'teacher.user:id,name', 'schoolClass:id,name'])
             ->orderBy('day')->orderBy('period')->get()
-            ->map(fn ($s) => [
+            ->map(fn (Schedule $s) => [
                 'id' => $s->id,
                 'day' => $s->day,
                 'period' => $s->period,
-                'starts_at' => substr($s->starts_at, 0, 5),
-                'ends_at' => substr($s->ends_at, 0, 5),
+                ...$s->hours(),
                 'subject' => $s->subject->name ?? '',
                 'teacher' => $s->teacher->user->name ?? '',
                 'class' => $s->schoolClass->name ?? '',
                 'class_id' => $s->school_class_id,
             ]);
 
-        return Inertia::render('user/schedule', ['schedules' => $schedules, 'today' => now()->isoWeekday(), 'forTeacher' => $classId === null]);
+        return Inertia::render('user/schedule', ['schedules' => $schedules, 'today' => now()->isoWeekday(), 'forTeacher' => $user->student === null]);
     }
 
     public function announcements(Request $request): Response
@@ -301,8 +298,7 @@ class AppPageController extends Controller
                 'class' => $s->schoolClass->name ?? '',
                 'subject' => $s->subject->name ?? '',
                 'period' => $s->period,
-                'starts_at' => substr($s->starts_at, 0, 5),
-                'ends_at' => substr($s->ends_at, 0, 5),
+                ...$s->hours(),
                 'journal' => $filled->contains(fn ($j) => $j->school_class_id === $s->school_class_id && $j->period === $s->period),
             ])->all();
     }
@@ -357,21 +353,19 @@ class AppPageController extends Controller
     }
 
     /**
-     * Sholat hari ini yang berlaku untuk siswa ini: Jumat untuk siswa laki-laki pada hari Jumat, Dzuhur untuk lainnya.
+     * Sholat hari ini yang berlaku untuk siswa ini.
      *
      * @return array<int, array<string, mixed>>
      */
     private function prayerToday(Student $student): array
     {
         $now = now();
-        if (! $student->prays() || ! SchoolCalendar::schoolDay($now)) {
+        if (! SchoolCalendar::schoolDay($now)) {
             return [];
         }
-        $friday = $now->isFriday() && $student->gender === 'L';
         $records = $student->prayerAttendances()->whereDate('date', $now->toDateString())->get()->keyBy('type');
 
-        return PrayerWindow::query()->orderBy('starts_at')->get()
-            ->reject(fn (PrayerWindow $w) => $w->type === ($friday ? 'dzuhur' : 'jumat'))
+        return PrayerWindow::whereIn('type', $student->prayersOn($now))->orderBy('starts_at')->get()
             ->map(function (PrayerWindow $w) use ($now, $records) {
                 $start = $now->setTimeFromTimeString($w->starts_at);
                 $end = $now->setTimeFromTimeString($w->ends_at);
@@ -379,7 +373,7 @@ class AppPageController extends Controller
 
                 return [
                     'type' => $w->type,
-                    'label' => self::PRAYER_LABELS[$w->type],
+                    'label' => PrayerWindow::LABELS[$w->type],
                     'starts_at' => $start->format('H:i'),
                     'ends_at' => $end->format('H:i'),
                     'state' => $this->windowState($start, $end),

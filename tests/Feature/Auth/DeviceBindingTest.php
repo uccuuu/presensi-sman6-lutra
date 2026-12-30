@@ -85,14 +85,14 @@ class DeviceBindingTest extends TestCase
         $this->login($admin, 'laptop-rumah')->assertSessionHasNoErrors();
     }
 
-    public function test_admin_session_is_not_remembered_but_others_are()
+    public function test_every_role_stays_logged_in_after_one_login()
     {
         $this->seed(RoleSeeder::class);
         $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $student = User::factory()->create()->assignRole(Role::Siswa->value);
         $credentials = fn (User $user) => ['username' => $user->username, 'password' => 'password', 'remember' => 'on'];
 
-        $this->post(route('login.store'), $credentials($admin))->assertCookieMissing(auth()->guard('web')->getRecallerName());
+        $this->post(route('login.store'), $credentials($admin))->assertCookie(auth()->guard('web')->getRecallerName());
         auth()->logout();
         $this->post(route('login.store'), $credentials($student))->assertCookie(auth()->guard('web')->getRecallerName());
     }

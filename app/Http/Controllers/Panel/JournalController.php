@@ -47,9 +47,7 @@ class JournalController extends Controller
         return Inertia::render('panel/journals', [
             'journals' => $journals,
             'filters' => $filters,
-            'teachers' => Teacher::with('user:id,name')->get()
-                ->map(fn (Teacher $teacher) => ['id' => $teacher->id, 'name' => $teacher->user->name ?? ''])
-                ->sortBy('name')->values(),
+            'teachers' => Teacher::options(withInactive: true),
             'classes' => SchoolClass::inActiveYear()
                 ->orderBy('grade')->orderBy('name')->get(['id', 'name']),
         ]);

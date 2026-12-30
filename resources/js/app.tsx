@@ -1,22 +1,30 @@
 import { createInertiaApp } from '@inertiajs/react';
+import { startTransition, StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import { Toaster } from '@/components/ui/sonner';
 import AuthLayout from '@/layouts/auth-layout';
 import '@/lib/back'; // daftarkan pelacak tombol kembali sebelum halaman pertama dirender
 import '@/lib/request-errors';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Presensi SMAN 6 Luwu Utara';
+const appName = import.meta.env.VITE_APP_NAME || 'SIMANEM';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
     // Halaman lain memasang UserLayout sendiri karena judul dan navigasinya berbeda-beda.
     layout: (name) => (name.startsWith('auth/') ? AuthLayout : null),
-    strictMode: true,
-    withApp(app) {
-        return (
-            <>
-                {app}
-                <Toaster />
-            </>
+    setup({ el, App, props }) {
+        if (!el) {
+            return;
+        }
+
+        // Render pertama dicicil lewat transition, agar ponsel lambat tidak macet sesaat waktu aplikasi dibuka.
+        startTransition(() =>
+            createRoot(el).render(
+                <StrictMode>
+                    <App {...props} />
+                    <Toaster />
+                </StrictMode>,
+            ),
         );
     },
     progress: {

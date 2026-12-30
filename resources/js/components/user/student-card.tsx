@@ -34,41 +34,39 @@ function Sheen() {
     );
 }
 
-// Skala huruf (paling besar 1) agar satu baris teks muat di lebar kotaknya, bukan dipotong "...".
-function useFitScale<Box extends HTMLElement>(text: string) {
+// Satu baris teks mengecil (skala --fit, paling besar 1) agar muat di lebar kotaknya, bukan dipotong "...".
+// ResizeObserver jalan setelah tata letak dan sebelum dilukis, jadi tidak berkedip, tidak merender ulang, dan ikut
+// bereaksi saat teks, lebar kotak, atau font Arimo berubah.
+function useFit<Box extends HTMLElement>() {
     const box = useRef<Box>(null);
     const line = useRef<HTMLSpanElement>(null);
-    const [scale, setScale] = useState(1);
 
     useLayoutEffect(() => {
-        let current = 1;
-        const fit = () => {
-            if (box.current && line.current) {
-                // Lebar alami = lebar sekarang dibagi skala sekarang.
-                const natural = line.current.scrollWidth / current;
+        const outer = box.current;
+        const inner = line.current;
+
+        if (!outer || !inner) {
+            return;
+        }
+
+        let scale = 1;
+        const observer = new ResizeObserver(() => {
+            // Lebar alami = lebar sekarang dibagi skala sekarang; 0 berarti kartu sedang disembunyikan.
+            const natural = inner.scrollWidth / scale;
+
+            if (natural > 0) {
                 // Cadangan 2% untuk pembulatan piksel dan garis tebal huruf (text-stroke).
-                current = Math.min(
-                    1,
-                    (box.current.clientWidth * 0.98) / natural,
-                );
-                setScale(current);
+                scale = Math.min(1, (outer.clientWidth * 0.98) / natural);
+                inner.style.setProperty('--fit', String(scale));
             }
-        };
-        fit();
-        // Hitung ulang saat lebar kotak berubah, saat lebar teks berubah (font Arimo baru selesai
-        // dimuat di HP), dan setelah semua font siap.
-        const observer = new ResizeObserver(fit);
-        [box.current, line.current].forEach((el) => el && observer.observe(el));
-        let alive = true;
-        void document.fonts?.ready.then(() => alive && fit());
+        });
+        observer.observe(outer);
+        observer.observe(inner);
 
-        return () => {
-            alive = false;
-            observer.disconnect();
-        };
-    }, [text]);
+        return () => observer.disconnect();
+    }, []);
 
-    return { box, line, scale };
+    return { box, line };
 }
 
 function FitLine({
@@ -80,7 +78,7 @@ function FitLine({
     className: string;
     size: number;
 }) {
-    const { box, line, scale } = useFitScale<HTMLParagraphElement>(children);
+    const { box, line } = useFit<HTMLParagraphElement>();
 
     return (
         <p
@@ -88,7 +86,10 @@ function FitLine({
             className={`flex items-end overflow-hidden whitespace-nowrap ${className}`}
             style={{ height: `${size}cqw` }}
         >
-            <span ref={line} style={{ fontSize: `${size * scale}cqw` }}>
+            <span
+                ref={line}
+                style={{ fontSize: `calc(${size}cqw * var(--fit, 1))` }}
+            >
                 {children}
             </span>
         </p>
@@ -98,14 +99,14 @@ function FitLine({
 // Isian biodata satu baris: huruf mengecil bila isinya panjang (nama, tempat lahir),
 // agar tinggi biodata tetap dan tidak menabrak blok tanda tangan di bawahnya.
 function FitCell({ children }: { children: string }) {
-    const { box, line, scale } = useFitScale<HTMLSpanElement>(children);
+    const { box, line } = useFit<HTMLSpanElement>();
 
     return (
         <span ref={box} className="block overflow-hidden whitespace-nowrap">
             <span
                 ref={line}
                 className="inline-block"
-                style={{ fontSize: `${scale}em` }}
+                style={{ fontSize: 'calc(1em * var(--fit, 1))' }}
             >
                 {children}
             </span>

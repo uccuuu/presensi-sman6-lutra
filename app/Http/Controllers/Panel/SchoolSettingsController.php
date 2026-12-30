@@ -9,6 +9,7 @@ use App\Models\PrayerAttendance;
 use App\Models\PrayerWindow;
 use App\Models\SchoolDay;
 use App\Models\SchoolProfile;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,7 +30,7 @@ class SchoolSettingsController extends Controller
         Gate::authorize('manage-school');
         $days = SchoolDay::all()->keyBy('day');
         $windows = PrayerWindow::all()->keyBy('type');
-        $defaults = ['dhuha' => ['07:00', '07:30'], 'dzuhur' => ['12:00', '12:45'], 'jumat' => ['11:45', '12:45'], 'ashar' => ['15:15', '15:45']];
+        $defaults = ['dzuhur' => ['12:00', '12:45'], 'jumat' => ['11:45', '12:45'], 'ashar' => ['15:15', '15:45']];
 
         $profile = SchoolProfile::current();
 
@@ -84,8 +86,8 @@ class SchoolSettingsController extends Controller
         Gate::authorize('manage-school');
 
         $data = $request->validate([
-            'windows' => ['required', 'array', 'size:4'],
-            'windows.*.type' => ['required', Rule::in(['dhuha', 'dzuhur', 'jumat', 'ashar']), 'distinct'],
+            'windows' => ['required', 'array', 'size:'.count(PrayerWindow::LABELS)],
+            'windows.*.type' => ['required', Rule::in(array_keys(PrayerWindow::LABELS)), 'distinct'],
             'windows.*.starts_at' => ['required', 'date_format:H:i'],
             'windows.*.ends_at' => ['required', 'date_format:H:i', 'after:windows.*.starts_at'],
         ]);
@@ -141,18 +143,29 @@ class SchoolSettingsController extends Controller
     {
         Gate::authorize('manage-school');
 
+        $start = Carbon::parse($request->validate(['date' => ['required', 'date']])['date']);
         $data = $request->validate([
             'date' => ['required', 'date'],
-            'type' => ['required', Rule::in(['libur', 'cuti_bersama', 'kokurikuler']),
-                Rule::unique('calendar_events')->where('date', $request->date('date')?->toDateString())],
+            // Libur panjang diisi sekali; tiap tanggal tetap satu agenda sehingga bisa dihapus sendiri-sendiri.
+            'ends_on' => ['nullable', 'date', 'after_or_equal:date', 'before_or_equal:'.$start->copy()->addDays(60)->toDateString()],
+            'type' => ['required', Rule::in(['libur', 'cuti_bersama', 'kokurikuler'])],
             'description' => ['required', 'string', 'max:150'],
         ]);
 
-        $event = CalendarEvent::create($data);
-        if ($event->isHoliday()) {
-            // Libur mendadak yang baru ditandai belakangan: tanda otomatis hari itu tidak berlaku lagi.
-            DailyStatus::whereDate('date', $event->date)->where('status', 'alpa')->where('source', 'otomatis')->delete();
-            PrayerAttendance::whereDate('date', $event->date)->where('status', 'tidak_sholat')->delete();
+        $added = 0;
+        DB::transaction(function () use ($data, $start, &$added) {
+            foreach (CarbonPeriod::create($start, $data['ends_on'] ?? $start) as $date) {
+                $event = CalendarEvent::firstOrCreate(['date' => $date->toDateString(), 'type' => $data['type']], ['description' => $data['description']]);
+                $added += (int) $event->wasRecentlyCreated;
+                if ($event->isHoliday()) {
+                    // Libur mendadak yang baru ditandai belakangan: tanda otomatis hari itu tidak berlaku lagi.
+                    DailyStatus::whereDate('date', $date)->where('status', 'alpa')->where('source', 'otomatis')->delete();
+                    PrayerAttendance::whereDate('date', $date)->where('status', 'tidak_sholat')->delete();
+                }
+            }
+        });
+        if ($added === 0) {
+            throw ValidationException::withMessages(['type' => 'Tanggal ini sudah ditandai dengan jenis yang sama.']);
         }
 
         return $this->saved($request, 'Kalender akademik ditambah', $data);

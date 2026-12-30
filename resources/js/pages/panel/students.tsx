@@ -7,8 +7,11 @@ import { AccountSection } from '@/components/panel/account-section';
 import type { AccountDevice } from '@/components/panel/account-section';
 import { ImportDialog, TemplateButton } from '@/components/panel/import-dialog';
 import type { ImportColumn } from '@/components/panel/import-dialog';
+import { FileImportDialog } from '@/components/panel/file-import-dialog';
 import {
+    ConfirmDialog,
     CredentialsDialog,
+    DeleteButton,
     EditButton,
     Pagination,
     SearchInput,
@@ -34,7 +37,10 @@ import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { update as updateAccount } from '@/routes/panel/accounts';
 import {
+    destroy as destroyClass,
+    importMethod as importClasses,
     store as storeClass,
+    template as classTemplate,
     update as updateClass,
 } from '@/routes/panel/classes';
 import {
@@ -43,7 +49,11 @@ import {
 } from '@/routes/panel/people';
 import { index as promotions } from '@/routes/panel/promotions';
 import { index } from '@/routes/panel/students';
-import { activate, store as storeYear } from '@/routes/panel/years';
+import {
+    activate,
+    destroy as destroyYear,
+    store as storeYear,
+} from '@/routes/panel/years';
 
 type Student = {
     user_id: number;
@@ -76,7 +86,12 @@ type Props = {
     students: Paginated<Student>;
     filters: { q: string | null; kelas: number | null };
     year: { id: number; name: string } | null;
-    years: { id: number; name: string; is_active: boolean }[];
+    years: {
+        id: number;
+        name: string;
+        is_active: boolean;
+        usage: string | null;
+    }[];
     classes: SchoolClass[];
     teachers: { id: number; name: string }[];
     canManageClasses: boolean;
@@ -632,6 +647,14 @@ function ClassesTab({
 }: Props & { onImport: OpenImport }) {
     const [editing, setEditing] = useState<SchoolClass | 'new' | null>(null);
     const [addingYear, setAddingYear] = useState(false);
+    const [removingYear, setRemovingYear] = useState<
+        Props['years'][number] | null
+    >(null);
+    const [activating, setActivating] = useState<Props['years'][number] | null>(
+        null,
+    );
+    const [removing, setRemoving] = useState<SchoolClass | null>(null);
+    const [importingClasses, setImportingClasses] = useState(false);
 
     return (
         <>
@@ -643,11 +666,12 @@ function ClassesTab({
                             id="year"
                             value={year?.id ?? ''}
                             onChange={(event) =>
-                                event.target.value &&
-                                router.put(
-                                    activate.url(Number(event.target.value)),
-                                    {},
-                                    { preserveScroll: true },
+                                setActivating(
+                                    years.find(
+                                        (item) =>
+                                            item.id ===
+                                            Number(event.target.value),
+                                    ) ?? null,
                                 )
                             }
                         >
@@ -671,6 +695,15 @@ function ClassesTab({
                         >
                             <Icon name="event" />
                             Tahun ajaran
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={!year}
+                            onClick={() => setImportingClasses(true)}
+                        >
+                            <Icon name="upload_file" />
+                            Impor kelas
                         </Button>
                         <Button
                             type="button"
@@ -752,6 +785,14 @@ function ClassesTab({
                                         label={`Ubah kelas ${schoolClass.name}`}
                                         onClick={() => setEditing(schoolClass)}
                                     />
+                                    {schoolClass.students_count === 0 && (
+                                        <DeleteButton
+                                            label={`Hapus kelas ${schoolClass.name}`}
+                                            onClick={() =>
+                                                setRemoving(schoolClass)
+                                            }
+                                        />
+                                    )}
                                 </div>
                             </td>
                         </tr>
@@ -782,11 +823,49 @@ function ClassesTab({
 
             <Dialog open={addingYear} onOpenChange={setAddingYear}>
                 <DialogContent>
-                    <DialogTitle>Tambah tahun ajaran</DialogTitle>
+                    <DialogTitle>Tahun ajaran</DialogTitle>
                     <DialogDescription>
+                        Tahun ajaran yang salah dibuat bisa dihapus selama belum
+                        dipakai siswa, jurnal, pengumuman kelas, atau kenaikan
+                        kelas. Kelas kosong dan jadwalnya ikut terhapus.
+                    </DialogDescription>
+                    {years.length > 0 && (
+                        <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+                            {years.map((item) => (
+                                <li
+                                    key={item.id}
+                                    className="flex min-h-14 items-center gap-3 py-1 pr-1 pl-4"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-base font-medium">
+                                            {item.name}
+                                        </p>
+                                        {item.usage && (
+                                            <p className="text-sm font-medium text-muted-foreground">
+                                                Tidak bisa dihapus: {item.usage}
+                                            </p>
+                                        )}
+                                    </div>
+                                    {item.is_active && (
+                                        <Chip tone="hadir" label="Aktif" />
+                                    )}
+                                    {!item.usage && (
+                                        <DeleteButton
+                                            label={`Hapus tahun ajaran ${item.name}`}
+                                            onClick={() =>
+                                                setRemovingYear(item)
+                                            }
+                                        />
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                    <h3 className="text-label-lg">Tambah tahun ajaran</h3>
+                    <p className="-mt-2 text-sm font-medium text-muted-foreground">
                         Tahun ajaran baru belum aktif sampai dipilih di daftar
                         tahun ajaran aktif.
-                    </DialogDescription>
+                    </p>
                     <Form
                         {...storeYear.form()}
                         onSuccess={() => setAddingYear(false)}
@@ -842,6 +921,70 @@ function ClassesTab({
                     </Form>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                open={activating !== null}
+                title={`Aktifkan tahun ajaran ${activating?.name ?? ''}?`}
+                description="Kelas, jadwal, dan wali kelas yang dipakai aplikasi langsung berganti ke tahun ajaran ini. Siswa tidak ikut pindah; untuk itu pakai Kenaikan kelas."
+                confirm="Aktifkan"
+                onCancel={() => setActivating(null)}
+                onConfirm={() =>
+                    activating &&
+                    router.put(
+                        activate.url(activating.id),
+                        {},
+                        {
+                            preserveScroll: true,
+                            onFinish: () => setActivating(null),
+                        },
+                    )
+                }
+            />
+
+            <ConfirmDialog
+                open={removing !== null}
+                title={`Hapus kelas ${removing?.name ?? ''}?`}
+                description="Jadwal pelajaran kelas ini ikut terhapus dan wali kelasnya dilepas."
+                confirm="Hapus"
+                destructive
+                onCancel={() => setRemoving(null)}
+                onConfirm={() =>
+                    removing &&
+                    router.delete(destroyClass.url(removing.id), {
+                        preserveScroll: true,
+                        onFinish: () => setRemoving(null),
+                    })
+                }
+            />
+
+            <ConfirmDialog
+                open={removingYear !== null}
+                title={`Hapus tahun ajaran ${removingYear?.name ?? ''}?`}
+                description={`Tahun ajaran ${removingYear?.name ?? ''} beserta kelas kosong dan jadwalnya dihapus.${removingYear?.is_active ? ' Tidak ada tahun ajaran aktif sampai Anda memilih yang lain.' : ''}`}
+                confirm="Hapus"
+                destructive
+                onCancel={() => setRemovingYear(null)}
+                onConfirm={() =>
+                    removingYear &&
+                    router.delete(destroyYear.url(removingYear.id), {
+                        preserveScroll: true,
+                        onFinish: () => setRemovingYear(null),
+                    })
+                }
+            />
+
+            <FileImportDialog
+                open={importingClasses}
+                onClose={() => setImportingClasses(false)}
+                title="Impor kelas"
+                description={`Isian sama seperti formulir Tambah kelas: nama kelas, tingkat, dan wali kelas. Kelas masuk ke tahun ajaran ${year?.name ?? 'aktif'}; satu baris salah membatalkan seluruh berkas.`}
+                templateUrl={classTemplate.url()}
+                templateLabel="Unduh templat kelas"
+                form={importClasses.form()}
+                fileLabel="Pilih berkas Excel atau CSV"
+                accept=".xlsx,.csv"
+                hint=".xlsx atau .csv, paling banyak 100 kelas"
+            />
         </>
     );
 }

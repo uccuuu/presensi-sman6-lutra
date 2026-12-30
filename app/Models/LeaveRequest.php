@@ -48,6 +48,22 @@ class LeaveRequest extends Model
         $query->whereDoesntHave('user.student.schoolClass.homeroomTeacher');
     }
 
+    /** @return array<string, mixed> isi kartu pengajuan di halaman persetujuan wali kelas dan admin */
+    public function card(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->user->name ?? '',
+            'avatar' => $this->user?->avatar,
+            'type' => $this->type,
+            'starts_on' => $this->starts_on->toDateString(),
+            'ends_on' => $this->ends_on->toDateString(),
+            'reason' => $this->reason,
+            'has_attachment' => $this->attachment_path !== null,
+            'rejection_reason' => $this->rejection_reason,
+        ];
+    }
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {

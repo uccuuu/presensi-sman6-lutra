@@ -10,17 +10,15 @@ use App\Models\SchoolClass;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use App\Support\AnnouncementFeed;
+use App\Support\StoredImage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Intervention\Image\Format;
 use Intervention\Image\Laravel\Facades\Image;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -48,7 +46,9 @@ class AnnouncementController extends Controller
         $recipients = $this->recipients($user, $data['target_type'], $data['target_id']);
 
         $announcement = new Announcement($data);
-        $announcement->image_path = $request->hasFile('image') ? $this->storeImage($request->file('image')) : null;
+        $image = $request->file('image');
+        $announcement->image_path = $image
+            ? StoredImage::put(Image::decodePath($image->getRealPath())->scaleDown(1600, 1600), 'announcements/'.now()->format('Y-m')) : null;
         $announcement->author()->associate($user)->save();
 
         Notification::send($recipients->reject(fn (User $recipient) => $recipient->is($user)), new NewAnnouncement($announcement));
@@ -84,16 +84,6 @@ class AnnouncementController extends Controller
 
         // URL memuat versi (?v=), jadi aman disimpan lama di cache peramban penerima.
         return $this->privateFile($announcement->image_path, 'private, max-age=604800, immutable');
-    }
-
-    /** Diencode ulang ke WebP sisi panjang 1600 px: membuang metadata dan isi berkas yang bukan gambar. */
-    private function storeImage(UploadedFile $file): string
-    {
-        $path = 'announcements/'.now()->format('Y-m').'/'.Str::uuid().'.webp';
-        $webp = Image::decodePath($file->getRealPath())->scaleDown(1600, 1600)->encodeUsingFormat(Format::WEBP, quality: 80);
-        Storage::disk('local')->put($path, (string) $webp);
-
-        return $path;
     }
 
     /**

@@ -12,7 +12,7 @@ import {
     StatusChip,
 } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
-import { guide, history, homeroom } from '@/routes';
+import { guide, history } from '@/routes';
 import { index as activities } from '@/routes/activities';
 import { index as announcements } from '@/routes/announcements';
 import { index as attendance } from '@/routes/attendance';
@@ -33,8 +33,8 @@ type Lesson = {
     class: string;
     subject: string;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
     journal: boolean;
 };
 
@@ -120,11 +120,12 @@ export default function Home({
                                     label="Riwayat"
                                 />
                             )}
+                            {/* Navigasi bawah wali kelas berisi Kelas, jadi Jurnal dibuka dari sini. */}
                             {isHomeroom && (
                                 <MenuLink
-                                    href={homeroom.url()}
-                                    icon="school"
-                                    label="Kelas"
+                                    href={journals.url()}
+                                    icon="menu_book"
+                                    label="Jurnal"
                                 />
                             )}
                             <MenuLink
@@ -224,7 +225,7 @@ function TodayCard({ today }: { today: Today }) {
     const done = today.masuk && today.pulang;
 
     return (
-        <section className="flex flex-col gap-4 rounded-xl bg-primary p-4 text-primary-foreground shadow-card">
+        <section className="flex flex-col gap-4 rounded-xl bg-navy p-4 text-white shadow-card">
             <div className="flex items-start justify-between gap-3">
                 <div>
                     <p className="text-sm font-medium opacity-80">
@@ -240,14 +241,14 @@ function TodayCard({ today }: { today: Today }) {
             </div>
             {today.schoolDay && (
                 <dl className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="rounded-md bg-white/15 px-3 py-2">
-                        <dt className="font-medium opacity-80">Masuk</dt>
+                    <div className="rounded-md bg-white/10 px-3 py-2">
+                        <dt className="font-medium">Masuk</dt>
                         <dd className="text-label-lg tabular-nums">
                             {today.masuk ?? 'Belum'}
                         </dd>
                     </div>
-                    <div className="rounded-md bg-white/15 px-3 py-2">
-                        <dt className="font-medium opacity-80">Pulang</dt>
+                    <div className="rounded-md bg-white/10 px-3 py-2">
+                        <dt className="font-medium">Pulang</dt>
                         <dd className="text-label-lg tabular-nums">
                             {today.pulang ?? 'Belum'}
                         </dd>
@@ -315,8 +316,9 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                         {lesson.class} · {lesson.subject}
                                     </p>
                                     <p className="text-sm font-medium text-muted-foreground tabular-nums">
-                                        Jam ke-{lesson.period} ·{' '}
-                                        {lesson.starts_at}–{lesson.ends_at}
+                                        Jam ke-{lesson.period}
+                                        {lesson.starts_at &&
+                                            ` · ${lesson.starts_at}–${lesson.ends_at}`}
                                     </p>
                                 </div>
                                 {lesson.journal && (
@@ -353,7 +355,9 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                             },
                                         })}
                                     >
-                                        Isi jurnal
+                                        {lesson.journal
+                                            ? 'Ubah jurnal'
+                                            : 'Isi jurnal'}
                                     </Link>
                                 </Button>
                             </div>

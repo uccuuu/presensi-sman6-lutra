@@ -62,6 +62,7 @@ class LeaveRequestTest extends TestCase
         $leave = LeaveRequest::firstOrFail();
         $this->assertSame('menunggu', $leave->status);
         Storage::disk('local')->assertExists($leave->attachment_path);
+        $this->assertStringEndsWith('.webp', $leave->attachment_path);
         Notification::assertSentTo($this->homeroom, LeaveRequestUpdate::class,
             fn (LeaveRequestUpdate $notification) => $notification->toArray($this->homeroom)['url'] === '/kelas/pengajuan'
                 && $notification->toArray($this->student)['url'] === '/pengajuan');

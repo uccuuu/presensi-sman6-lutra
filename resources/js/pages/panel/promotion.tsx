@@ -18,6 +18,7 @@ import {
     reopen,
 } from '@/routes/panel/promotions';
 import { index as students } from '@/routes/panel/students';
+import { copyClasses } from '@/routes/panel/years';
 
 type ClassOption = { id: number; name: string; grade: number };
 type OldClass = ClassOption & { students: number };
@@ -115,10 +116,23 @@ function OpenForm({
 }) {
     const [yearId, setYearId] = useState<number | null>(years[0]?.id ?? null);
     const year = years.find((item) => item.id === yearId);
-    const [mapping, setMapping] = useState<Mapping>(() =>
-        suggest(classes, year),
+    // Usulan otomatis ditimpa pilihan admin; kelas yang baru disalin langsung ikut diusulkan.
+    const [choices, setChoices] = useState<
+        Record<number, Partial<Mapping[number]>>
+    >({});
+    const suggested = suggest(classes, year);
+    const mapping: Mapping = Object.fromEntries(
+        classes.map((item) => [
+            item.id,
+            { ...suggested[item.id], ...choices[item.id] },
+        ]),
     );
     const [saving, setSaving] = useState(false);
+    const busy = {
+        preserveScroll: true,
+        onStart: () => setSaving(true),
+        onFinish: () => setSaving(false),
+    };
     const errors = usePage().props.errors as Record<string, string>;
 
     if (years.length === 0) {
@@ -126,7 +140,7 @@ function OpenForm({
             <EmptyState
                 figure="siswa"
                 title="Tahun ajaran tujuan belum ada"
-                description={`Buat tahun ajaran berikutnya beserta kelas-kelasnya di Data siswa dan kelas (tab Kelas), lalu kembali ke sini untuk menaikkan siswa dari ${activeYear.name}.`}
+                description={`Buat tahun ajaran setelah ${activeYear.name} di Data siswa dan kelas (tab Kelas, tombol Tahun ajaran), tidak perlu diaktifkan. Kelasnya disiapkan dari halaman ini.`}
             >
                 <Button asChild className="mt-2">
                     <Link href={students.url()}>Buka data siswa dan kelas</Link>
@@ -137,17 +151,12 @@ function OpenForm({
 
     const choose = (id: number) => {
         setYearId(id);
-        setMapping(
-            suggest(
-                classes,
-                years.find((item) => item.id === id),
-            ),
-        );
+        setChoices({});
     };
     const set = (classId: number, change: Partial<Mapping[number]>) =>
-        setMapping({
-            ...mapping,
-            [classId]: { ...mapping[classId], ...change },
+        setChoices({
+            ...choices,
+            [classId]: { ...choices[classId], ...change },
         });
     const options = (grade: number) =>
         (year?.classes ?? []).filter((item) => item.grade === grade);
@@ -178,109 +187,149 @@ function OpenForm({
                 </div>
             </Panel>
 
-            <ul className="flex flex-col gap-2">
-                {classes.map((item) => (
-                    <li
-                        key={item.id}
-                        className="grid gap-3 rounded-lg border border-border bg-card p-4 shadow-card min-[840px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)] min-[840px]:items-start"
+            {year?.classes.length === 0 ? (
+                <EmptyState
+                    figure="siswa"
+                    title={`Tahun ajaran ${year.name} belum punya kelas`}
+                    description={`Salin nama dan tingkat kelas dari ${activeYear.name}. Kelas yang berbeda bisa diubah setelah tahun ajaran baru aktif.`}
+                >
+                    <Button
+                        type="button"
+                        className="mt-2"
+                        disabled={saving}
+                        onClick={() =>
+                            router.post(copyClasses.url(year.id), {}, busy)
+                        }
                     >
-                        <div>
-                            <p className="text-label-lg">Kelas {item.name}</p>
-                            <p className="text-sm font-medium text-muted-foreground">
-                                {item.students} siswa aktif
-                            </p>
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor={`next-${item.id}`}>
-                                {item.grade >= 12
-                                    ? 'Siswa yang naik'
-                                    : 'Naik ke'}
-                            </Label>
-                            {item.grade >= 12 ? (
-                                <p className="flex min-h-13 items-center rounded-md bg-accent px-4 text-label-md text-primary">
-                                    Dinyatakan lulus
-                                </p>
-                            ) : (
-                                <Select
-                                    id={`next-${item.id}`}
-                                    value={
-                                        mapping[item.id]?.next_class_id ?? ''
-                                    }
-                                    onChange={(event) =>
-                                        set(item.id, {
-                                            next_class_id:
-                                                Number(event.target.value) ||
-                                                null,
-                                        })
-                                    }
-                                >
-                                    <option value="">Pilih kelas</option>
-                                    {options(item.grade + 1).map((option) => (
-                                        <option
-                                            key={option.id}
-                                            value={option.id}
-                                        >
-                                            {option.name}
-                                        </option>
-                                    ))}
-                                </Select>
-                            )}
-                            <InputError
-                                message={
-                                    errors[`mapping.${item.id}.next_class_id`]
-                                }
-                            />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor={`repeat-${item.id}`}>
-                                Tidak naik ke
-                            </Label>
-                            <Select
-                                id={`repeat-${item.id}`}
-                                value={mapping[item.id]?.repeat_class_id ?? ''}
-                                onChange={(event) =>
-                                    set(item.id, {
-                                        repeat_class_id:
-                                            Number(event.target.value) || null,
-                                    })
-                                }
+                        {saving ? <Spinner /> : <Icon name="school" />}
+                        Salin kelas
+                    </Button>
+                </EmptyState>
+            ) : (
+                <>
+                    <ul className="flex flex-col gap-2">
+                        {classes.map((item) => (
+                            <li
+                                key={item.id}
+                                className="grid gap-3 rounded-lg border border-border bg-card p-4 shadow-card min-[840px]:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_minmax(0,1.3fr)] min-[840px]:items-start"
                             >
-                                <option value="">Belum ditentukan</option>
-                                {options(item.grade).map((option) => (
-                                    <option key={option.id} value={option.id}>
-                                        {option.name}
-                                    </option>
-                                ))}
-                            </Select>
-                            <InputError
-                                message={
-                                    errors[`mapping.${item.id}.repeat_class_id`]
-                                }
-                            />
-                        </div>
-                    </li>
-                ))}
-            </ul>
+                                <div>
+                                    <p className="text-label-lg">
+                                        Kelas {item.name}
+                                    </p>
+                                    <p className="text-sm font-medium text-muted-foreground">
+                                        {item.students} siswa aktif
+                                    </p>
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor={`next-${item.id}`}>
+                                        {item.grade >= 12
+                                            ? 'Siswa yang naik'
+                                            : 'Naik ke'}
+                                    </Label>
+                                    {item.grade >= 12 ? (
+                                        <p className="flex min-h-13 items-center rounded-md bg-accent px-4 text-label-md text-primary">
+                                            Dinyatakan lulus
+                                        </p>
+                                    ) : (
+                                        <Select
+                                            id={`next-${item.id}`}
+                                            value={
+                                                mapping[item.id]
+                                                    ?.next_class_id ?? ''
+                                            }
+                                            onChange={(event) =>
+                                                set(item.id, {
+                                                    next_class_id:
+                                                        Number(
+                                                            event.target.value,
+                                                        ) || null,
+                                                })
+                                            }
+                                        >
+                                            <option value="">
+                                                Pilih kelas
+                                            </option>
+                                            {options(item.grade + 1).map(
+                                                (option) => (
+                                                    <option
+                                                        key={option.id}
+                                                        value={option.id}
+                                                    >
+                                                        {option.name}
+                                                    </option>
+                                                ),
+                                            )}
+                                        </Select>
+                                    )}
+                                    <InputError
+                                        message={
+                                            errors[
+                                                `mapping.${item.id}.next_class_id`
+                                            ]
+                                        }
+                                    />
+                                </div>
+                                <div className="grid gap-2">
+                                    <Label htmlFor={`repeat-${item.id}`}>
+                                        Tidak naik ke
+                                    </Label>
+                                    <Select
+                                        id={`repeat-${item.id}`}
+                                        value={
+                                            mapping[item.id]?.repeat_class_id ??
+                                            ''
+                                        }
+                                        onChange={(event) =>
+                                            set(item.id, {
+                                                repeat_class_id:
+                                                    Number(
+                                                        event.target.value,
+                                                    ) || null,
+                                            })
+                                        }
+                                    >
+                                        <option value="">
+                                            Belum ditentukan
+                                        </option>
+                                        {options(item.grade).map((option) => (
+                                            <option
+                                                key={option.id}
+                                                value={option.id}
+                                            >
+                                                {option.name}
+                                            </option>
+                                        ))}
+                                    </Select>
+                                    <InputError
+                                        message={
+                                            errors[
+                                                `mapping.${item.id}.repeat_class_id`
+                                            ]
+                                        }
+                                    />
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
 
-            <Button
-                type="button"
-                className="min-[600px]:self-end"
-                disabled={saving || classes.length === 0}
-                onClick={() =>
-                    router.post(
-                        openPeriod.url(),
-                        { to_year_id: yearId, mapping },
-                        {
-                            preserveScroll: true,
-                            onStart: () => setSaving(true),
-                            onFinish: () => setSaving(false),
-                        },
-                    )
-                }
-            >
-                {saving ? <Spinner /> : <Icon name="campaign" />}
-                Buka kenaikan kelas
-            </Button>
+                    <Button
+                        type="button"
+                        className="min-[600px]:self-end"
+                        disabled={saving || classes.length === 0}
+                        onClick={() =>
+                            router.post(
+                                openPeriod.url(),
+                                { to_year_id: yearId, mapping },
+                                busy,
+                            )
+                        }
+                    >
+                        {saving ? <Spinner /> : <Icon name="campaign" />}
+                        Buka kenaikan kelas
+                    </Button>
+                </>
+            )}
         </>
     );
 }
@@ -477,7 +526,7 @@ function Progress({
             <ConfirmDialog
                 open={confirm === 'process'}
                 title="Proses kenaikan kelas sekarang?"
-                description={`Siswa dipindah ke kelas tujuan, siswa lulus, pindah, dan keluar diarsipkan, lalu tahun ajaran ${period.to_year} menjadi aktif. Langkah ini tidak bisa dibatalkan.`}
+                description={`Siswa dipindah ke kelas tujuan, siswa lulus, pindah, dan keluar diarsipkan, lalu tahun ajaran ${period.to_year} menjadi aktif. Unduh dulu rekap per kelas tahun ini di Laporan, karena setelah ini rekap mengikuti kelas baru. Langkah ini tidak bisa dibatalkan.`}
                 confirm="Proses"
                 onCancel={() => setConfirm(null)}
                 onConfirm={() => router.post(processPeriod.url(), {}, options)}
