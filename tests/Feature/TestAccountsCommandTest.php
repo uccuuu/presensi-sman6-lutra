@@ -41,6 +41,16 @@ class TestAccountsCommandTest extends TestCase
 
         $this->artisan('simanem:akun-uji', ['--excel' => '/folder-tidak-ada/akun.xlsx'])->assertFailed();
 
+        // Uji coba: batas perangkat akun uji 50, lalu kembali 1 dengan perangkat lama dihapus.
+        $this->artisan('simanem:akun-uji', ['--tanpa-buat' => true, '--perangkat' => '50'])->assertSuccessful();
+        $this->assertSame(50, User::where('username', '0099990001')->value('device_limit'));
+        $this->assertSame(1, $guru->fresh()?->device_limit); // "Bu Rina" bukan akun uji
+        $student = User::where('username', '0099990001')->sole();
+        $student->devices()->create(['token_hash' => str_repeat('a', 64), 'label' => 'HP', 'last_used_at' => now()]);
+        $this->artisan('simanem:akun-uji', ['--tanpa-buat' => true, '--perangkat' => '1'])->assertSuccessful();
+        $this->assertSame(0, $student->devices()->count());
+        $this->artisan('simanem:akun-uji', ['--perangkat' => '0'])->assertFailed();
+
         // Dijalankan lagi: tidak ada akun ganda.
         $this->artisan('simanem:akun-uji')->assertSuccessful();
         $this->assertSame(1, User::role(Role::Siswa->value)->count());

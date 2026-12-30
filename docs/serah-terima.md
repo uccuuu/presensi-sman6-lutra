@@ -269,6 +269,12 @@ Seluruh jadwal berikut berjalan otomatis di server mengikuti waktu **WITA
   sandi sama dengan akun dari panel). Tambah `--excel=akun-simanem.xlsx` untuk
   menyimpan daftarnya, atau `--tanpa-buat` untuk hanya menampilkan. Hapus atau
   nonaktifkan akun "... Uji" setelah uji coba selesai.
+- **Uji coba dari laptop sebelum server siap:** jalankan
+  `powershell -ExecutionPolicy Bypass -File scripts\demo.ps1` (pilihan `-Sampai 16`
+  untuk jam tutup). Skrip memakai `.env.demo` (dibuat dari `.env.demo.example`),
+  membuka link `https://simanem.loca.lt`, menampilkan sandi tunnel, memberi akun
+  uji batas 50 perangkat, lalu pada jamnya menutup semuanya dan mengembalikan
+  `.env` laptop. Untuk server, mulai dari `.env.production.example`.
 - **Kewajiban penyimpanan kunci rahasia di luar VPS:** Simpan salinan aman
   **`BACKUP_ARCHIVE_PASSWORD`** (dibutuhkan untuk membuka arsip cadangan R2)
   dan **`VAPID_PRIVATE_KEY`** di pengelola kata sandi terpisah di luar VPS.
