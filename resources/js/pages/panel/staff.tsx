@@ -50,6 +50,7 @@ type Person = {
     position: string | null;
     is_active: boolean;
     editable: boolean;
+    roles: string[];
     device_limit: number;
     has_initial_password: boolean;
     devices: AccountDevice[];
@@ -59,6 +60,11 @@ const NOUN: Record<Kind, string> = {
     guru: 'guru',
     pegawai: 'tenaga kependidikan',
 };
+/** Peran yang bisa ditambahkan admin pada akun guru; peran guru sendiri selalu tetap. */
+const EXTRA_ROLES: [string, string][] = [
+    ['wali_kelas', 'Wali kelas'],
+    ['pembina', 'Pembina kegiatan'],
+];
 const genderLabel = (gender: Person['gender']) =>
     gender === 'L' ? 'Laki-laki' : gender === 'P' ? 'Perempuan' : '-';
 
@@ -461,26 +467,92 @@ function EditPerson({
     const [active, setActive] = useState<'1' | '0'>(
         person.is_active ? '1' : '0',
     );
+    const initialExtras = EXTRA_ROLES.map(([role]) => role).filter((role) =>
+        person.roles.includes(role),
+    );
+    const [extras, setExtras] = useState<string[]>(initialExtras);
+    const [roleError, setRoleError] = useState<string>();
+
+    const saveAccount = () => {
+        const changes: { is_active?: boolean; roles?: string[] } = {};
+        if ((active === '1') !== person.is_active) {
+            changes.is_active = active === '1';
+        }
+        if (kind === 'guru' && extras.join() !== initialExtras.join()) {
+            changes.roles = ['guru', ...extras];
+        }
+        if (Object.keys(changes).length === 0) {
+            onDone();
+
+            return;
+        }
+        router.put(updateAccount.url(person.user_id), changes, {
+            preserveScroll: true,
+            onSuccess: onDone,
+            onError: (errors) => setRoleError(errors.roles),
+        });
+    };
 
     return (
         <Form
             {...updatePerson.form(person.user_id)}
             id="edit-person"
             options={{ preserveScroll: true }}
-            onSuccess={() =>
-                (active === '1') === person.is_active
-                    ? onDone()
-                    : router.put(
-                          updateAccount.url(person.user_id),
-                          { is_active: active === '1' },
-                          { preserveScroll: true, onSuccess: onDone },
-                      )
-            }
+            onSuccess={saveAccount}
             className="flex flex-col gap-4"
         >
             {({ errors }) => (
                 <>
                     <PersonFields kind={kind} errors={errors} person={person} />
+                    {kind === 'guru' && (
+                        <fieldset className="grid gap-2">
+                            <legend className="mb-2 text-sm leading-none font-medium">
+                                Peran tambahan
+                            </legend>
+                            <div className="grid grid-cols-2 gap-2">
+                                {EXTRA_ROLES.map(([role, label]) => {
+                                    const on = extras.includes(role);
+
+                                    return (
+                                        <label
+                                            key={role}
+                                            className={cn(
+                                                'flex min-h-12 cursor-pointer items-center justify-center rounded-md border px-2 text-center text-label-md focus-within:ring-2 focus-within:ring-ring',
+                                                on
+                                                    ? 'border-2 border-primary bg-accent text-primary'
+                                                    : 'border-input bg-background',
+                                            )}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={on}
+                                                onChange={() =>
+                                                    setExtras(
+                                                        EXTRA_ROLES.map(
+                                                            ([r]) => r,
+                                                        ).filter((r) =>
+                                                            r === role
+                                                                ? !on
+                                                                : extras.includes(
+                                                                      r,
+                                                                  ),
+                                                        ),
+                                                    )
+                                                }
+                                                className="sr-only"
+                                            />
+                                            {label}
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Wali kelas juga otomatis diberikan saat guru
+                                dipilih sebagai wali di Data siswa dan kelas.
+                            </p>
+                            <InputError message={roleError} />
+                        </fieldset>
+                    )}
                     <div className="grid gap-2">
                         <span className="text-sm leading-none font-medium">
                             Status akun
