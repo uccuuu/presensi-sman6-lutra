@@ -26,7 +26,7 @@ jobs:
 
     steps:
       - name: Checkout repositori
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Siapkan PHP 8.4
         uses: shivammathur/setup-php@v2
@@ -41,7 +41,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache dependensi Composer
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
@@ -58,7 +58,7 @@ jobs:
       # Tes fitur (mis. AuthenticationTest) merender @vite di app.blade.php tanpa withoutVite(),
       # sehingga public/build/manifest.json wajib tersedia sebelum php artisan test dijalankan.
       - name: Siapkan Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -91,7 +91,7 @@ jobs:
 
     steps:
       - name: Checkout repositori
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # @laravel/vite-plugin-wayfinder memanggil `php artisan wayfinder:generate --with-form` saat build.
       - name: Siapkan PHP 8.4
@@ -107,7 +107,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache dependensi Composer
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
@@ -122,7 +122,7 @@ jobs:
           php artisan key:generate --ansi
 
       - name: Siapkan Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -148,10 +148,10 @@ jobs:
 
     steps:
       - name: Checkout repositori
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Siapkan Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
 
