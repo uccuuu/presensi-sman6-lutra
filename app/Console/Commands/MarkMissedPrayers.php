@@ -18,7 +18,8 @@ class MarkMissedPrayers extends Command
     public function handle(): int
     {
         $now = $this->option('tanggal') ? CarbonImmutable::parse($this->option('tanggal'))->endOfDay() : now();
-        if (! SchoolCalendar::schoolDay($now)) {
+        $schoolDay = SchoolCalendar::schoolDay($now);
+        if (! $schoolDay) {
             return self::SUCCESS;
         }
 
@@ -27,13 +28,13 @@ class MarkMissedPrayers extends Command
         $count = 0;
 
         foreach (PrayerWindow::whereIn('type', $types)->get() as $window) {
-            if ($now->lt($now->setTimeFromTimeString($window->ends_at))) {
+            if (! $schoolDay->holds($window) || $now->lt($now->setTimeFromTimeString($window->ends_at))) {
                 continue;
             }
 
             Student::praying()->where('gender', 'L')->where('status', 'aktif')
                 ->whereHas('user', fn ($query) => $query->where('is_active', true)->whereDate('created_at', '<=', $date)->notOnLeave($date))
-                ->whereDoesntHave('prayerAttendances', fn ($query) => $query->whereDate('date', $date)->where('type', $window->type))
+                ->whereDoesntHave('prayerAttendances', fn ($query) => $query->where('date', $date)->where('type', $window->type))
                 ->chunkById(500, function ($students) use ($date, $window, &$count) {
                     foreach ($students as $student) {
                         $student->prayerAttendances()->create(['date' => $date, 'type' => $window->type, 'status' => 'tidak_sholat']);

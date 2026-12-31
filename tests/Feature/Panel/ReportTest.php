@@ -12,6 +12,7 @@ use App\Support\AttendanceReport;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use OpenSpout\Reader\XLSX\Reader;
 use Spatie\SimpleExcel\SimpleExcelReader;
 use Tests\TestCase;
 
@@ -60,6 +61,7 @@ class ReportTest extends TestCase
         $query = ['group' => 'guru', 'from' => '2027-01-01', 'to' => '2027-01-31'];
 
         $excel = $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query]))->assertOk();
+        $this->assertSame('no-store, private', $excel->headers->get('Cache-Control')); // rekap kehadiran tidak boleh tersimpan di cache mana pun
         $sheet = SimpleExcelReader::create($excel->baseResponse->getFile()->getPathname(), 'xlsx')->noHeaderRow()->getRows()->all();
         $this->assertStringStartsWith('REKAP', (string) $sheet[0][0]); // judul dan periode di atas tabel
         $this->assertStringStartsWith('Periode 01/01/2027 s.d. 31/01/2027', (string) $sheet[1][0]);
@@ -150,5 +152,49 @@ class ReportTest extends TestCase
 
         $guru = User::factory()->create()->assignRole(Role::Guru->value);
         $this->actingAs($guru)->get(route('panel.reports.index'))->assertForbidden();
+    }
+
+    public function test_recap_of_a_grade_or_all_classes_has_one_sheet_per_class()
+    {
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-01', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        foreach ([['X-10', 10], ['X-2', 10], ['XI-1', 11], ['XII-1', 12]] as [$name, $grade]) {
+            $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => $name, 'grade' => $grade]);
+            foreach ($name === 'XII-1' ? [] : ['Andi', 'Budi'] as $student) {
+                $user = User::factory()->create(['name' => "{$student} {$name}"])->assignRole(Role::Siswa->value);
+                $student = $user->student()->create(['nisn' => fake()->unique()->numerify('00########'), 'gender' => 'L', 'school_class_id' => $class->id]);
+                $this->day($user, '2027-01-04', $name === 'X-2' ? 'alpa' : 'hadir');
+                $student->prayerAttendances()->create(['date' => '2027-01-04', 'type' => 'dzuhur', 'status' => 'hadir']);
+            }
+        }
+        $query = fn (array $more) => ['group' => 'kelas', 'from' => '2027-01-01', 'to' => '2027-01-31', ...$more];
+        $sheets = function (array $more) use ($kepsek, $query) {
+            $file = $this->actingAs($kepsek)->get(route('panel.reports.attendance', $query($more)))->assertOk()->baseResponse->getFile()->getPathname();
+            $reader = new Reader;
+            $reader->open($file);
+            $names = [];
+            foreach ($reader->getSheetIterator() as $sheet) {
+                $rows = array_map(fn ($row) => $row->toArray(), iterator_to_array($sheet->getRowIterator()));
+                $names[$sheet->getName()] = array_column(array_slice($rows, 3, 2), 1);
+            }
+            $reader->close();
+
+            return $names;
+        };
+
+        // Urut X-2 lalu X-10; kelas tanpa siswa dilewati.
+        $this->assertSame(['X-2' => ['Andi X-2', 'Budi X-2'], 'X-10' => ['Andi X-10', 'Budi X-10'], 'XI-1' => ['Andi XI-1', 'Budi XI-1']], $sheets(['scope' => 'semua']));
+        $this->assertSame(['X-2', 'X-10'], array_keys($sheets(['scope' => 'jenjang-10', 'group' => 'sholat'])));
+        $this->actingAs($kepsek)->get(route('panel.reports.attendance', $query(['scope' => 'jenjang-12'])))->assertRedirect();
+        $this->actingAs($kepsek)->get(route('panel.reports.attendance', $query([])))->assertSessionHasErrors('scope');
+        $this->actingAs($kepsek)->get(route('panel.reports.attendance', $query(['scope' => 'jenjang-9'])))->assertSessionHasErrors('scope');
+
+        $this->actingAs($kepsek)->get(route('panel.reports.index', $query(['scope' => 'semua'])))->assertInertia(fn ($page) => $page
+            ->where('title', 'Rekap Presensi Siswa Semua Kelas')->where('headings.1', 'Kelas')->has('rows', 3)->where('people', 6)
+            ->where('rows.0.1', 'X-2')->where('rows.0.2', 2)->where('totalRow.2', 6)->where('summary.0.value', '66,7%'));
+
+        $wali = User::factory()->create()->assignRole(Role::WaliKelas->value);
+        $wali->teacher()->create(['nip' => '1986'])->homeroomClasses()->save(SchoolClass::where('name', 'X-2')->firstOrFail());
+        $this->actingAs($wali)->get(route('panel.reports.attendance', $query(['scope' => 'semua'])))->assertForbidden();
     }
 }

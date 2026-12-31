@@ -56,6 +56,31 @@ class Teacher extends Model
             : $this->user?->removeRole(Role::WaliKelas->value);
     }
 
+    /** @return HasMany<Journal, $this> */
+    public function journals(): HasMany
+    {
+        return $this->hasMany(Journal::class);
+    }
+
+    /**
+     * Kelas yang diajar dalam seminggu: satu baris per hari dan kelas, dengan jam pelajarannya.
+     *
+     * @return Collection<int, array{day: int, school_class_id: int, class: string, subject: string, periods: list<int>}>
+     */
+    public function weeklyClasses(): Collection
+    {
+        return $this->schedules()->inActiveYear()->with(['schoolClass:id,name', 'subject:id,name'])
+            ->orderBy('day')->orderBy('period')->get()->toBase()
+            ->groupBy(fn (Schedule $lesson) => "{$lesson->day}|{$lesson->school_class_id}")
+            ->map(fn (Collection $lessons) => [
+                'day' => (int) $lessons->firstOrFail()->day,
+                'school_class_id' => (int) $lessons->firstOrFail()->school_class_id,
+                'class' => $lessons->firstOrFail()->schoolClass->name ?? '',
+                'subject' => $lessons->pluck('subject.name')->filter()->unique()->implode(', '),
+                'periods' => array_values($lessons->map(fn (Schedule $lesson) => (int) $lesson->period)->all()),
+            ])->values();
+    }
+
     /** @return HasMany<Schedule, $this> */
     public function schedules(): HasMany
     {

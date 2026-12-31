@@ -5,6 +5,7 @@ namespace Tests\Feature\User;
 use App\Models\Announcement;
 use App\Models\User;
 use App\Notifications\NewAnnouncement;
+use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use NotificationChannels\WebPush\WebPushChannel;
 use Tests\TestCase;
@@ -31,6 +32,19 @@ class PushSubscriptionTest extends TestCase
 
         $this->actingAs($second)->delete(route('push.destroy'), ['endpoint' => $this->subscription['endpoint']])->assertNoContent();
         $this->assertSame(0, $second->pushSubscriptions()->count());
+    }
+
+    public function test_a_lost_phone_stops_receiving_push_after_the_admin_resets_the_account()
+    {
+        $this->seed(RoleSeeder::class);
+        $user = User::factory()->create()->assignRole('siswa');
+        $admin = User::factory()->create()->assignRole('admin');
+
+        foreach (['panel.accounts.reset-devices' => 'delete', 'panel.accounts.reset-password' => 'put'] as $route => $method) {
+            $this->actingAs($user)->post(route('push.store'), $this->subscription)->assertNoContent();
+            $this->actingAs($admin)->{$method}(route($route, $user))->assertSessionHasNoErrors();
+            $this->assertSame(0, $user->pushSubscriptions()->count());
+        }
     }
 
     public function test_only_browser_push_services_are_accepted_as_endpoint()

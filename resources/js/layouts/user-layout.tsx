@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
@@ -20,16 +20,9 @@ import {
 import type { NavItem } from '@/layouts/panel-nav';
 import { useFreshOnReturn, usePageLoading } from '@/hooks/use-page-loading';
 import { backHref, canGoBack } from '@/lib/back';
+import { signOut } from '@/hooks/use-push';
 import { cn } from '@/lib/utils';
-import {
-    beranda,
-    guide,
-    history,
-    homeroom,
-    logout,
-    profil,
-    schedule,
-} from '@/routes';
+import { beranda, guide, history, homeroom, profil, schedule } from '@/routes';
 import { index as activities } from '@/routes/activities';
 import { index as announcements } from '@/routes/announcements';
 import { index as attendance } from '@/routes/attendance';
@@ -486,7 +479,7 @@ function PanelFooterLinks({ wide = false }: { wide?: boolean }) {
             )}
             <button
                 type="button"
-                onClick={() => router.post(logout.url())}
+                onClick={() => void signOut()}
                 className={cn(
                     row,
                     'cursor-pointer text-destructive hover:bg-status-pelanggaran',

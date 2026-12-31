@@ -27,7 +27,7 @@ class JournalController extends Controller
         $filters['sampai'] ??= today()->toDateString();
 
         $journals = Journal::query()
-            ->with(['teacher.user:id,name', 'schoolClass:id,name', 'subject:id,name'])
+            ->with(['teacher.user:id,name', 'replaces.user:id,name', 'schoolClass:id,name', 'subject:id,name'])
             ->whereBetween('date', [$filters['dari'], $filters['sampai']])
             ->when($filters['guru'] ?? null, fn ($query, $teacher) => $query->where('teacher_id', $teacher))
             ->when($filters['kelas'] ?? null, fn ($query, $class) => $query->where('school_class_id', $class))
@@ -42,6 +42,7 @@ class JournalController extends Controller
                 'subject' => $journal->subject->name ?? null,
                 'material' => $journal->material,
                 'notes' => $journal->notes,
+                'replacing' => $journal->replaces?->user?->name,
             ]);
 
         return Inertia::render('panel/journals', [
