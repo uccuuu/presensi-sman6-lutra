@@ -220,6 +220,24 @@ function Girl() {
             <path d="M17 42 Q31 37 45 42 L46 76 L16 76 Z" fill="#F4F0E8" />
             <path d="M17 42 Q11 50 12 66 L18 66 L20 50 Z" fill="#F4F0E8" />
             <path d="M45 42 Q51 50 50 66 L44 66 L42 50 Z" fill="#F4F0E8" />
+            {/* tali tas di bahu kanan */}
+            <path d="M42.6 43 L45 43.4 L46.2 64 L43.6 64 Z" fill="#2A3D5B" />
+            {/* jilbab */}
+            <path
+                d="M17 24 C15.6 11 21.8 4 31 4 C40.2 4 46.4 11 45 24 C45.2 28 45.6 32.4 46 36 C42 43.4 37 46.6 31 47 C25 46.6 20 43.4 16 36 C16.4 32.4 16.8 28 17 24 Z"
+                fill="#F1ECE3"
+            />
+            <path
+                d="M18 34 Q24 42 31 42 Q38 42 44 34 L45 40 Q38 48 31 48 Q24 48 17 40 Z"
+                fill="#E6DFD2"
+            />
+            <path
+                d="M24 6.4 C28 4.8 34 4.8 38 6.4"
+                stroke="#FFFFFF"
+                strokeWidth="1.1"
+                fill="none"
+                strokeLinecap="round"
+            />
             {/* buku */}
             <rect
                 x="17"
@@ -278,22 +296,6 @@ function Girl() {
                 height="3"
                 rx=".5"
                 fill="#E5B52F"
-            />
-            {/* jilbab */}
-            <path
-                d="M17 24 C15.6 11 21.8 4 31 4 C40.2 4 46.4 11 45 24 C45.2 28 45.6 32.4 46 36 C42 43.4 37 46.6 31 47 C25 46.6 20 43.4 16 36 C16.4 32.4 16.8 28 17 24 Z"
-                fill="#F1ECE3"
-            />
-            <path
-                d="M18 34 Q24 42 31 42 Q38 42 44 34 L45 40 Q38 48 31 48 Q24 48 17 40 Z"
-                fill="#E6DFD2"
-            />
-            <path
-                d="M24 6.4 C28 4.8 34 4.8 38 6.4"
-                stroke="#FFFFFF"
-                strokeWidth="1.1"
-                fill="none"
-                strokeLinecap="round"
             />
             {/* wajah */}
             <ellipse cx="31" cy="22" rx="9.5" ry="11" fill="#F6C09C" />
