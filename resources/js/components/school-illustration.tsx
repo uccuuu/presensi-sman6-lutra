@@ -249,13 +249,13 @@ function Girl() {
                 transform="rotate(-10 26 56)"
             />
             <rect
-                x="19"
-                y="46"
-                width="17"
+                x="20"
+                y="54.5"
+                width="12"
                 height="4"
                 rx="1"
                 fill="#E6C98E"
-                transform="rotate(-10 27 48)"
+                transform="rotate(-10 26 56)"
             />
             {/* tangan memeluk buku */}
             <path
