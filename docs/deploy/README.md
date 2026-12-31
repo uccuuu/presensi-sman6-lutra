@@ -22,7 +22,7 @@ VPS Ubuntu 24.04 LTS (2 vCPU, 4 GB RAM, 60 GB SSD, region Indonesia)
   |     v
   |-- PHP 8.4-FPM + OPcache (Laravel 13 + Inertia 3 + SecurityHeaders CSP)
   |     |-- MySQL 8.4 LTS (127.0.0.1:3306, utf8mb4_unicode_ci)
-  |     |-- Redis 7 (127.0.0.1:6379, client: predis -> queue, cache, session)
+  |     |-- Redis 7 (127.0.0.1:6379, client: predis -> queue, cache)
   |     |-- Disk privat: storage/app/private/ (tidak pernah disajikan langsung)
   |
   |-- Supervisor -> php artisan horizon (worker antrean Redis, panel /horizon)
@@ -108,6 +108,19 @@ opcache.revalidate_freq = 0
 > Karena `opcache.validate_timestamps = 0`, muat ulang PHP-FPM (`sudo systemctl
 > reload php8.4-fpm`) setiap selesai deploy agar perubahan kode PHP terbaca.
 
+Bawaan Ubuntu hanya menyediakan 5 proses PHP dan 511 antrean, terlalu kecil saat
+satu sekolah absen bersamaan. Ubah di `/etc/php/8.4/fpm/pool.d/www.conf`:
+
+```ini
+pm = static
+pm.max_children = 20
+pm.max_requests = 1000
+listen.backlog = 4096
+```
+
+Ubah juga `worker_connections` Nginx (lihat awal `nginx-presensi.conf.example`) dan
+`innodb_buffer_pool_size = 1G` di `mysqld.cnf`. Kapasitas terukur ada di bagian 7.
+
 ### 2.2 Composer, Node.js 24 LTS, dan `mysqldump`
 
 - **Composer 2:** Pasang dari [getcomposer.org](https://getcomposer.org) ke
@@ -185,8 +198,8 @@ sudo systemctl enable redis-server
 ## 4. Variabel `.env` Staging dan Produksi
 
 Jangan pernah menyalin `.env` lokal ke server dan jangan pernah menyimpan isi
-`.env` asli di repositori. Salin dari `.env.example`, lalu sesuaikan variabel
-berikut di staging dan produksi:
+`.env` asli di repositori. Salin dari `.env.production.example`, lalu isi semua nilai
+`[..]`; arti tiap variabel:
 
 | Variabel                                                                                                                        | Nilai Wajib / Aturan Pengisian                                                                                                                                                                                                                                         |
 | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -195,14 +208,14 @@ berikut di staging dan produksi:
 | `APP_DEBUG`                                                                                                                     | `false` (wajib di staging dan produksi).                                                                                                                                                                                                                               |
 | `APP_URL`                                                                                                                       | `https://[DOMAIN_ANDA]` tanpa garis miring di akhir.                                                                                                                                                                                                                   |
 | `TRUSTED_PROXIES`                                                                                                               | Daftar CIDR IP Cloudflare resmi (IPv4 dan IPv6) dipisah koma, ditambah `127.0.0.1` bila Nginx lokal meneruskan header proxy. **Jangan isi `*`**. `AppServiceProvider` membaca `config('app.trusted_proxies')` untuk memvalidasi `X-Forwarded-Proto` dan IP asli klien. |
-| `DB_CONNECTION`                                                                                                                 | `mysql` (default `config/database.php` dan `.env.example` masih `sqlite`).                                                                                                                                                                                             |
+| `DB_CONNECTION`                                                                                                                 | `mysql`.                                                                                                                                                                                                                                                               |
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`                                                               | Kredensial MySQL 8.4 lokal (`127.0.0.1:3306`) sesuai lingkungan masing-masing.                                                                                                                                                                                         |
 | `REDIS_CLIENT`                                                                                                                  | `predis` (wajib diisi eksplisit karena repo memakai `predis/predis`, sedangkan fallback `config/database.php` adalah `phpredis`).                                                                                                                                      |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`                                                                                    | `127.0.0.1`, `6379`, dan sandi Redis dari `/etc/redis/redis.conf`.                                                                                                                                                                                                     |
 | `QUEUE_CONNECTION`                                                                                                              | `redis` (wajib agar Horizon memproses antrean Web Push dan notifikasi).                                                                                                                                                                                                |
 | `CACHE_STORE`                                                                                                                   | `redis` (disarankan di staging dan produksi untuk rate limiter dan kunci pengingat harian).                                                                                                                                                                            |
 | `SESSION_DRIVER`                                                                                                                | `database` (wajib: reset sandi dan reset perangkat memutus sesi lama lewat tabel `sessions`).                                                                                                                                                                          |
-| `SESSION_SECURE_COOKIE`                                                                                                         | `true` (belum tertulis di `.env.example`; wajib ditambahkan agar cookie sesi dan `device_token` hanya dikirim lewat HTTPS).                                                                                                                                            |
+| `SESSION_SECURE_COOKIE`                                                                                                         | `true`, agar cookie sesi dan `device_token` hanya dikirim lewat HTTPS.                                                                                                                                                                                                 |
 | `LOG_STACK`                                                                                                                     | `daily` (rotasi log harian, bukan `single`).                                                                                                                                                                                                                           |
 | `LOG_LEVEL`                                                                                                                     | `warning` (atau `info` sementara saat investigasi di staging).                                                                                                                                                                                                         |
 | `SEED_SUPER_ADMIN_USERNAME`, `SEED_SUPER_ADMIN_PASSWORD`                                                                        | Isi hanya saat seeding Super Admin pertama, lalu kosongkan dari `.env` setelah akun dibuat dan segera ganti sandi akun tersebut.                                                                                                                                       |
@@ -214,7 +227,7 @@ berikut di staging dan produksi:
 | `VAPID_SUBJECT`                                                                                                                 | Wajib berformat `mailto:[EMAIL_ADMIN_SEKOLAH]` atau `https://[DOMAIN_ANDA]` (divalidasi ketat oleh Safari iOS).                                                                                                                                                        |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`                                                                                         | Dibuat **sekali saja per lingkungan** via `php artisan webpush:vapid`. **Dilarang menjalankan ulang di produksi** yang sudah memiliki pelanggan aktif karena seluruh langganan notifikasi lama akan putus. Simpan cadangan privat di luar VPS.                         |
 | `SCHOOL_NAME`, `SCHOOL_AGENCY`, `SCHOOL_ADDRESS`, `SCHOOL_CITY`, `SCHOOL_DISTRICT`                                              | Identitas resmi SMAN 6 Luwu Utara untuk halaman masuk dan kartu pelajar.                                                                                                                                                                                               |
-| `SCHOOL_CARD_TITLE`                                                                                                             | Opsional. Variabel ini dibaca di `config/school.php` dengan bawaan `UPT SMAN 6 LUWU UTARA`, namun belum tercantum di `.env.example`. Tambahkan ke `.env` hanya bila judul kartu perlu diubah.                                                                          |
+| `SCHOOL_CARD_TITLE`                                                                                                             | Opsional. Variabel ini dibaca di `config/school.php` dengan bawaan `UPT SMAN 6 LUWU UTARA`. Tambahkan ke `.env` hanya bila judul kartu perlu diubah.                                                                                                                   |
 
 Catatan zona waktu: `config/app.php` sudah mengunci `'timezone' =>
 'Asia/Makassar'` (WITA), sehingga jadwal cron (`dailyAt`) dan pencatatan waktu
@@ -285,3 +298,24 @@ mkdir -p /var/www/presensi/storage/app/private/{leave-attachments,announcements,
   `local`.
 - **Worker & Cron:** Pasang konfigurasi Supervisor dan crontab mengikuti
   `docs/deploy/supervisor-horizon.conf.example`.
+
+## 7. Kapasitas Terukur
+
+Uji beban 31 Desember 2026 di mesin 2 vCPU dan 8 GB RAM (pembuat beban berjalan di
+mesin yang sama): PHP 8.4 dengan OPcache (FrankenPHP, 20 thread), MariaDB 10.11, Redis,
+dan Nginx, berisi
+999 akun dan data satu tahun (199 ribu status harian, 359 ribu presensi, 364 ribu
+sholat). Tiap pengguna membuka beranda, membuka halaman presensi, mengirim swafoto,
+lalu kembali ke beranda.
+
+| Keadaan                              | Hasil                                                                |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| 995 orang absen dalam 90 detik       | Semua tercatat, 95% permintaan di bawah 0,9 detik, terlama 1,2 detik |
+| 995 orang absen dalam 60 detik       | Semua tercatat, 95% permintaan di bawah 2,7 detik, terlama 2,9 detik |
+| 995 orang absen dalam 3 detik        | Semua tercatat, separuh permintaan di atas 5 detik, terlama 19 detik |
+| 999 orang masuk (login) pertama kali | Sekitar 9 orang per detik, selesai kurang dari 2 menit               |
+| Pengumuman ke semua pengguna         | Terkirim 1 detik, diterima semua dalam 11 detik                      |
+
+Bila sekolah nanti lebih ramai dari ini, tambah vCPU lebih dulu; pemakaian memori dan
+database masih longgar. Hasil ini tidak berlaku untuk `php artisan serve` di laptop,
+yang melayani satu permintaan pada satu waktu.

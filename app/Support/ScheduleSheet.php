@@ -378,7 +378,7 @@ class ScheduleSheet
             }
         }
 
-        $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
+        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
         self::write($path, [
             'year' => AcademicYear::active()->name ?? '',
             'classes' => $classes->groupBy('grade')->map(fn ($group) => $group->pluck('name')->all())->all(),

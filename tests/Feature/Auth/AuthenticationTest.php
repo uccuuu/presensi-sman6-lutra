@@ -93,6 +93,14 @@ class AuthenticationTest extends TestCase
         $response->assertTooManyRequests();
     }
 
+    public function test_one_ip_cannot_flood_the_login_with_random_usernames()
+    {
+        RateLimiter::increment(md5('login127.0.0.1'), amount: 199);
+
+        $this->post(route('login.store'), ['username' => 'acak1', 'password' => 'salah'])->assertSessionHasErrors('username');
+        $this->post(route('login.store'), ['username' => 'acak2', 'password' => 'salah'])->assertTooManyRequests();
+    }
+
     public function test_account_is_locked_after_ten_wrong_passwords_from_any_device()
     {
         $user = User::factory()->create();
