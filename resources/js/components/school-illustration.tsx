@@ -65,10 +65,12 @@ function Boy() {
                 stroke="#E4DDD0"
                 strokeWidth="1"
             />
-            {/* tali tas */}
+            {/* tali tas: dari genggaman naik ke bahu lalu melengkung ke belakang masuk ke tas */}
             <path
-                d="M18 42 Q15 44 15 50 L15 70 L18 70 L18 50 Q18 46 20 44 Z"
-                fill="#2A3D5B"
+                d="M16.5 70 L16.5 50 Q16.5 45.2 12.6 44.4"
+                stroke="#2A3D5B"
+                strokeWidth="3"
+                fill="none"
             />
             {/* lengan kiri menggenggam tali */}
             <path
@@ -85,14 +87,6 @@ function Boy() {
             {/* dasi */}
             <path d="M28 41 L32 41 L31.2 44 L28.8 44 Z" fill="#7B838D" />
             <path d="M28.8 44 L31.2 44 L33 68 L30 72 L27 68 Z" fill="#8A929C" />
-            {/* kerah */}
-            <path
-                d="M24 39 L30 43 L27 46 Z M36 39 L30 43 L33 46 Z"
-                fill="#FFFFFF"
-                stroke="#E2DBCE"
-                strokeWidth=".35"
-                strokeLinejoin="round"
-            />
             {/* bendera merah putih di atas saku */}
             <rect x="35.8" y="45.2" width="5" height="1.6" fill="#E0463F" />
             <rect
@@ -142,13 +136,14 @@ function Boy() {
                 fill="none"
                 strokeLinecap="round"
             />
+            {/* rambut jabrik rapi: jambul runcing di atas, poni runcing disisir ke kanan */}
             <path
-                d="M18.6 23 C16.2 14.5 19 7.6 25.6 4.8 C31.6 2.4 39.6 3.4 43.4 8.8 C46 12.8 45.2 17.6 42.2 20.6 C40 16.4 35.6 14.2 30.6 14.4 C25.6 14.6 21.6 17.4 20.6 21 C20.3 22 19.6 22.8 18.6 23 Z"
+                d="M18.6 23 C16.4 15.6 18.4 9 24 5.8 C25.6 4.4 27.6 3.4 29.6 3 C29 2 28.6 1.4 27.6 0.8 C31 0.6 33.4 1.4 34.6 2.8 C35.4 2 36.6 1.6 38.2 1.8 C37.6 2.4 37.4 3.2 37.6 4 C42.6 6 45.8 11 45 16.4 C44.8 18.2 43.8 19.6 42.2 20.6 C41.8 18.4 41 16.8 39.6 15.8 C39.4 17 38.6 17.8 37.4 18.2 C37.6 16.6 37 15 35.8 14 C34.2 15.4 32.2 16 30 15.6 C31 15 31.6 14.4 31.8 13.6 C28.2 14.4 24.4 16.4 21.8 19.6 C21.2 20.6 20.4 22.4 18.6 23 Z"
                 fill="#5A3A2C"
             />
             <path
-                d="M25 7 C28.5 4.6 33 4.4 37 6 M23 11 C26 8.6 30 8 33.5 8.8"
-                stroke="#6E4A3A"
+                d="M24.6 8.2 C28 5.6 33 4.8 37.6 6.2 M27.6 11 C31.4 9.2 36.6 9.4 41 12.2"
+                stroke="#7A5442"
                 strokeWidth=".7"
                 fill="none"
                 strokeLinecap="round"
@@ -220,15 +215,13 @@ function Girl() {
             <path d="M17 42 Q31 37 45 42 L46 76 L16 76 Z" fill="#F4F0E8" />
             <path d="M17 42 Q11 50 12 66 L18 66 L20 50 Z" fill="#F4F0E8" />
             <path d="M45 42 Q51 50 50 66 L44 66 L42 50 Z" fill="#F4F0E8" />
-            {/* tali tas di bahu kanan */}
-            <path d="M42.6 43 L45 43.4 L46.2 64 L43.6 64 Z" fill="#2A3D5B" />
             {/* jilbab */}
             <path
-                d="M17 24 C15.6 11 21.8 4 31 4 C40.2 4 46.4 11 45 24 C45.2 28 45.6 32.4 46 36 C42 43.4 37 46.6 31 47 C25 46.6 20 43.4 16 36 C16.4 32.4 16.8 28 17 24 Z"
+                d="M17 24 C15.6 11 21.8 4 31 4 C40.2 4 46.4 11 45 24 C45.2 28.6 46.4 32.6 47.6 35.6 C48.6 38.2 47.4 40.6 44.6 41.8 C40.6 43.6 36 44.4 31 44.4 C26 44.4 21.4 43.6 17.4 41.8 C14.6 40.6 13.4 38.2 14.4 35.6 C15.6 32.6 16.8 28.6 17 24 Z"
                 fill="#F1ECE3"
             />
             <path
-                d="M18 34 Q24 42 31 42 Q38 42 44 34 L45 40 Q38 48 31 48 Q24 48 17 40 Z"
+                d="M19 32.6 Q24.6 39.4 31 39.4 Q37.4 39.4 43 32.6 C43.8 35.4 44.6 37.6 45.4 39.2 Q38.6 43.4 31 43.4 Q23.4 43.4 16.6 39.2 C17.4 37.6 18.2 35.4 19 32.6 Z"
                 fill="#E6DFD2"
             />
             <path
@@ -237,6 +230,13 @@ function Girl() {
                 strokeWidth="1.1"
                 fill="none"
                 strokeLinecap="round"
+            />
+            {/* tali tas di bahu kanan: dari dada naik ke pundak lalu turun ke tas di punggung */}
+            <path
+                d="M45 64 L44.6 47 Q44.6 42.8 48.4 42.6 Q50.8 42.6 51.8 44.6"
+                stroke="#2A3D5B"
+                strokeWidth="2.6"
+                fill="none"
             />
             {/* buku */}
             <rect
