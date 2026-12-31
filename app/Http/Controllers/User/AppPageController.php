@@ -21,6 +21,7 @@ use App\Support\SchoolCalendar;
 use App\Support\StudentAddress;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -211,10 +212,41 @@ class AppPageController extends Controller
         $user = $this->attendee($request);
 
         return Inertia::render('user/leave-requests/create', [
+            'leave' => null,
+            ...$this->leaveForm($user),
+        ]);
+    }
+
+    public function editLeaveRequest(Request $request, LeaveRequest $leave): Response|RedirectResponse
+    {
+        Gate::authorize('manage', $leave);
+        if ($leave->status !== 'menunggu') {
+            return $this->failure('Pengajuan ini sudah diputuskan, jadi tidak bisa diubah lagi.')->setTargetUrl(route('leave-requests.index'));
+        }
+        $form = $this->leaveForm($leave->user);
+
+        return Inertia::render('user/leave-requests/create', [
+            ...$form,
+            'minDate' => min($form['minDate'], $leave->starts_on->toDateString()),
+            'leave' => [
+                'id' => $leave->id,
+                'type' => $leave->type,
+                'starts_on' => $leave->starts_on->toDateString(),
+                'ends_on' => $leave->ends_on->toDateString(),
+                'reason' => $leave->reason,
+                'has_attachment' => $leave->attachment_path !== null,
+            ],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function leaveForm(User $user): array
+    {
+        return [
             'isStudent' => $user->student !== null,
             'minDate' => now()->subDays(7)->toDateString(),
             'maxDate' => now()->addDays(30)->toDateString(),
-        ]);
+        ];
     }
 
     public function guide(Request $request): Response

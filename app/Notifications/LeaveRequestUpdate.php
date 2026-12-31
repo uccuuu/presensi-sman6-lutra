@@ -14,6 +14,9 @@ class LeaveRequestUpdate extends Notification implements ShouldQueue
 {
     use Queueable, SendsWebPush;
 
+    /** Pengajuan yang keburu dibatalkan tidak perlu dikabarkan. */
+    public bool $deleteWhenMissingModels = true;
+
     public function __construct(public LeaveRequest $leave, public string $title, public string $body) {}
 
     /** @return array<string, string> halaman Notifikasi terisi seketika; hanya web push yang antre */

@@ -327,6 +327,7 @@ export function ConfirmDialog({
     title,
     description,
     confirm,
+    cancel = 'Batal',
     destructive = false,
     onConfirm,
     onCancel,
@@ -335,6 +336,7 @@ export function ConfirmDialog({
     title: string;
     description: string;
     confirm: string;
+    cancel?: string;
     destructive?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
@@ -346,7 +348,7 @@ export function ConfirmDialog({
                 <DialogDescription>{description}</DialogDescription>
                 <div className="grid grid-cols-2 gap-3">
                     <Button type="button" variant="outline" onClick={onCancel}>
-                        Batal
+                        {cancel}
                     </Button>
                     <Button
                         type="button"
