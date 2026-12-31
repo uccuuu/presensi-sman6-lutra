@@ -89,6 +89,14 @@ function Boy() {
             {/* dasi */}
             <path d="M28 41 L32 41 L31.2 44 L28.8 44 Z" fill="#7B838D" />
             <path d="M28.8 44 L31.2 44 L33 68 L30 72 L27 68 Z" fill="#8A929C" />
+            {/* saku baju */}
+            <path
+                d="M34.4 48.5 L42.1 48.5 L42.1 55.8 Q42.1 57 40.9 57 L35.6 57 Q34.4 57 34.4 55.8 Z"
+                fill="#EEE8DD"
+                stroke="#D8D0C2"
+                strokeWidth=".4"
+                strokeLinejoin="round"
+            />
             {/* bendera merah putih di atas saku */}
             <rect x="35.8" y="45.2" width="5" height="1.6" fill="#E0463F" />
             <rect
@@ -243,6 +251,14 @@ function Girl() {
                 rx="1"
                 fill="#E6C98E"
                 transform="rotate(-10 26 56)"
+            />
+            {/* saku baju */}
+            <path
+                d="M35.9 51.1 L43.6 51.1 L43.6 58.4 Q43.6 59.6 42.4 59.6 L37.1 59.6 Q35.9 59.6 35.9 58.4 Z"
+                fill="#EEE8DD"
+                stroke="#D8D0C2"
+                strokeWidth=".4"
+                strokeLinejoin="round"
             />
             {/* tangan memeluk buku */}
             <path
