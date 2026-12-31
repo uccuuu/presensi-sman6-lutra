@@ -47,6 +47,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('notifikasi', 'notifications')->name('notifications.index');
         Route::get('pengajuan', 'leaveRequests')->name('leave-requests.index');
         Route::get('pengajuan/buat', 'createLeaveRequest')->name('leave-requests.create');
+        Route::get('pengajuan/{leave}/ubah', 'editLeaveRequest')->name('leave-requests.edit');
         Route::get('profil', 'profile')->name('profil');
         Route::get('profil/kata-sandi', 'password')->name('profil.password');
         Route::get('panduan', 'guide')->name('guide');
@@ -101,6 +102,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('pengajuan', [LeaveRequestController::class, 'store'])
         ->middleware('throttle:10,1')->name('leave-requests.store');
+    Route::put('pengajuan/{leave}', [LeaveRequestController::class, 'update'])->middleware('throttle:10,1')->name('leave-requests.update');
+    Route::delete('pengajuan/{leave}', [LeaveRequestController::class, 'destroy'])->name('leave-requests.destroy');
     Route::put('pengajuan/{leave}/setujui', [LeaveRequestController::class, 'approve'])->name('leave-requests.approve');
     Route::put('pengajuan/{leave}/tolak', [LeaveRequestController::class, 'reject'])->name('leave-requests.reject');
     Route::get('pengajuan/{leave}/lampiran', [LeaveRequestController::class, 'attachment'])->name('leave-requests.attachment');
