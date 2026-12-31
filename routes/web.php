@@ -18,6 +18,7 @@ use App\Http\Controllers\Panel\PromotionController;
 use App\Http\Controllers\Panel\ReportController;
 use App\Http\Controllers\Panel\ScheduleImportController;
 use App\Http\Controllers\Panel\SchoolSettingsController;
+use App\Http\Controllers\Panel\StudentAccountController;
 use App\Http\Controllers\User\ActivityAttendanceController;
 use App\Http\Controllers\User\AnnouncementController;
 use App\Http\Controllers\User\AppPageController;
@@ -124,6 +125,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('panel/guru', [PeopleController::class, 'staff'])->name('panel.staff.index');
     Route::get('panel/siswa', [PeopleController::class, 'students'])->name('panel.students.index');
+    Route::get('panel/siswa/akun', [StudentAccountController::class, 'download'])->middleware('throttle:10,1')->name('panel.students.accounts');
     Route::post('panel/orang/{kind}', [PeopleController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa', 'pembina'])->name('panel.people.store');
     Route::get('panel/impor/{kind}/templat', [PeopleImportController::class, 'template'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.import.template');
     Route::post('panel/impor/{kind}', [PeopleImportController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->middleware('throttle:10,1')->name('panel.import.store');
