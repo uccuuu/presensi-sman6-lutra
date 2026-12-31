@@ -394,12 +394,14 @@ class AppPageController extends Controller
     private function prayerToday(Student $student): array
     {
         $now = now();
-        if (! SchoolCalendar::schoolDay($now)) {
+        $schoolDay = SchoolCalendar::schoolDay($now);
+        if (! $schoolDay) {
             return [];
         }
         $records = $student->prayerAttendances()->where('date', $now->toDateString())->get()->keyBy('type');
 
         return PrayerWindow::whereIn('type', $student->prayersOn($now))->orderBy('starts_at')->get()
+            ->filter(fn (PrayerWindow $w) => $schoolDay->holds($w))
             ->map(function (PrayerWindow $w) use ($now, $records) {
                 $start = $now->setTimeFromTimeString($w->starts_at);
                 $end = $now->setTimeFromTimeString($w->ends_at);

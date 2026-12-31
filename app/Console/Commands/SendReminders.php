@@ -8,6 +8,7 @@ use App\Models\DailyStatus;
 use App\Models\PrayerAttendance;
 use App\Models\PrayerWindow;
 use App\Models\SchoolClass;
+use App\Models\SchoolDay;
 use App\Models\SchoolProfile;
 use App\Models\User;
 use App\Notifications\Reminder;
@@ -59,7 +60,7 @@ class SendReminders extends Command
                 $this->homeroomDigest($date);
             }
 
-            $this->prayerWindows($now);
+            $this->prayerWindows($now, $schoolDay);
         }
 
         $this->activitySessions($now);
@@ -85,10 +86,10 @@ class SendReminders extends Command
     }
 
     /** Siswa diingatkan saat rentang sholat dibuka; Jumat untuk siswa laki-laki, Dzuhur untuk lainnya. */
-    private function prayerWindows(CarbonImmutable $now): void
+    private function prayerWindows(CarbonImmutable $now, SchoolDay $schoolDay): void
     {
         foreach (PrayerWindow::all() as $window) {
-            if ($window->type === 'jumat' && ! $now->isFriday()) {
+            if (! $schoolDay->holds($window) || ($window->type === 'jumat' && ! $now->isFriday())) {
                 continue;
             }
             $start = $now->setTimeFromTimeString($window->starts_at);

@@ -10,6 +10,14 @@ use Carbon\CarbonInterface;
 /** Menentukan status harian dari presensi masuk dan pulang (Tabel 3.3.1 SRS). */
 class DailyStatusUpdater
 {
+    /** Jam hari ini atau hari lalu baru diubah di kalender: hitung ulang status yang hadir; izin, sakit, dan koreksi tetap. */
+    public static function refreshDay(CarbonInterface $date, SchoolDay $schoolDay): void
+    {
+        User::whereHas('attendances', fn ($query) => $query->where('date', $date->toDateString()))
+            ->whereHas('dailyStatuses', fn ($query) => $query->where('date', $date->toDateString())->whereIn('status', ['hadir', 'terlambat', 'cepat_pulang']))
+            ->chunkById(500, fn ($users) => $users->each(fn (User $user) => self::refresh($user, $date, $schoolDay)));
+    }
+
     public static function refresh(User $user, CarbonInterface $date, SchoolDay $schoolDay): DailyStatus
     {
         $status = DailyStatus::firstOrNew(['user_id' => $user->id, 'date' => $date->toDateString()]);

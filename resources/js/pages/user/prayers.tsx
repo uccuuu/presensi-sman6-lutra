@@ -53,12 +53,12 @@ export default function Prayers({ prayers, gender, isSchoolDay, area }: Props) {
                 <EmptyState
                     title={
                         isSchoolDay
-                            ? 'Waktu sholat belum diatur'
+                            ? 'Tidak ada presensi sholat hari ini'
                             : 'Hari ini libur'
                     }
                     description={
                         isSchoolDay
-                            ? 'Admin sekolah belum mengatur rentang waktu sholat.'
+                            ? 'Hari ini pulang lebih awal, atau waktu sholat belum diatur admin.'
                             : 'Presensi sholat hanya pada hari sekolah.'
                     }
                 />
