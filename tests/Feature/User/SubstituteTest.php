@@ -17,7 +17,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/** Guru pengganti: dipilih di pengajuan izin guru, berlaku setelah disetujui admin (FR-REQ-06, FR-JRN-04). */
+/** Guru pengganti: dipilih di pengajuan izin guru, berlaku setelah disetujui admin (FR-REQ-07, FR-JRN-04). */
 class SubstituteTest extends TestCase
 {
     use RefreshDatabase;
