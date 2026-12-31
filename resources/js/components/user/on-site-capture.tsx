@@ -1,6 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { format } from 'date-fns';
-import jsQR from 'jsqr';
+import type jsQR from 'jsqr';
 import { id } from 'date-fns/locale';
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -12,7 +12,7 @@ import {
     TileLayer,
     useMap,
 } from 'react-leaflet';
-import { Icon } from '@/components/icon';
+import { Icon, type IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -47,7 +47,7 @@ type Props = {
  * Alur presensi di lokasi (PU-04 layar 2 sampai 5): cari lokasi, cek area, lalu swafoto atau pindai kode QR sekolah, kirim.
  * Pengecekan di perangkat hanya panduan; server memeriksa ulang lokasi, akurasi, perangkat, dan kode QR.
  */
-export function OnSiteCapture({
+export default function OnSiteCapture({
     title,
     area,
     url,
@@ -492,33 +492,17 @@ function StampOverlay({ stamp }: { stamp: Stamp }) {
     );
 }
 
-/**
- * Swafoto dari kamera depan secara langsung, tanpa unggah dari galeri (FR-PHOTO-01), dikompres ke WebP
- * 360 x 480 di perangkat (FR-PHOTO-02) dengan stempel waktu dan lokasi.
- */
-function Selfie({
-    fix,
-    onBack,
-    onSubmit,
-}: {
-    fix: Fix;
-    onBack: () => void;
-    onSubmit: SubmitFn;
-}) {
-    const video = useRef<HTMLVideoElement>(null);
+/** Kamera menyala selama layar ini terbuka; `failed` bila izinnya ditolak atau kameranya tidak ada. */
+function useCamera(facingMode: 'user' | 'environment') {
     const mounted = useRef(true);
     const [stream, setStream] = useState<MediaStream | null>(null);
-    const [cameraError, setCameraError] = useState(false);
-    const [photo, setPhoto] = useState<File | null>(null);
-    const [preview, setPreview] = useState<string | null>(null);
-    const [busy, setBusy] = useState(false);
-    const stamp = useStamp(fix);
+    const [failed, setFailed] = useState(false);
 
     const start = useCallback(async () => {
-        setCameraError(false);
+        setFailed(false);
         try {
             const media = await navigator.mediaDevices.getUserMedia({
-                video: { facingMode: 'user', width: { ideal: 960 } },
+                video: { facingMode, width: { ideal: 960 } },
                 audio: false,
             });
 
@@ -529,9 +513,9 @@ function Selfie({
                 media.getTracks().forEach((track) => track.stop());
             }
         } catch {
-            setCameraError(true);
+            setFailed(true);
         }
-    }, []);
+    }, [facingMode]);
 
     useEffect(() => {
         mounted.current = true;
@@ -546,6 +530,42 @@ function Selfie({
         () => () => stream?.getTracks().forEach((track) => track.stop()),
         [stream],
     );
+
+    return { stream, failed, start };
+}
+
+function CameraFailed({ icon }: { icon: IconName }) {
+    return (
+        <div className="flex size-full flex-col items-center justify-center gap-2 p-6 text-center text-primary-foreground">
+            <Icon name={icon} className="text-4xl" />
+            <p className="text-label-lg">Kamera tidak bisa dibuka</p>
+            <p className="text-sm font-medium opacity-80">
+                Izinkan akses kamera untuk situs ini di pengaturan peramban,
+                lalu coba lagi.
+            </p>
+        </div>
+    );
+}
+
+/**
+ * Swafoto dari kamera depan secara langsung, tanpa unggah dari galeri (FR-PHOTO-01), dikompres ke WebP
+ * 360 x 480 di perangkat (FR-PHOTO-02) dengan stempel waktu dan lokasi.
+ */
+function Selfie({
+    fix,
+    onBack,
+    onSubmit,
+}: {
+    fix: Fix;
+    onBack: () => void;
+    onSubmit: SubmitFn;
+}) {
+    const video = useRef<HTMLVideoElement>(null);
+    const { stream, failed, start } = useCamera('user');
+    const [photo, setPhoto] = useState<File | null>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+    const [busy, setBusy] = useState(false);
+    const stamp = useStamp(fix);
 
     // Elemen video dipasang ulang setelah "Ulangi foto", jadi siaran kamera disambungkan lagi.
     useEffect(() => {
@@ -635,17 +655,8 @@ function Selfie({
                         alt="Pratinjau swafoto dengan stempel waktu dan lokasi"
                         className="size-full object-cover"
                     />
-                ) : cameraError ? (
-                    <div className="flex size-full flex-col items-center justify-center gap-2 p-6 text-center text-primary-foreground">
-                        <Icon name="photo_camera" className="text-4xl" />
-                        <p className="text-label-lg">
-                            Kamera tidak bisa dibuka
-                        </p>
-                        <p className="text-sm font-medium opacity-80">
-                            Izinkan akses kamera untuk situs ini di pengaturan
-                            peramban, lalu coba lagi.
-                        </p>
-                    </div>
+                ) : failed ? (
+                    <CameraFailed icon="photo_camera" />
                 ) : (
                     <>
                         <video
@@ -683,7 +694,7 @@ function Selfie({
                         Ulangi foto
                     </Button>
                 </>
-            ) : cameraError ? (
+            ) : failed ? (
                 <Button className="w-full" onClick={() => void start()}>
                     <Icon name="refresh" />
                     Coba buka kamera lagi
@@ -724,8 +735,7 @@ function QrScan({
     onCode: (code: string, setBusy: (busy: boolean) => void) => void;
 }) {
     const video = useRef<HTMLVideoElement>(null);
-    const [stream, setStream] = useState<MediaStream | null>(null);
-    const [cameraError, setCameraError] = useState(false);
+    const { stream, failed, start } = useCamera('environment');
     const [wrongCode, setWrongCode] = useState(false);
     const [busy, setBusy] = useState(false);
     const found = useRef(false);
@@ -735,28 +745,13 @@ function QrScan({
         send.current = onCode;
     }, [onCode]);
 
-    const start = useCallback(async () => {
-        setCameraError(false);
-        try {
-            setStream(
-                await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'environment' },
-                    audio: false,
-                }),
-            );
-        } catch {
-            setCameraError(true);
-        }
-    }, []);
-
+    // Pemindai (47 KB) baru diunduh saat layar ini dibuka, karena kebanyakan orang absen dengan foto.
+    const decode = useRef<typeof jsQR | null>(null);
     useEffect(() => {
-        void start();
-    }, [start]);
-
-    useEffect(
-        () => () => stream?.getTracks().forEach((track) => track.stop()),
-        [stream],
-    );
+        void import('jsqr').then((module) => {
+            decode.current = module.default;
+        });
+    }, []);
 
     useEffect(() => {
         const v = video.current;
@@ -768,7 +763,7 @@ function QrScan({
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         // Empat kali per detik cukup untuk memindai dan hemat baterai.
         const timer = window.setInterval(() => {
-            if (found.current || !ctx || !v.videoWidth) {
+            if (found.current || !decode.current || !ctx || !v.videoWidth) {
                 return;
             }
             const scale = Math.min(1, 640 / v.videoWidth);
@@ -776,7 +771,11 @@ function QrScan({
             canvas.height = Math.round(v.videoHeight * scale);
             ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
             const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
-            const code = jsQR(frame.data, frame.width, frame.height)?.data;
+            const code = decode.current(
+                frame.data,
+                frame.width,
+                frame.height,
+            )?.data;
             if (!code) {
                 return;
             }
@@ -799,17 +798,8 @@ function QrScan({
                 Arahkan kamera ke kode QR presensi yang tertempel di sekolah.
             </p>
             <div className="relative mx-auto aspect-square w-full max-w-[min(28rem,50svh)] overflow-hidden rounded-lg bg-navy">
-                {cameraError ? (
-                    <div className="flex size-full flex-col items-center justify-center gap-2 p-6 text-center text-primary-foreground">
-                        <Icon name="qr_code_scanner" className="text-4xl" />
-                        <p className="text-label-lg">
-                            Kamera tidak bisa dibuka
-                        </p>
-                        <p className="text-sm font-medium opacity-80">
-                            Izinkan akses kamera untuk situs ini di pengaturan
-                            peramban, lalu coba lagi.
-                        </p>
-                    </div>
+                {failed ? (
+                    <CameraFailed icon="qr_code_scanner" />
                 ) : (
                     <>
                         <video
@@ -841,7 +831,7 @@ function QrScan({
                     berlogo sekolah.
                 </p>
             )}
-            {cameraError && (
+            {failed && (
                 <Button className="w-full" onClick={() => void start()}>
                     <Icon name="refresh" />
                     Coba buka kamera lagi

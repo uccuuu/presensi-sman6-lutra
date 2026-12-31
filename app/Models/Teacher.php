@@ -56,6 +56,12 @@ class Teacher extends Model
             : $this->user?->removeRole(Role::WaliKelas->value);
     }
 
+    /** @return HasMany<Journal, $this> */
+    public function journals(): HasMany
+    {
+        return $this->hasMany(Journal::class);
+    }
+
     /** @return HasMany<Schedule, $this> */
     public function schedules(): HasMany
     {

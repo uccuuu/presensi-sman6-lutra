@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { Button } from '@/components/ui/button';
-import { OnSiteCapture } from '@/components/user/on-site-capture';
+import OnSiteCapture from '@/components/user/on-site-capture';
 import { Chip, StatusChip, Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';

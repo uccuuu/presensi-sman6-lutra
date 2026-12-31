@@ -4,6 +4,8 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
+        <meta name="description" content="Sistem Informasi Smanem: presensi harian, sholat, dan kegiatan SMA Negeri 6 Luwu Utara.">
+
         {{-- Aplikasi hanya bertema terang (DESIGN.md). --}}
         <meta name="color-scheme" content="light">
         <meta name="theme-color" content="#EBF0F8">
@@ -21,7 +23,17 @@
 
 
         @viteReactRefresh
+        @php(Vite::useStyleTagAttributes(['media' => 'print']))
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])
+        {{-- CSS aplikasi tidak menahan splash: dimuat sebagai media print, lalu dipakai setelah siap. app.tsx menunggu __css. --}}
+        <script nonce="{{ Vite::cspNonce() }}">
+            window.__css = Promise.all(Array.from(document.querySelectorAll('link[media="print"]'), function (link) {
+                return new Promise(function (done) {
+                    function apply() { link.media = 'all'; done(); }
+                    if (link.sheet) apply(); else link.onload = link.onerror = apply;
+                });
+            }));
+        </script>
         <x-inertia::head>
             <title>{{ config('app.name', 'Laravel') }}</title>
         </x-inertia::head>
@@ -29,7 +41,8 @@
     <body class="font-sans antialiased">
         <div id="splash" aria-hidden="true">
             <div class="splash-mark">
-                <img class="splash-logo" src="/images/logo-sekolah.png?v=2" width="512" height="536" alt="">
+                <img class="splash-logo" fetchpriority="high" src="/images/logo-sekolah.png?v=2"
+                    srcset="/images/logo-sekolah-160.webp 160w, /images/logo-sekolah-280.webp 280w, /images/logo-sekolah.png?v=2 512w" sizes="10rem" width="512" height="536" alt="">
                 <script nonce="{{ Vite::cspNonce() }}">
                     (function (img) {
                         if (!window.__splashGo) return;
