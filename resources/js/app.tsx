@@ -18,12 +18,14 @@ void createInertiaApp({
         }
 
         // Render pertama dicicil lewat transition, agar ponsel lambat tidak macet sesaat waktu aplikasi dibuka.
-        startTransition(() =>
-            createRoot(el).render(
-                <StrictMode>
-                    <App {...props} />
-                    <Toaster />
-                </StrictMode>,
+        void window.__css.then(() =>
+            startTransition(() =>
+                createRoot(el).render(
+                    <StrictMode>
+                        <App {...props} />
+                        <Toaster />
+                    </StrictMode>,
+                ),
             ),
         );
     },

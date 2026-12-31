@@ -5,7 +5,7 @@
  */
 import { useId } from 'react';
 
-const OSIS_LOGO = '/images/logo-osis.png';
+const OSIS_LOGO = '/images/logo-osis.png?v=1';
 
 /** Siswa laki-laki, kotak 60 x 130, kaki di y = 128. */
 function Boy() {

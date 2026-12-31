@@ -11,6 +11,9 @@ const MESSAGES: Record<number, string> = {
     503: 'Aplikasi sedang diperbarui. Coba beberapa menit lagi.',
 };
 
+// Berkas halaman yang dicari sudah diganti pembaruan aplikasi: muat ulang agar memakai versi baru.
+window.addEventListener('vite:preloadError', () => window.location.reload());
+
 router.on('networkError', () => {
     toast.error('Tidak ada koneksi. Periksa internet Anda, lalu coba lagi.', {
         id: 'koneksi',

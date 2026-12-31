@@ -3,7 +3,7 @@
     lalu halaman muncul lewat lingkaran yang membesar dari tengah (circular reveal).
     Ditulis langsung di HTML agar tampil sebelum JS dan CSS aplikasi termuat.
 --}}
-<link rel="preload" as="image" href="/images/logo-sekolah.png?v=2">
+<link rel="preload" as="image" fetchpriority="high" imagesrcset="/images/logo-sekolah-160.webp 160w, /images/logo-sekolah-280.webp 280w, /images/logo-sekolah.png?v=2 512w" imagesizes="10rem">
 <style nonce="{{ Vite::cspNonce() }}">
     #splash { display: none; }
     html.splash, html.splash body { background-color: #2a73f5; }

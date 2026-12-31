@@ -33,7 +33,7 @@ class MarkMissedPrayers extends Command
 
             Student::praying()->where('gender', 'L')->where('status', 'aktif')
                 ->whereHas('user', fn ($query) => $query->where('is_active', true)->whereDate('created_at', '<=', $date)->notOnLeave($date))
-                ->whereDoesntHave('prayerAttendances', fn ($query) => $query->whereDate('date', $date)->where('type', $window->type))
+                ->whereDoesntHave('prayerAttendances', fn ($query) => $query->where('date', $date)->where('type', $window->type))
                 ->chunkById(500, function ($students) use ($date, $window, &$count) {
                     foreach ($students as $student) {
                         $student->prayerAttendances()->create(['date' => $date, 'type' => $window->type, 'status' => 'tidak_sholat']);

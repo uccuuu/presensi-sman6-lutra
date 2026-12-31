@@ -141,7 +141,7 @@ class ActivityController extends Controller
 
         // Sesi kokurikuler hanya pada tanggal kokurikuler di kalender akademik (FR-ACT-03).
         if ($activity->type === 'kokurikuler'
-            && ! CalendarEvent::whereDate('date', $data['date'])->where('type', 'kokurikuler')->exists()) {
+            && ! CalendarEvent::where('date', $data['date'])->where('type', 'kokurikuler')->exists()) {
             throw ValidationException::withMessages(['date' => 'Tanggal ini belum ditandai sebagai hari kokurikuler di kalender akademik.']);
         }
 
