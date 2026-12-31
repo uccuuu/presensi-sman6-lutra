@@ -67,7 +67,7 @@ function Boy() {
             />
             {/* tali tas: dari genggaman naik ke bahu lalu melengkung ke belakang masuk ke tas */}
             <path
-                d="M16.5 70 L16.5 50 Q16.5 45.2 12.6 44.4"
+                d="M16.5 70 L16.5 47 Q16.5 42.8 12.7 42.6 Q10.3 42.6 9.3 44.6"
                 stroke="#2A3D5B"
                 strokeWidth="3"
                 fill="none"
@@ -136,14 +136,13 @@ function Boy() {
                 fill="none"
                 strokeLinecap="round"
             />
-            {/* rambut jabrik rapi: jambul runcing di atas, poni runcing disisir ke kanan */}
             <path
-                d="M18.6 23 C16.4 15.6 18.4 9 24 5.8 C25.6 4.4 27.6 3.4 29.6 3 C29 2 28.6 1.4 27.6 0.8 C31 0.6 33.4 1.4 34.6 2.8 C35.4 2 36.6 1.6 38.2 1.8 C37.6 2.4 37.4 3.2 37.6 4 C42.6 6 45.8 11 45 16.4 C44.8 18.2 43.8 19.6 42.2 20.6 C41.8 18.4 41 16.8 39.6 15.8 C39.4 17 38.6 17.8 37.4 18.2 C37.6 16.6 37 15 35.8 14 C34.2 15.4 32.2 16 30 15.6 C31 15 31.6 14.4 31.8 13.6 C28.2 14.4 24.4 16.4 21.8 19.6 C21.2 20.6 20.4 22.4 18.6 23 Z"
+                d="M18.6 23 C16.2 14.5 19 7.6 25.6 4.8 C31.6 2.4 39.6 3.4 43.4 8.8 C46 12.8 45.2 17.6 42.2 20.6 C40 16.4 35.6 14.2 30.6 14.4 C25.6 14.6 21.6 17.4 20.6 21 C20.3 22 19.6 22.8 18.6 23 Z"
                 fill="#5A3A2C"
             />
             <path
-                d="M24.6 8.2 C28 5.6 33 4.8 37.6 6.2 M27.6 11 C31.4 9.2 36.6 9.4 41 12.2"
-                stroke="#7A5442"
+                d="M25 7 C28.5 4.6 33 4.4 37 6 M23 11 C26 8.6 30 8 33.5 8.8"
+                stroke="#6E4A3A"
                 strokeWidth=".7"
                 fill="none"
                 strokeLinecap="round"
