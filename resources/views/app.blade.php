@@ -22,6 +22,11 @@
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
 
+        {{-- Dua huruf yang dipakai semua halaman; tanpa preload baru diminta setelah React menggambar halaman. --}}
+        @foreach (['node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2', 'resources/fonts/material-symbols-rounded-subset.woff2'] as $font)
+            <link rel="preload" as="font" type="font/woff2" href="{{ Vite::asset($font) }}" crossorigin>
+        @endforeach
+
         @viteReactRefresh
         @php(Vite::useStyleTagAttributes(['media' => 'print']))
         @vite(['resources/css/app.css', 'resources/js/app.tsx', "resources/js/pages/{$page['component']}.tsx"])

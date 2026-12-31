@@ -1,9 +1,9 @@
 import { usePoll } from '@inertiajs/react';
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
+import { OnSiteCapture } from '@/components/user/on-site-capture';
 import { Chip, EmptyState, shortDate, StatusChip } from '@/components/user/ui';
-import { Spinner } from '@/components/ui/spinner';
 import UserLayout from '@/layouts/user-layout';
 import { todayWita } from '@/lib/date';
 import { beranda } from '@/routes';
@@ -16,9 +16,6 @@ type Activity = {
     type: 'ekstrakurikuler' | 'kokurikuler';
     session: SessionInfo | null;
 };
-
-// Peta dan kamera baru diunduh saat tombol absen ditekan.
-const OnSiteCapture = lazy(() => import('@/components/user/on-site-capture'));
 
 /** Kelas kegiatan yang diikuti siswa dan presensi sesinya (PU-06). */
 export default function Activities({
@@ -36,17 +33,13 @@ export default function Activities({
     if (capturing) {
         return (
             <UserLayout title={capturing.activity} width="narrow">
-                <Suspense
-                    fallback={<Spinner className="mx-auto my-16 size-8" />}
-                >
-                    <OnSiteCapture
-                        title={`Absen ${capturing.activity}`}
-                        area={area}
-                        url={store.url(capturing.id)}
-                        onCancel={() => setCapturing(null)}
-                        onDone={() => setCapturing(null)}
-                    />
-                </Suspense>
+                <OnSiteCapture
+                    title={`Absen ${capturing.activity}`}
+                    area={area}
+                    url={store.url(capturing.id)}
+                    onCancel={() => setCapturing(null)}
+                    onDone={() => setCapturing(null)}
+                />
             </UserLayout>
         );
     }
