@@ -6,8 +6,11 @@ use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\DailyStatus;
 use App\Models\LeaveRequest;
+use App\Models\Substitution;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Notifications\LeaveRequestUpdate;
+use App\Notifications\Reminder;
 use App\Support\SchoolCalendar;
 use App\Support\StoredImage;
 use Carbon\CarbonPeriod;
@@ -39,10 +42,13 @@ class LeaveRequestController extends Controller
 
         $user = $request->user();
         $data = $this->validated($request, $user);
-        $leave = DB::transaction(function () use ($request, $user, $data) {
+        $substitutes = $this->substitutes($request, $user);
+        $leave = DB::transaction(function () use ($request, $user, $data, $substitutes) {
             $this->rejectOverlap($user, $data);
+            $leave = $user->leaveRequests()->create([...$data, 'attachment_path' => $this->storeAttachment($request)]);
+            $this->assign($leave, $substitutes);
 
-            return $user->leaveRequests()->create([...$data, 'attachment_path' => $this->storeAttachment($request)]);
+            return $leave;
         });
 
         Notification::send(
@@ -60,20 +66,22 @@ class LeaveRequestController extends Controller
 
         $user = $request->user();
         $data = $this->validated($request, $user, $leave);
+        $substitutes = $this->substitutes($request, $user);
         $old = $leave->attachment_path;
         $path = $this->storeAttachment($request) ?? ($data['type'] === 'cepat_pulang' ? null : $old);
-        DB::transaction(function () use ($user, $leave, $data, $path) {
+        DB::transaction(function () use ($user, $leave, $data, $path, $substitutes) {
             $this->rejectOverlap($user, $data, $leave);
             $changed = LeaveRequest::whereKey($leave->id)->where('status', 'menunggu')->update([...$data, 'attachment_path' => $path]);
             if ($changed === 0) {
                 abort($this->failure(self::DECIDED));
             }
+            $leave->refresh()->substitutions()->delete(); // tanggalnya bisa berubah, jadi disusun ulang
+            $this->assign($leave, $substitutes);
         });
         if ($old && $old !== $path) {
             Storage::disk('local')->delete($old);
         }
 
-        $leave->refresh();
         $this->notices($leave)->delete();
         Notification::send(
             $this->approvers($user),
@@ -102,13 +110,33 @@ class LeaveRequestController extends Controller
     public function approve(Request $request, LeaveRequest $leave): RedirectResponse
     {
         Gate::authorize('decide', $leave);
-        DB::transaction(function () use ($request, $leave) {
+        // Admin bisa mengisi atau mengganti guru pengganti sekaligus saat menyetujui.
+        $substitutes = $request->has('substitutes') ? $this->substitutes($request, $leave->user) : null;
+        DB::transaction(function () use ($request, $leave, $substitutes) {
             $this->decide($request, $leave, 'disetujui');
             $this->applyToDailyStatuses($leave);
+            if ($substitutes !== null) {
+                $this->assign($leave, $substitutes);
+            }
         });
+        $this->tellSubstitutes($leave, new Collection);
         $leave->user->notify(new LeaveRequestUpdate($leave, 'Pengajuan disetujui', self::LABELS[$leave->type].' Anda disetujui.'));
 
         return $this->success('Pengajuan disetujui.');
+    }
+
+    /** Guru pengganti untuk izin yang sudah disetujui, mis. penggantinya ikut berhalangan. */
+    public function substitute(Request $request, LeaveRequest $leave): RedirectResponse
+    {
+        Gate::authorize('decide', $leave);
+        abort_unless($leave->status === 'disetujui', 409);
+
+        $substitutes = $this->substitutes($request, $leave->user);
+        $before = $leave->substitutions()->with(['teacher.user', 'schoolClass'])->get()->toBase();
+        DB::transaction(fn () => $this->assign($leave, $substitutes));
+        $this->tellSubstitutes($leave, $before);
+
+        return $this->success('Guru pengganti disimpan.');
     }
 
     public function reject(Request $request, LeaveRequest $leave): RedirectResponse
@@ -200,6 +228,70 @@ class LeaveRequestController extends Controller
         $homeroom = $user->student?->schoolClass?->homeroomTeacher?->user;
 
         return $homeroom ? collect([$homeroom]) : User::role(Role::Admin->value)->get();
+    }
+
+    /**
+     * Pilihan guru pengganti dari formulir: guru lain yang masih aktif.
+     *
+     * @return array<string, int> "tanggal|id kelas" => id guru
+     */
+    private function substitutes(Request $request, User $user): array
+    {
+        if (! $user->teacher) {
+            return [];
+        }
+        $others = Teacher::options()->pluck('id')->reject(fn (int $id) => $id === $user->teacher->id);
+        $rows = $request->validate([
+            'substitutes' => ['nullable', 'array', 'max:400'],
+            'substitutes.*.date' => ['required', 'date_format:Y-m-d'],
+            'substitutes.*.school_class_id' => ['required', 'integer'],
+            'substitutes.*.teacher_id' => ['required', 'integer', Rule::in($others)],
+        ], ['substitutes.*.teacher_id.in' => 'Guru pengganti harus guru lain yang masih aktif.'])['substitutes'] ?? [];
+
+        $substitutes = [];
+        foreach ($rows as $row) {
+            $substitutes["{$row['date']}|{$row['school_class_id']}"] = (int) $row['teacher_id'];
+        }
+
+        return $substitutes;
+    }
+
+    /**
+     * Simpan guru pengganti; hanya kelas yang memang ditinggal guru ini pada masa izinnya.
+     *
+     * @param  array<string, int>  $substitutes
+     */
+    private function assign(LeaveRequest $leave, array $substitutes): void
+    {
+        foreach ($leave->load('substitutions')->classesLeft() as $row) {
+            $teacherId = $substitutes["{$row['date']}|{$row['school_class_id']}"] ?? null;
+            if ($teacherId === $row['teacher_id']) {
+                continue;
+            }
+            $leave->substitutions()->where('date', $row['date'])->where('school_class_id', $row['school_class_id'])->delete();
+            if ($teacherId) {
+                $leave->substitutions()->create(['date' => $row['date'], 'school_class_id' => $row['school_class_id'], 'teacher_id' => $teacherId]);
+            }
+        }
+    }
+
+    /**
+     * Kabari guru yang baru ditunjuk, dan guru yang batal menggantikan.
+     *
+     * @param  Collection<int, Substitution>  $before  pengganti sebelum perubahan ini
+     */
+    private function tellSubstitutes(LeaveRequest $leave, Collection $before): void
+    {
+        $after = $leave->substitutions()->with(['teacher.user', 'schoolClass'])->get()->toBase();
+        $key = fn (Substitution $row) => "{$row->teacher_id}|{$row->school_class_id}|{$row->date->toDateString()}";
+        $tell = fn (Collection $rows, string $title) => $rows->groupBy('teacher_id')->each(fn (Collection $mine) => $mine->first()?->teacher?->user?->notify(new Reminder(
+            $title,
+            $mine->sortBy('date')->map(fn (Substitution $row) => 'Kelas '.($row->schoolClass->name ?? '').', '.$row->date->translatedFormat('l j F'))->implode('; ').'.',
+            '/jurnal',
+        )));
+
+        $tell($after->reject(fn (Substitution $row) => $before->map($key)->contains($key($row))), "Anda menggantikan {$leave->user->name}");
+        $tell($before->reject(fn (Substitution $row) => $after->map($key)->contains($key($row))), "Tidak jadi menggantikan {$leave->user->name}");
     }
 
     /** Hanya keputusan pertama yang berlaku, juga bila dua penyetuju menekan tombol pada detik yang sama. */

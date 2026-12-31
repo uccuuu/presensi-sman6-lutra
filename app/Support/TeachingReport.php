@@ -7,7 +7,7 @@ use App\Models\CalendarEvent;
 use App\Models\DailyStatus;
 use App\Models\Journal;
 use App\Models\Schedule;
-use App\Models\SchoolDay;
+use App\Models\Substitution;
 use App\Models\Teacher;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -32,28 +32,13 @@ class TeachingReport
     ];
 
     /**
-     * Hari sekolah dalam rentang, sampai hari ini: hari aktif di Pengaturan sekolah, dikurangi libur dan cuti bersama.
+     * Hari sekolah dalam rentang, sampai hari ini.
      *
      * @return list<CarbonImmutable>
      */
     public static function schoolDays(CarbonInterface $from, CarbonInterface $to): array
     {
-        $end = min(CarbonImmutable::parse($to)->startOfDay(), CarbonImmutable::today());
-        $start = CarbonImmutable::parse($from)->startOfDay();
-        if ($start > $end) {
-            return [];
-        }
-        $active = SchoolDay::where('is_active', true)->pluck('day')->all();
-        $holidays = CalendarEvent::holidays()->whereBetween('date', [$start->toDateString(), $end->toDateString()])->get()->map(fn (CalendarEvent $event) => $event->date->toDateString())->all();
-
-        $days = [];
-        for ($date = $start; $date <= $end; $date = $date->addDay()) {
-            if (in_array($date->isoWeekday(), $active, true) && ! in_array($date->toDateString(), $holidays, true)) {
-                $days[] = $date;
-            }
-        }
-
-        return $days;
+        return SchoolCalendar::days($from, min(CarbonImmutable::parse($to)->startOfDay(), CarbonImmutable::today()));
     }
 
     /** Banyak minggu yang memuat paling sedikit satu hari sekolah: "masa KBM" di sheet R-HD. */
@@ -77,13 +62,16 @@ class TeachingReport
         $userOf = $teachers->pluck('user_id', 'id');
 
         $schedules = Schedule::inActiveYear()->whereIn('teacher_id', array_keys($counts))->get()->groupBy('day');
-        $journals = Journal::whereIn('teacher_id', array_keys($counts))->whereBetween('date', $range)->get()
+        // Jam yang diajar sebagai pengganti hanya tercatat di jurnal, belum dihitung sebagai jam mengajar penggantinya.
+        $journals = Journal::whereIn('teacher_id', array_keys($counts))->whereNull('replaces_teacher_id')->whereBetween('date', $range)->get()
             ->mapWithKeys(fn (Journal $journal) => ["{$journal->teacher_id}|{$journal->school_class_id}|{$journal->date->toDateString()}|{$journal->period}" => true]);
         $statuses = DailyStatus::whereIn('user_id', $userOf->values())->whereBetween('date', $range)->get()
             ->mapWithKeys(fn (DailyStatus $status) => ["{$status->user_id}|{$status->date->toDateString()}" => $status->status]);
         $checks = Attendance::whereIn('user_id', $userOf->values())->whereBetween('date', $range)->orderBy('recorded_at')->get()
             ->groupBy(fn (Attendance $attendance) => "{$attendance->user_id}|{$attendance->date->toDateString()}");
 
+        $replaced = Substitution::approved()->whereBetween('date', $range)->with('leaveRequest:id,user_id')->get()
+            ->mapWithKeys(fn (Substitution $row) => [($row->leaveRequest->user_id ?? 0)."|{$row->school_class_id}|{$row->date->toDateString()}" => true]);
         $specialHours = CalendarEvent::where('type', CalendarEvent::SPECIAL_HOURS)->whereBetween('date', $range)->get()->keyBy(fn (CalendarEvent $event) => $event->date->toDateString());
 
         $now = CarbonImmutable::now();
@@ -120,7 +108,8 @@ class TeachingReport
                     $key = match ($statuses->get("{$user}|{$day}")) {
                         'sakit' => 'sakit',
                         'izin', 'dinas_luar' => 'izin_dinas',
-                        default => 'alpa',
+                        // Cepat pulang: kelas yang ditinggal dengan guru pengganti bukan alpa.
+                        default => $replaced->has("{$user}|{$schedule->school_class_id}|{$day}") ? 'izin_dinas' : 'alpa',
                     };
                     $count[$key]++;
                 }

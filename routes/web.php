@@ -105,6 +105,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('pengajuan/{leave}', [LeaveRequestController::class, 'update'])->middleware('throttle:10,1')->name('leave-requests.update');
     Route::delete('pengajuan/{leave}', [LeaveRequestController::class, 'destroy'])->name('leave-requests.destroy');
     Route::put('pengajuan/{leave}/setujui', [LeaveRequestController::class, 'approve'])->name('leave-requests.approve');
+    Route::put('pengajuan/{leave}/pengganti', [LeaveRequestController::class, 'substitute'])->name('leave-requests.substitute');
     Route::put('pengajuan/{leave}/tolak', [LeaveRequestController::class, 'reject'])->name('leave-requests.reject');
     Route::get('pengajuan/{leave}/lampiran', [LeaveRequestController::class, 'attachment'])->name('leave-requests.attachment');
 

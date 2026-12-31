@@ -19,6 +19,8 @@ type Journal = {
     subject: string | null;
     material: string;
     notes: string | null;
+    /** Guru yang digantikan, bila ditulis guru pengganti. */
+    replacing: string | null;
 };
 type Filters = {
     guru?: number | null;
@@ -163,6 +165,8 @@ export default function Journals({
                                             {journal.subject
                                                 ? ` · ${journal.subject}`
                                                 : ''}
+                                            {journal.replacing &&
+                                                ` · menggantikan ${journal.replacing}`}
                                         </span>
                                     </button>
                                 </li>
@@ -201,6 +205,12 @@ export default function Journals({
                                                 ? ` · ${selected.subject}`
                                                 : ''}
                                         </dd>
+                                        {selected.replacing && (
+                                            <dd className="text-sm font-medium text-muted-foreground">
+                                                Menggantikan{' '}
+                                                {selected.replacing}
+                                            </dd>
+                                        )}
                                     </div>
                                     <div>
                                         <dt className="text-label-sm text-muted-foreground">
