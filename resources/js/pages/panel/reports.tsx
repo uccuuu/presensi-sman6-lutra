@@ -4,6 +4,7 @@ import { id } from 'date-fns/locale';
 import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
+import { ClassScopeSelect } from '@/components/panel/class-scope-select';
 import { Table, TD, TH } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,8 @@ type Group = 'guru' | 'pegawai' | 'kbm' | 'kelas' | 'sholat' | 'kegiatan';
 type Filters = {
     group: Group;
     school_class_id?: number | null;
+    /** "semua" atau "jenjang-10": beberapa kelas sekaligus. */
+    scope?: string | null;
     activity_id?: number | null;
     from: string;
     to: string;
@@ -26,8 +29,8 @@ const GROUPS: [Group, string][] = [
     ['guru', 'Kehadiran guru'],
     ['kbm', 'Kehadiran guru dalam KBM'],
     ['pegawai', 'Kehadiran tenaga kependidikan'],
-    ['kelas', 'Kehadiran siswa per kelas'],
-    ['sholat', 'Sholat siswa per kelas'],
+    ['kelas', 'Kehadiran siswa'],
+    ['sholat', 'Sholat siswa'],
     ['kegiatan', 'Kehadiran kelas kegiatan'],
 ];
 
@@ -53,6 +56,7 @@ export default function Reports({
     totalRow,
     summary,
     total,
+    people,
     classes,
     activities,
     recapTemplate,
@@ -63,7 +67,9 @@ export default function Reports({
     rows: (string | number | null)[][];
     totalRow: (string | number | null)[] | null;
     summary: Summary[] | null;
+    /** Banyak baris; people = banyak orang yang dihitung. */
     total: number;
+    people: number;
     classes: { id: number; name: string }[];
     activities: { id: number; name: string }[];
     recapTemplate: boolean;
@@ -127,6 +133,7 @@ export default function Reports({
                                 go({
                                     group: event.target.value as Group,
                                     school_class_id: null,
+                                    scope: null,
                                     activity_id: null,
                                 })
                             }
@@ -140,26 +147,24 @@ export default function Reports({
                     </Field>
                     {needsClass && (
                         <Field id="class" label="Kelas">
-                            <Select
+                            <ClassScopeSelect
                                 id="class"
-                                value={filters.school_class_id ?? ''}
-                                onChange={(event) =>
-                                    go({
-                                        school_class_id:
-                                            Number(event.target.value) || null,
-                                    })
+                                classes={classes}
+                                placeholder="Pilih kelas"
+                                value={
+                                    filters.scope ??
+                                    String(filters.school_class_id ?? '')
                                 }
-                            >
-                                <option value="">Pilih kelas</option>
-                                {classes.map((schoolClass) => (
-                                    <option
-                                        key={schoolClass.id}
-                                        value={schoolClass.id}
-                                    >
-                                        {schoolClass.name}
-                                    </option>
-                                ))}
-                            </Select>
+                                onChange={(event) => {
+                                    const classId = Number(event.target.value);
+                                    go({
+                                        school_class_id: classId || null,
+                                        scope: classId
+                                            ? null
+                                            : event.target.value,
+                                    });
+                                }}
+                            />
                         </Field>
                     )}
                     {needsActivity && (
@@ -266,8 +271,14 @@ export default function Reports({
                                     locale: id,
                                 })}
                                 {' · '}
-                                {total} orang
+                                {people} orang
                             </p>
+                            {filters.scope && (
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    Layar menampilkan jumlah tiap kelas.
+                                    Unduhannya satu file, satu lembar per kelas.
+                                </p>
+                            )}
                             {filters.group === 'kbm' && (
                                 <p className="mt-1 max-w-prose text-sm text-muted-foreground">
                                     {noTemplate
