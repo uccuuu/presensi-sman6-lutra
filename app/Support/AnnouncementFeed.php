@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Builder;
 class AnnouncementFeed
 {
     /**
-     * Pengumuman terakhir kiriman pengguna. Admin dan kepala sekolah melihat kiriman semua orang; yang boleh menghapus
-     * kiriman orang lain hanya admin.
+     * Pengumuman terakhir kiriman pengguna. Admin dan kepala sekolah melihat kiriman semua orang; yang boleh mengubah
+     * dan menghapus kiriman orang lain hanya admin.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -26,11 +26,12 @@ class AnnouncementFeed
             ->map(fn (Announcement $announcement) => [
                 'id' => $announcement->id,
                 'title' => $announcement->title,
+                'body' => $announcement->body,
                 'image' => $announcement->image,
                 'target' => $announcement->targetLabel(),
                 'date' => $announcement->created_at?->toDateString(),
                 'sender' => $seesAll ? $announcement->sender() : null,
-                'deletable' => $isAdmin || $announcement->author_id === $user->id,
+                'editable' => $isAdmin || $announcement->author_id === $user->id,
             ])->all();
     }
 
