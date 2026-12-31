@@ -9,6 +9,7 @@ use App\Models\SchoolClass;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Support\AttendanceReport;
+use App\Support\ClassScope;
 use App\Support\ScheduleSheet;
 use App\Support\SheetStyle;
 use App\Support\TeachingReport;
@@ -18,6 +19,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
 use OpenSpout\Writer\XLSX\Options;
@@ -39,20 +41,26 @@ class ReportController extends Controller
             'to' => today()->toDateString(),
         ]);
         $data = $this->validated($request, preview: true);
-        $ready = ! in_array($data['group'], ['kelas', 'sholat'], true) || ($data['school_class_id'] ?? null);
+        $ready = ! in_array($data['group'], ['kelas', 'sholat'], true) || ($data['school_class_id'] ?? $data['scope'] ?? null);
         $ready = $ready && ($data['group'] !== 'kegiatan' || ($data['activity_id'] ?? null));
 
-        [$title, $headings, $rows] = $ready ? $this->build($data) : [null, [], []];
-        $totalRow = $rows ? AttendanceReport::total($rows) : null;
+        // $people = semua orang yang dihitung; pada beberapa kelas sekaligus layar menampilkan satu baris jumlah per kelas.
+        [$title, $headings, $rows, $people] = match (true) {
+            ! $ready => [null, [], [], []],
+            isset($data['scope']) => $this->perClass($data),
+            default => [...array_slice($built = $this->build($data), 0, 3), $built[2]],
+        };
+        $totalRow = $people ? [...AttendanceReport::total($people), ...(isset($data['scope']) ? ['nisn' => count($people)] : [])] : null;
 
         return Inertia::render('panel/reports', [
-            'filters' => collect($data)->only(['group', 'school_class_id', 'activity_id', 'from', 'to']),
+            'filters' => collect($data)->only(['group', 'school_class_id', 'scope', 'activity_id', 'from', 'to']),
             'title' => $title,
             'headings' => $headings,
             'rows' => array_map(fn (array $row) => array_values($row), array_slice($rows, 0, 100)),
             'totalRow' => $totalRow ? array_values($totalRow) : null,
-            'summary' => $totalRow ? $this->summary($rows, $totalRow) : null,
+            'summary' => $totalRow ? $this->summary($people, $totalRow) : null,
             'total' => count($rows),
+            'people' => count($people),
             'classes' => SchoolClass::inActiveYear()->orderBy('grade')->orderBy('name')->get(['id', 'name']),
             'activities' => Activity::orderBy('name')->get(['id', 'name']),
             'recapTemplate' => Storage::disk('local')->exists(ScheduleSheet::RECAP),
@@ -67,21 +75,33 @@ class ReportController extends Controller
 
             return $this->teachingRecap(Carbon::parse($data['from']), Carbon::parse($data['to']));
         }
-        [$title, $headings, $rows, $from, $to] = $this->build($data, $request->user());
+        // Satu lembar per kelas bila yang diunduh satu jenjang atau semua kelas; kelas tanpa siswa dilewati.
+        $sheets = isset($data['scope'])
+            ? $this->classSheets($data)->filter(fn (array $sheet) => $sheet[1][2] !== [])->values()->all()
+            : [['Rekap', $this->build($data)]];
+        if ($sheets === []) {
+            return $this->failure('Belum ada siswa aktif di kelas yang dipilih.');
+        }
+        [$from, $to] = [Carbon::parse($data['from']), Carbon::parse($data['to'])];
+        $title = isset($data['scope']) ? $this->scopeTitle($data) : $sheets[0][1][0];
         $filename = Str::slug("{$title} {$from->toDateString()} {$to->toDateString()}");
 
         $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
         $options = new Options;
         $writer = new Writer($options);
         $writer->openToFile($path);
-        $writer->getCurrentSheet()->setName('Rekap');
-        $keys = array_keys($rows[0] ?? []);
-        // Isi sel selalu teks atau angka, tidak pernah rumus: nama bisa berawalan "=".
-        SheetStyle::table($writer, $options, 0, Str::upper($title).' - '.SheetStyle::SCHOOL,
-            'Periode '.$from->format('d/m/Y').' s.d. '.$to->format('d/m/Y').', diunduh '.now()->format('d/m/Y H:i').' WITA',
-            array_map(Str::upper(...), $headings), $rows, $rows ? AttendanceReport::total($rows) : null,
-            left: array_keys(array_intersect($keys, ['nama'])),
-            widths: array_map(fn (string $key) => ['no' => 6, 'nama' => 34, 'nip' => 22, 'nisn' => 14][$key] ?? 12, $keys));
+        $index = 0;
+        foreach ($sheets as [$name, [$sheetTitle, $headings, $rows]]) {
+            ($index === 0 ? $writer->getCurrentSheet() : $writer->addNewSheetAndMakeItCurrent())->setName($name);
+            $keys = array_keys($rows[0] ?? []);
+            // Isi sel selalu teks atau angka, tidak pernah rumus: nama bisa berawalan "=".
+            SheetStyle::table($writer, $options, $index, Str::upper($sheetTitle).' - '.SheetStyle::SCHOOL,
+                'Periode '.$from->format('d/m/Y').' s.d. '.$to->format('d/m/Y').', diunduh '.now()->format('d/m/Y H:i').' WITA',
+                array_map(Str::upper(...), $headings), $rows, $rows ? AttendanceReport::total($rows) : null,
+                left: array_keys(array_intersect($keys, ['nama'])),
+                widths: array_map(fn (string $key) => ['no' => 6, 'nama' => 34, 'nip' => 22, 'nisn' => 14][$key] ?? 12, $keys));
+            $index++;
+        }
         $writer->close();
 
         return $this->xlsx($path, $filename);
@@ -157,11 +177,52 @@ class ReportController extends Controller
 
         return $request->validate([
             'group' => ['required', 'in:guru,pegawai,kbm,kelas,sholat,kegiatan'],
-            'school_class_id' => [$preview ? 'nullable' : 'required_if:group,kelas,sholat', 'nullable', 'integer', 'exists:school_classes,id'],
+            'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
+            // Beberapa kelas sekaligus: "semua" atau "jenjang-10".
+            'scope' => ['nullable', Rule::prohibitedIf(! in_array($request->input('group'), ['kelas', 'sholat'], true)), 'prohibits:school_class_id', ClassScope::MANY,
+                ...($preview ? [] : [Rule::requiredIf(in_array($request->input('group'), ['kelas', 'sholat'], true) && ! $request->filled('school_class_id'))])],
             'activity_id' => [$preview ? 'nullable' : 'required_if:group,kegiatan', 'nullable', 'integer', 'exists:activities,id'],
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from', 'before_or_equal:'.Carbon::parse($from)->addYear()->toDateString()],
         ]);
+    }
+
+    /**
+     * Rekap tiap kelas dalam cakupan, sebagai pasangan nama lembar dan isi rekap.
+     *
+     * @param  array<string, mixed>  $data
+     * @return Collection<int, array{string, array{0: string, 1: list<string>, 2: list<array<string, int|float|string|null>>, 3: Carbon, 4: Carbon}}>
+     */
+    private function classSheets(array $data): Collection
+    {
+        $this->authorizeReport(request()->user(), null, null);
+
+        return ClassScope::classes($data['scope'])->map(fn (SchoolClass $class) => [ClassScope::sheetName($class), $this->build([...$data, 'school_class_id' => $class->id])]);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function scopeTitle(array $data): string
+    {
+        return ($data['group'] === 'sholat' ? 'Rekap Sholat Siswa ' : 'Rekap Presensi Siswa ').ClassScope::label($data['scope']);
+    }
+
+    /**
+     * Pratinjau beberapa kelas: satu baris jumlah per kelas, dan semua siswanya untuk baris Jumlah.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{string, list<string>, list<array<string, int|float|string|null>>, list<array<string, int|float|string|null>>}
+     */
+    private function perClass(array $data): array
+    {
+        $rows = $people = $headings = [];
+        foreach ($this->classSheets($data) as [$name, [, $headings, $students]]) {
+            if ($students !== []) {
+                $rows[] = [...AttendanceReport::total($students), 'no' => count($rows) + 1, 'nama' => $name, 'nisn' => count($students)];
+                array_push($people, ...$students);
+            }
+        }
+
+        return [$this->scopeTitle($data), $headings ? ['No', 'Kelas', 'Siswa', ...array_slice($headings, 3)] : [], $rows, $people];
     }
 
     /**
@@ -170,11 +231,11 @@ class ReportController extends Controller
      * @param  array<string, mixed>  $data
      * @return array{0: string, 1: list<string>, 2: list<array<string, int|float|string|null>>, 3: Carbon, 4: Carbon}
      */
-    private function build(array $data, ?User $user = null): array
+    private function build(array $data): array
     {
         $class = in_array($data['group'], ['kelas', 'sholat'], true) ? SchoolClass::whereKey($data['school_class_id'])->firstOrFail() : null;
         $activity = $data['group'] === 'kegiatan' ? Activity::whereKey($data['activity_id'])->firstOrFail() : null;
-        $this->authorizeReport($user ?? request()->user(), $class, $activity);
+        $this->authorizeReport(request()->user(), $class, $activity);
 
         $from = Carbon::parse($data['from']);
         $to = Carbon::parse($data['to']);

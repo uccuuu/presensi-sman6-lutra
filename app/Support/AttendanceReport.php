@@ -51,10 +51,11 @@ class AttendanceReport
      */
     public static function rows(Collection $users, CarbonInterface $from, CarbonInterface $to, string $identifierLabel): array
     {
+        // toBase: ratusan ribu baris (semua kelas satu semester) terlalu lambat bila tiap baris menjadi model.
         $stats = DailyStatus::query()
             ->whereIn('user_id', $users->pluck('id'))
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
-            ->get()
+            ->toBase()->get(['user_id', 'status', 'late_minutes'])
             ->groupBy('user_id');
         // Cara absen masuk: sisanya swafoto, jadi cukup jumlah yang memakai kode QR.
         $byQr = Attendance::whereIn('user_id', $users->pluck('id'))->where('type', 'masuk')->where('method', 'qr')
@@ -95,7 +96,7 @@ class AttendanceReport
         $records = PrayerAttendance::query()
             ->whereIn('student_id', $students->pluck('student.id'))
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
-            ->get()
+            ->toBase()->get(['student_id', 'status'])
             ->groupBy('student_id');
 
         return self::perStudent($students, function (int $studentId) use ($records) {
