@@ -28,18 +28,18 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureActions(): void
     {
         // Akun nonaktif (lulus, pindah, dinonaktifkan admin) tidak bisa login.
-        // Akun dikunci 1 jam setelah 10 kali salah sandi dari perangkat mana pun (sandi awal hanya 2 angka acak).
+        // Akun dikunci 1 jam setelah 10 kali salah sandi dari IP mana pun (sandi awal hanya 2 angka acak).
         Fortify::authenticateUsing(function (Request $request) {
             $username = $request->string(Fortify::username())->lower()->value();
-            $lockKey = User::lockKey($username);
+            $user = User::where('username', $username)->first();
+            $ownDevice = $user?->ownsDevice($request->cookies->getString(BindDevice::COOKIE)) ?? false;
+            $lockKey = User::lockKey($username, $ownDevice);
 
             if (RateLimiter::tooManyAttempts($lockKey, 10)) {
                 throw ValidationException::withMessages([
                     Fortify::username() => 'Akun dikunci sementara karena terlalu banyak salah sandi. Coba lagi dalam '.ceil(RateLimiter::availableIn($lockKey) / 60).' menit atau hubungi admin.',
                 ]);
             }
-
-            $user = User::where('username', $username)->first();
 
             // Username yang tidak ada tetap menghitung hash, supaya lama jawaban tidak membocorkan username mana yang terdaftar.
             $passwordMatches = Hash::check($request->string('password')->value(), $user->password ?? self::DUMMY_HASH);
@@ -75,7 +75,12 @@ class FortifyServiceProvider extends ServiceProvider
             $username = is_string($request->input(Fortify::username())) ? $request->input(Fortify::username()) : '';
             $throttleKey = Str::transliterate(Str::lower($username).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($throttleKey),
+                // Satu percobaan masuk memakai sekitar 0,25 detik CPU (bcrypt). Tanpa batas ini satu laptop bisa memacetkan
+                // server dengan username acak; 200 masih cukup untuk satu sekolah yang masuk bersamaan lewat satu Wi-Fi.
+                Limit::perMinute(200)->by($request->ip()),
+            ];
         });
     }
 }

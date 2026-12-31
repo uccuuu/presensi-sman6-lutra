@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Panel;
 
-use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Schedule;
@@ -30,8 +29,7 @@ class ScheduleImportController extends Controller
     {
         Gate::authorize('manage-school');
 
-        return response()->download(ScheduleSheet::export(), 'jadwal-pelajaran.xlsx', ['Cache-Control' => 'no-store'])
-            ->setPrivate()->deleteFileAfterSend();
+        return $this->xlsx(ScheduleSheet::export(), 'jadwal-pelajaran');
     }
 
     public function store(Request $request): RedirectResponse
@@ -147,8 +145,7 @@ class ScheduleImportController extends Controller
                 }
             }
             foreach ($homerooms as $name => $teacher) {
-                $existing[$name]->update(['homeroom_teacher_id' => $teacher->id]);
-                $teacher->user?->assignRole(Role::WaliKelas->value);
+                $existing[$name]->setHomeroom($teacher);
             }
 
             $classIds = collect($sheet['gridClasses'])->map(fn (string $name) => $existing->get($name)?->id)->filter()->values()->all();

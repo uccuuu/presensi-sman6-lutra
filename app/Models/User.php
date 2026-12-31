@@ -16,6 +16,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use NotificationChannels\WebPush\HasPushSubscriptions;
@@ -94,19 +95,38 @@ class User extends Authenticatable
         }
     }
 
-    /** Kunci penghitung salah sandi per akun; dihapus saat login berhasil atau sandi direset admin. */
-    public static function lockKey(string $username): string
+    /**
+     * Kunci penghitung salah sandi per akun. Perangkat yang sudah terdaftar punya hitungan sendiri, supaya orang iseng
+     * yang sengaja salah sandi dari HP lain tidak bisa mengunci pemilik akun.
+     */
+    public static function lockKey(string $username, bool $ownDevice = false): string
     {
-        return 'gagal-masuk:'.$username;
+        return 'gagal-masuk:'.$username.($ownDevice ? ':perangkat' : '');
+    }
+
+    /** Akun yang terkunci karena salah sandi bisa langsung dipakai lagi. */
+    public function unlock(): void
+    {
+        RateLimiter::clear(self::lockKey($this->username));
+        RateLimiter::clear(self::lockKey($this->username, ownDevice: true));
+    }
+
+    public function ownsDevice(string $token): bool
+    {
+        return $token !== '' && $this->devices()->where('token_hash', hash('sha256', $token))->exists();
     }
 
     /**
      * Putus semua sesi akun ini (kecuali sesi $keep) dan batalkan cookie "ingat saya", mis. setelah sandi
-     * diganti atau direset, supaya orang yang sempat mencuri sandi atau sesi ikut keluar.
+     * diganti atau direset, supaya orang yang sempat mencuri sandi atau sesi ikut keluar. Bila semua sesi diputus,
+     * notifikasi ke HP lama (hilang, dijual) ikut berhenti; HP pemilik tersambung lagi saat ia masuk.
      */
     public function endSessions(?string $keep = null): void
     {
         $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+        if ($keep === null) {
+            $this->pushSubscriptions()->delete();
+        }
 
         if (config('session.driver') === 'database') {
             DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))
@@ -138,6 +158,12 @@ class User extends Authenticatable
     public function student(): HasOne
     {
         return $this->hasOne(Student::class);
+    }
+
+    /** @return HasMany<Activity, $this> kelas kegiatan yang dibina */
+    public function coachedActivities(): HasMany
+    {
+        return $this->hasMany(Activity::class, 'coach_id');
     }
 
     /** @return HasMany<Attendance, $this> */

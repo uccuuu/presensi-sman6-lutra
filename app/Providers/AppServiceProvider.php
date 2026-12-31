@@ -7,6 +7,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -53,19 +54,23 @@ class AppServiceProvider extends ServiceProvider
 
         if ($proxies !== '') {
             TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+            // Hanya IP dan https. X-Forwarded-Host dikirim utuh oleh Cloudflare dari pengunjung, jadi bila dipercaya
+            // siapa pun bisa membuat aplikasi mengarahkan ke domain lain.
+            TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         }
     }
 
     /** Hak akses sesuai matriks SRS bagian 4. */
     protected function configureGates(): void
     {
-        // Area dasar hanya Super Admin; perluasan juga Kepala Sekolah (FR-AREA-01, FR-AREA-03, FR-AREA-05).
-        Gate::define('draw-area', fn (User $user) => $user->hasRole(Role::SuperAdmin->value));
+        // Area dasar dan perluasannya: Super Admin dan Kepala Sekolah (FR-AREA-01, FR-AREA-03, FR-AREA-05).
+        Gate::define('manage-area', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::KepalaSekolah->value]));
         // Data, akun, dan perangkat: Super Admin dan Admin. Jadwal, pengaturan, kalender, dan kegiatan: Admin.
         Gate::define('manage-accounts', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value]));
         Gate::define('manage-school', fn (User $user) => $user->hasRole(Role::Admin->value));
+        // Pengumuman ke semua, jenjang, atau kelas (FR-ANN-01). Sasaran kegiatan: tanpa OSIS; pembina hanya kegiatannya.
+        Gate::define('announce', fn (User $user) => $user->hasAnyRole([Role::Admin->value, Role::KepalaSekolah->value, Role::Guru->value, Role::Osis->value]));
         Gate::define('attend', fn (User $user) => $user->hasAnyRole(Role::ATTENDEES));
-        Gate::define('adjust-area', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::KepalaSekolah->value]));
     }
 
     protected function configureDefaults(): void

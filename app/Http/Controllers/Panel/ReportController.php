@@ -70,7 +70,7 @@ class ReportController extends Controller
         [$title, $headings, $rows, $from, $to] = $this->build($data, $request->user());
         $filename = Str::slug("{$title} {$from->toDateString()} {$to->toDateString()}");
 
-        $path = tempnam(sys_get_temp_dir(), 'rekap').'.xlsx';
+        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
         $options = new Options;
         $writer = new Writer($options);
         $writer->openToFile($path);
@@ -84,7 +84,45 @@ class ReportController extends Controller
             widths: array_map(fn (string $key) => ['no' => 6, 'nama' => 34, 'nip' => 22, 'nisn' => 14][$key] ?? 12, $keys));
         $writer->close();
 
-        return response()->download($path, "{$filename}.xlsx")->deleteFileAfterSend();
+        return $this->xlsx($path, $filename);
+    }
+
+    /**
+     * Rekap KBM diunduh di berkas Waka sekolah sendiri: sheet R-HD diisi masa KBM, bulan, tahun, dan T/S/I/A tiap guru;
+     * persentase, peringkat, dan grafik dihitung rumus berkas itu saat dibuka.
+     */
+    private function teachingRecap(Carbon $from, Carbon $to): Response
+    {
+        $disk = Storage::disk('local');
+        if (! $disk->exists(ScheduleSheet::RECAP)) {
+            return $this->failure('Cetakan rekap KBM belum ada. Impor file jadwal dari Waka (yang memuat sheet R-HD) di Jadwal pelajaran dulu.');
+        }
+        $template = $disk->path(ScheduleSheet::RECAP);
+        $end = $to->min(today());
+        $teachers = Teacher::with('user')->whereNotNull('code')->get();
+        $counts = TeachingReport::counts($teachers, $from, $to);
+        $byCode = $teachers->keyBy('code');
+        $months = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+        $cells = ['I2' => TeachingReport::weeks($from, $to), 'H3' => $months[$from->month], 'M3' => $months[$end->month], 'R3' => $end->year];
+        foreach (ScheduleSheet::read($template)['teachers'] as $code => $row) {
+            $count = ($teacher = $byCode->get($code)) ? $counts[$teacher->id] : null;
+            $line = $row['row'] + 1; // R-HD baris n mengambil nama dari DESIGN baris n-1
+            foreach (['J' => 'terlambat', 'K' => 'sakit', 'L' => 'izin_dinas', 'M' => 'alpa'] as $column => $key) {
+                $cells["{$column}{$line}"] = $count[$key] ?? null;
+            }
+        }
+
+        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
+        try {
+            WorkbookCells::fill($template, $path, [ScheduleSheet::RECAP_SHEET => $cells]);
+        } catch (RuntimeException $error) {
+            report($error);
+
+            return $this->failure('Cetakan rekap KBM tidak bisa dibaca. Impor ulang file jadwal dari Waka di Jadwal pelajaran.');
+        }
+
+        return $this->xlsx($path, Str::slug("rekap kehadiran guru kbm {$from->toDateString()} {$end->toDateString()}"));
     }
 
     /**
@@ -161,7 +199,6 @@ class ReportController extends Controller
             'activity_id' => [$preview ? 'nullable' : 'required_if:group,kegiatan', 'nullable', 'integer', 'exists:activities,id'],
             'from' => ['required', 'date'],
             'to' => ['required', 'date', 'after_or_equal:from', 'before_or_equal:'.Carbon::parse($from)->addYear()->toDateString()],
-            'format' => ['nullable', 'in:xlsx'],
         ]);
     }
 

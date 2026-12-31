@@ -5,22 +5,11 @@ namespace App\Providers;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
-use Laravel\Horizon\Horizon;
 use Laravel\Horizon\HorizonApplicationServiceProvider;
 
 class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
-    public function boot(): void
-    {
-        parent::boot();
-
-    }
-
-    /**
-     * Register the Horizon gate.
-     *
-     * This gate determines who can access Horizon in non-local environments.
-     */
+    /** Dasbor antrean di luar lingkungan lokal hanya untuk Super Admin. */
     protected function gate(): void
     {
         Gate::define('viewHorizon', function (?User $user = null): bool {

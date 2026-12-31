@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
@@ -41,6 +42,16 @@ class Student extends Model
     public function prays(): bool
     {
         return in_array($this->religion, [null, 'Islam'], true);
+    }
+
+    /**
+     * Jenis sholat yang diabsen siswa ini pada tanggal itu: siswa laki-laki sholat Jumat sebagai ganti Dzuhur (FR-PRAY-02).
+     *
+     * @return list<string>
+     */
+    public function prayersOn(CarbonInterface $date): array
+    {
+        return $this->prays() ? [$date->isFriday() && $this->gender === 'L' ? 'jumat' : 'dzuhur', 'ashar'] : [];
     }
 
     /** @return BelongsTo<User, $this> */

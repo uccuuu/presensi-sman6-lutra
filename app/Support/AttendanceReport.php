@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Activity;
 use App\Models\ActivityAttendance;
+use App\Models\Attendance;
 use App\Models\DailyStatus;
 use App\Models\PrayerAttendance;
 use App\Models\User;
@@ -20,10 +21,10 @@ class AttendanceReport
     public const STATUSES = ['hadir', 'terlambat', 'cepat_pulang', 'dinas_luar', 'izin', 'sakit', 'alpa'];
 
     /** Kolom rekap guru dan tenaga kependidikan, setelah no, nama, dan NIP. */
-    public const STAFF = ['hari_sekolah', ...self::STATUSES, 'menit_terlambat', 'persen_hadir'];
+    public const STAFF = ['hari_sekolah', ...self::STATUSES, 'menit_terlambat', 'masuk_qr', 'persen_hadir'];
 
     /** Siswa tidak punya dinas luar. */
-    public const STUDENT = ['hari_sekolah', 'hadir', 'terlambat', 'cepat_pulang', 'izin', 'sakit', 'alpa', 'menit_terlambat', 'persen_hadir'];
+    public const STUDENT = ['hari_sekolah', 'hadir', 'terlambat', 'cepat_pulang', 'izin', 'sakit', 'alpa', 'menit_terlambat', 'masuk_qr', 'persen_hadir'];
 
     public const PRAYER = ['hadir', 'berhalangan', 'tidak_sholat', 'persen_sholat'];
 
@@ -35,7 +36,7 @@ class AttendanceReport
         'hadir' => 'Hadir', 'terlambat' => 'Terlambat', 'cepat_pulang' => 'Cepat pulang', 'dinas_luar' => 'Dinas luar',
         'izin' => 'Izin', 'sakit' => 'Sakit', 'alpa' => 'Alpa', 'menit_terlambat' => 'Total menit terlambat',
         'persen_hadir' => '% Kehadiran', 'berhalangan' => 'Berhalangan', 'tidak_sholat' => 'Tidak sholat',
-        'persen_sholat' => '% Sholat', 'sesi' => 'Sesi',
+        'persen_sholat' => '% Sholat', 'sesi' => 'Sesi', 'masuk_qr' => 'Absen masuk pakai QR',
     ];
 
     /** Batas kehadiran yang ditandai perlu perhatian. */
@@ -55,9 +56,13 @@ class AttendanceReport
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
             ->get()
             ->groupBy('user_id');
+        // Cara absen masuk: sisanya swafoto, jadi cukup jumlah yang memakai kode QR.
+        $byQr = Attendance::whereIn('user_id', $users->pluck('id'))->where('type', 'masuk')->where('method', 'qr')
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->selectRaw('user_id, count(*) as total')->groupBy('user_id')->pluck('total', 'user_id');
         $columns = $identifierLabel === 'nip' ? self::STAFF : self::STUDENT;
 
-        return $users->values()->map(function (User $user, int $index) use ($stats, $identifierLabel, $columns) {
+        return $users->values()->map(function (User $user, int $index) use ($stats, $byQr, $identifierLabel, $columns) {
             $days = $stats->get($user->id, collect());
             $counts = array_fill_keys(self::STATUSES, 0);
             foreach ($days as $day) {
@@ -70,6 +75,7 @@ class AttendanceReport
                 ...$counts,
                 'terlambat' => $late->count(),
                 'menit_terlambat' => (int) $late->sum('late_minutes'),
+                'masuk_qr' => (int) ($byQr[$user->id] ?? 0),
                 'persen_hadir' => self::percent($days->count() - $absent, $days->count()),
             ];
 
@@ -78,7 +84,7 @@ class AttendanceReport
     }
 
     /**
-     * Sholat siswa, dihitung dari semua jenis sholat (Dhuha, Dzuhur, Jumat, Ashar). Berhalangan tidak ikut dihitung
+     * Sholat siswa, dihitung dari semua jenis sholat (Dzuhur atau Jumat, Ashar). Berhalangan tidak ikut dihitung
      * dalam % sholat.
      *
      * @param  Collection<int, User>  $students  dengan relasi student
@@ -160,7 +166,7 @@ class AttendanceReport
     }
 
     /** Persen satu desimal; tanpa data (mis. belum ada hari sekolah) kosong, bukan 0%. */
-    private static function percent(int $part, int $whole): ?float
+    public static function percent(int $part, int $whole): ?float
     {
         return $whole > 0 ? round($part / $whole * 100, 1) : null;
     }

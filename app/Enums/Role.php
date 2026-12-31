@@ -13,6 +13,7 @@ enum Role: string
     case Pembina = 'pembina';
     case Pegawai = 'pegawai';
     case Siswa = 'siswa';
+    case Osis = 'osis'; // selalu menempel pada akun siswa: izin membuat pengumuman
 
     /** Peran yang wajib absen. */
     public const ATTENDEES = ['guru', 'wali_kelas', 'pegawai', 'siswa'];

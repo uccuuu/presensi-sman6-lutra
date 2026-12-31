@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\PromotionClass;
@@ -68,7 +69,7 @@ class PromotionController extends Controller
                     'id' => $class->id, 'name' => $class->name, 'grade' => $class->grade,
                     'students' => (int) $class->getAttribute('students_count'),
                 ]) : [],
-            'years' => $active && ! $period ? AcademicYear::whereKeyNot($active->id)->orderByDesc('starts_on')
+            'years' => $active && ! $period ? AcademicYear::where('starts_on', '>', $active->starts_on)->orderBy('starts_on')
                 ->with(['classes' => fn ($query) => $query->orderBy('grade')->orderBy('name')])->get()
                 ->map(fn (AcademicYear $year) => [
                     'id' => $year->id, 'name' => $year->name,
@@ -85,7 +86,7 @@ class PromotionController extends Controller
         $classes = SchoolClass::where('academic_year_id', $active->id)->get();
 
         $data = $request->validate([
-            'to_year_id' => ['required', 'integer', Rule::exists('academic_years', 'id'), Rule::notIn([$active->id])],
+            'to_year_id' => ['required', 'integer', Rule::in(AcademicYear::where('starts_on', '>', $active->starts_on)->pluck('id'))],
             'mapping' => ['required', 'array'],
             'mapping.*.next_class_id' => ['nullable', 'integer'],
             'mapping.*.repeat_class_id' => ['nullable', 'integer'],
@@ -126,7 +127,7 @@ class PromotionController extends Controller
             $class->homeroomTeacher?->user?->notify(new PromotionOpened($class, $toYear->name));
         }
 
-        return $this->saved($request, "Kenaikan kelas ke tahun ajaran {$toYear->name} dibuka");
+        return $this->recorded($request, 'kelas', "Kenaikan kelas ke tahun ajaran {$toYear->name} dibuka");
     }
 
     /** Wali kelas (atau admin untuk kelas tanpa wali) menyimpan keputusan seluruh siswa sekaligus, lalu terkunci. */
@@ -179,7 +180,7 @@ class PromotionController extends Controller
         abort_if($promotionClass->period?->processed_at !== null, 409, 'Kenaikan kelas sudah diproses.');
         $promotionClass->forceFill(['submitted_at' => null, 'submitted_by' => null])->save();
 
-        return $this->saved($request, "Konfirmasi kelas {$promotionClass->schoolClass?->name} dibuka kembali");
+        return $this->recorded($request, 'kelas', "Konfirmasi kelas {$promotionClass->schoolClass?->name} dibuka kembali");
     }
 
     public function cancel(Request $request): RedirectResponse
@@ -188,7 +189,7 @@ class PromotionController extends Controller
         $period = PromotionPeriod::open() ?? abort(404);
         $period->delete();
 
-        return $this->saved($request, 'Kenaikan kelas dibatalkan');
+        return $this->recorded($request, 'kelas', 'Kenaikan kelas dibatalkan');
     }
 
     /** Satu transaksi: pindahkan siswa, tandai lulus, pindah, atau keluar, lalu aktifkan tahun ajaran baru. */
@@ -217,8 +218,7 @@ class PromotionController extends Controller
                     $counts[$decision->decision]++;
                 }
             }
-            AcademicYear::whereKeyNot($period->to_year_id)->update(['is_active' => false]);
-            AcademicYear::whereKey($period->to_year_id)->update(['is_active' => true]);
+            $period->toYear?->activate();
             $period->forceFill(['processed_at' => now()])->save();
 
             return $counts;
@@ -269,13 +269,7 @@ class PromotionController extends Controller
         $student->update(['school_class_id' => $classId, 'status' => $status]);
         if ($status !== 'aktif') {
             User::whereKey($student->user_id)->update(['is_active' => false]);
+            $student->user?->removeRole(Role::Osis->value);
         }
-    }
-
-    private function saved(Request $request, string $description): RedirectResponse
-    {
-        activity('kelas')->causedBy($request->user())->log($description);
-
-        return $this->success($description.'.');
     }
 }

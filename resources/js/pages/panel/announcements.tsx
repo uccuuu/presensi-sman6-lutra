@@ -13,7 +13,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Segmented, Select, Textarea } from '@/components/user/form';
 import { EmptyState, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
-import { store } from '@/routes/announcements';
+import { index, store } from '@/routes/announcements';
 
 type Target = { id: number; name: string; count: number };
 type TargetType = 'semua' | 'jenjang' | 'kelas' | 'kegiatan';
@@ -25,8 +25,9 @@ const TYPE_LABELS: Record<TargetType, string> = {
     kegiatan: 'Kelas kegiatan',
 };
 
-/** Buat pengumuman (PA-02, FR-ANN-01). */
+/** Buat pengumuman (PA-02, FR-ANN-01): di panel, dan di aplikasi untuk guru serta pengurus OSIS. */
 export default function Announcements({
+    panel,
     schoolWide,
     everyone,
     grades,
@@ -34,6 +35,7 @@ export default function Announcements({
     activities,
     sent,
 }: {
+    panel: boolean;
     schoolWide: boolean;
     everyone: number;
     grades: Target[];
@@ -42,7 +44,12 @@ export default function Announcements({
     sent: Sent[];
 }) {
     const types: TargetType[] = schoolWide
-        ? ['semua', 'jenjang', 'kelas', 'kegiatan']
+        ? [
+              'semua',
+              'jenjang',
+              'kelas',
+              ...(activities.length ? (['kegiatan'] as const) : []),
+          ]
         : ['kegiatan'];
     const [type, setType] = useState<TargetType>(types[0]);
     const lists: Record<TargetType, Target[]> = {
@@ -77,7 +84,11 @@ export default function Announcements({
     }
 
     return (
-        <UserLayout title="Buat pengumuman" panel>
+        <UserLayout
+            title="Buat pengumuman"
+            panel={panel}
+            back={panel ? undefined : index.url()}
+        >
             <div className="flex flex-col gap-6">
                 {!schoolWide && (
                     <p className="flex items-start gap-2 text-sm font-medium text-muted-foreground">
@@ -105,7 +116,9 @@ export default function Announcements({
                                             <Segmented
                                                 name="target_type"
                                                 value={type}
-                                                columns={4}
+                                                columns={
+                                                    types.length === 4 ? 4 : 3
+                                                }
                                                 options={types.map((item) => [
                                                     item,
                                                     TYPE_LABELS[item],

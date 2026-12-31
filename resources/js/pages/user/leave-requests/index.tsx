@@ -1,5 +1,7 @@
-import { Link } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { Icon } from '@/components/icon';
+import { ConfirmDialog } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import {
     EmptyState,
@@ -9,7 +11,7 @@ import {
 } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { beranda } from '@/routes';
-import { create } from '@/routes/leave-requests';
+import { create, destroy, edit } from '@/routes/leave-requests';
 
 type LeaveRequest = {
     id: number;
@@ -27,6 +29,8 @@ export default function LeaveRequests({
 }: {
     requests: LeaveRequest[];
 }) {
+    const [cancelling, setCancelling] = useState<LeaveRequest | null>(null);
+
     return (
         <UserLayout title="Pengajuan" back={beranda.url()}>
             <Button asChild className="w-full md:w-auto md:self-start">
@@ -70,10 +74,49 @@ export default function LeaveRequests({
                                         {request.rejection_reason}
                                     </p>
                                 )}
+                            {request.status === 'menunggu' && (
+                                <div className="mt-3 grid grid-cols-2 gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => setCancelling(request)}
+                                    >
+                                        Batalkan
+                                    </Button>
+                                    <Button asChild variant="outline">
+                                        <Link href={edit.url(request.id)}>
+                                            <Icon name="edit" />
+                                            Ubah
+                                        </Link>
+                                    </Button>
+                                </div>
+                            )}
                         </li>
                     ))}
                 </ul>
             )}
+            <ConfirmDialog
+                open={cancelling !== null}
+                title="Batalkan pengajuan ini?"
+                description={
+                    cancelling
+                        ? `${LEAVE_LABELS[cancelling.type]} ${dateRange(cancelling.starts_on, cancelling.ends_on)} dihapus dan tidak diperiksa lagi.`
+                        : ''
+                }
+                confirm="Ya, batalkan"
+                cancel="Kembali"
+                destructive
+                onCancel={() => setCancelling(null)}
+                onConfirm={() => {
+                    if (cancelling) {
+                        router.delete(destroy.url(cancelling.id), {
+                            preserveScroll: true,
+                        });
+                    }
+
+                    setCancelling(null);
+                }}
+            />
         </UserLayout>
     );
 }

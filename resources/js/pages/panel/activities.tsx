@@ -1,10 +1,12 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Deferred, Form, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
 import InputError from '@/components/input-error';
 import {
     ACTIVITY_TYPES,
+    ConfirmDialog,
+    DeleteButton,
     SessionChip,
     TD,
     TH,
@@ -26,12 +28,16 @@ import { Chip, EmptyState, longDate, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import {
+    destroy,
     index,
     members as syncMembers,
     store,
     update,
 } from '@/routes/panel/activities';
-import { store as storeSession } from '@/routes/panel/activities/sessions';
+import {
+    destroy as destroySession,
+    store as storeSession,
+} from '@/routes/panel/activities/sessions';
 
 type Activity = {
     id: number;
@@ -54,7 +60,7 @@ type Props = {
     selected: number | null;
     members: number[];
     sessions: Session[];
-    students: { id: number; name: string; class: string | null }[];
+    students?: { id: number; name: string; class: string | null }[];
     coaches: { id: number; name: string }[];
 };
 
@@ -64,11 +70,12 @@ export default function Activities({
     selected,
     members,
     sessions,
-    students,
+    students = [],
     coaches,
 }: Props) {
     const [editing, setEditing] = useState<Activity | 'new' | null>(null);
     const [choosing, setChoosing] = useState(false);
+    const [removing, setRemoving] = useState<'activity' | Session | null>(null);
     const current =
         activities.find((activity) => activity.id === selected) ?? null;
 
@@ -90,7 +97,7 @@ export default function Activities({
                     </Button>
                 </EmptyState>
             ) : (
-                <div className="grid items-start gap-4 min-[840px]:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]">
+                <div className="grid grid-cols-1 items-start gap-4 min-[840px]:grid-cols-[minmax(0,2fr)_minmax(0,5fr)]">
                     <Panel
                         title="Daftar kegiatan"
                         action={
@@ -160,7 +167,7 @@ export default function Activities({
                                         Anggota: {current.members_count} siswa
                                     </p>
                                 </div>
-                                <div className="grid grid-cols-2 gap-2 min-[600px]:flex">
+                                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 min-[600px]:flex max-[379px]:[&>button]:gap-1 max-[379px]:[&>button]:px-2">
                                     <Button
                                         type="button"
                                         variant="outline"
@@ -177,6 +184,10 @@ export default function Activities({
                                         <Icon name="edit" />
                                         Ubah
                                     </Button>
+                                    <DeleteButton
+                                        label={`Hapus ${current.name}`}
+                                        onClick={() => setRemoving('activity')}
+                                    />
                                 </div>
                             </div>
 
@@ -281,6 +292,11 @@ export default function Activities({
                                                 Hadir
                                             </th>
                                             <th className={TH}>Status</th>
+                                            <th className={TH}>
+                                                <span className="sr-only">
+                                                    Aksi
+                                                </span>
+                                            </th>
                                         </tr>
                                     }
                                 >
@@ -323,6 +339,21 @@ export default function Activities({
                                                     state={session.state}
                                                 />
                                             </td>
+                                            <td
+                                                className={cn(
+                                                    TD,
+                                                    'py-1 text-right',
+                                                )}
+                                            >
+                                                {session.present === 0 && (
+                                                    <DeleteButton
+                                                        label={`Hapus sesi ${longDate(session.date)}`}
+                                                        onClick={() =>
+                                                            setRemoving(session)
+                                                        }
+                                                    />
+                                                )}
+                                            </td>
                                         </tr>
                                     ))}
                                 </Table>
@@ -343,7 +374,8 @@ export default function Activities({
                             : 'Ubah kelas kegiatan'}
                     </DialogTitle>
                     <DialogDescription>
-                        Pembina dipilih dari akun berperan pembina.
+                        Pembina bisa guru, tenaga kependidikan, atau pelatih
+                        dari luar sekolah. Perannya diberikan otomatis.
                     </DialogDescription>
                     {editing && (
                         <ActivityForm
@@ -354,6 +386,36 @@ export default function Activities({
                     )}
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                open={removing !== null}
+                title={
+                    removing === 'activity'
+                        ? `Hapus ${current?.name ?? ''}?`
+                        : `Hapus sesi ${removing ? longDate(removing.date) : ''}?`
+                }
+                description={
+                    removing === 'activity'
+                        ? 'Anggota dan sesinya ikut terhapus. Kegiatan yang sudah punya catatan presensi tidak bisa dihapus.'
+                        : 'Sesi yang sudah punya catatan presensi tidak bisa dihapus.'
+                }
+                confirm="Hapus"
+                destructive
+                onCancel={() => setRemoving(null)}
+                onConfirm={() =>
+                    removing &&
+                    current &&
+                    router.delete(
+                        removing === 'activity'
+                            ? destroy.url(current.id)
+                            : destroySession.url(removing.id),
+                        {
+                            preserveScroll: true,
+                            onFinish: () => setRemoving(null),
+                        },
+                    )
+                }
+            />
 
             {current && (
                 <MembersDialog
@@ -454,7 +516,7 @@ function MembersDialog({
     open: boolean;
     activity: Activity;
     members: number[];
-    students: Props['students'];
+    students: NonNullable<Props['students']>;
     onClose: () => void;
 }) {
     const [chosen, setChosen] = useState(() => new Set(members));
@@ -495,37 +557,42 @@ function MembersDialog({
                     placeholder="Cari nama atau kelas"
                     aria-label="Cari siswa"
                 />
-                <ul className="min-h-0 overflow-y-auto rounded-md border border-border">
-                    {shown.map((student) => (
-                        <li
-                            key={student.id}
-                            className="border-b border-border last:border-0"
-                        >
-                            <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 hover:bg-accent">
-                                <input
-                                    type="checkbox"
-                                    checked={chosen.has(student.id)}
-                                    onChange={(event) => {
-                                        const next = new Set(chosen);
-                                        if (event.target.checked) {
-                                            next.add(student.id);
-                                        } else {
-                                            next.delete(student.id);
-                                        }
-                                        setChosen(next);
-                                    }}
-                                    className="size-5 cursor-pointer accent-primary"
-                                />
-                                <span className="min-w-0 flex-1 truncate text-base">
-                                    {student.name}
-                                </span>
-                                <span className="text-sm font-medium text-muted-foreground">
-                                    {student.class ?? '-'}
-                                </span>
-                            </label>
-                        </li>
-                    ))}
-                </ul>
+                <Deferred
+                    data="students"
+                    fallback={<Spinner className="mx-auto my-10 size-8" />}
+                >
+                    <ul className="min-h-0 overflow-y-auto rounded-md border border-border">
+                        {shown.map((student) => (
+                            <li
+                                key={student.id}
+                                className="border-b border-border last:border-0"
+                            >
+                                <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 hover:bg-accent">
+                                    <input
+                                        type="checkbox"
+                                        checked={chosen.has(student.id)}
+                                        onChange={(event) => {
+                                            const next = new Set(chosen);
+                                            if (event.target.checked) {
+                                                next.add(student.id);
+                                            } else {
+                                                next.delete(student.id);
+                                            }
+                                            setChosen(next);
+                                        }}
+                                        className="size-5 cursor-pointer accent-primary"
+                                    />
+                                    <span className="min-w-0 flex-1 truncate text-base">
+                                        {student.name}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        {student.class ?? '-'}
+                                    </span>
+                                </label>
+                            </li>
+                        ))}
+                    </ul>
+                </Deferred>
                 <Button
                     type="button"
                     disabled={saving}

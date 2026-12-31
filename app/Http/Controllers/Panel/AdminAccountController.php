@@ -60,6 +60,19 @@ class AdminAccountController extends Controller
         return $this->success('Akun dibuat.');
     }
 
+    /** Nama tercetak di laporan dan surat, sedangkan kepala sekolah tidak bisa mengubah namanya sendiri. */
+    public function rename(Request $request, User $user): RedirectResponse
+    {
+        $super = $this->authorizeManager($request);
+        abort_unless($user->hasAnyRole([Role::Admin->value, Role::KepalaSekolah->value])
+            && ! $user->hasAnyRole($super ? [Role::SuperAdmin->value] : [Role::SuperAdmin->value, Role::Admin->value]), 403);
+        $old = $user->name;
+        $user->update($request->validate(['name' => ['required', 'string', 'max:150']]));
+        activity('akun')->causedBy($request->user())->performedOn($user)->log("Nama akun {$old} diubah menjadi {$user->name}");
+
+        return $this->success('Nama diperbarui.');
+    }
+
     /** Menukar peran admin dan kepala sekolah tanpa menyentuh peran lain (guru, wali kelas). */
     public function updateRole(Request $request, User $user): RedirectResponse
     {

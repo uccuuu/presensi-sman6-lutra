@@ -59,9 +59,12 @@ class AttendanceAreaTest extends TestCase
         $this->assertDatabaseCount('attendance_areas', 0);
     }
 
-    public function test_principal_and_admin_cannot_draw_the_base_area()
+    public function test_principal_can_draw_the_base_area_but_admin_cannot()
     {
-        $this->drawBase($this->userWith(Role::KepalaSekolah))->assertForbidden();
+        $principal = $this->userWith(Role::KepalaSekolah);
+        $this->actingAs($principal)->get(route('panel.area.draw'))->assertOk();
+        $this->drawBase($principal)->assertSessionHasNoErrors();
+        $this->assertNotNull(AttendanceArea::first()?->base_geojson);
         $this->drawBase($this->userWith(Role::Admin))->assertForbidden();
     }
 
@@ -105,6 +108,6 @@ class AttendanceAreaTest extends TestCase
 
         $this->actingAs($this->userWith(Role::SuperAdmin))->get(route('panel.area.draw'))
             ->assertInertia(fn ($page) => $page->component('panel/area-draw')->where('area.accuracy_limit_m', 50));
-        $this->actingAs($this->userWith(Role::KepalaSekolah))->get(route('panel.area.draw'))->assertForbidden();
+        $this->actingAs($this->userWith(Role::Admin))->get(route('panel.area.draw'))->assertForbidden();
     }
 }

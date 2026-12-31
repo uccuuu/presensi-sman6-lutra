@@ -17,7 +17,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="color-scheme" content="light">
         <meta name="theme-color" content="#EBF0F8">
-        <title>{{ $title }} - Presensi SMAN 6 Luwu Utara</title>
+        <title>{{ $title }} - SIMANEM</title>
         <link rel="icon" href="/favicon.ico" sizes="any">
         <style>
             * { box-sizing: border-box; margin: 0; }

@@ -59,16 +59,15 @@ class ReportTest extends TestCase
         User::factory()->create()->assignRole(Role::Guru->value);
         $query = ['group' => 'guru', 'from' => '2027-01-01', 'to' => '2027-01-31'];
 
-        $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'format' => 'pdf']))->assertSessionHasErrors('format');
-
-        $excel = $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'format' => 'xlsx']))->assertOk();
+        $excel = $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query]))->assertOk();
+        $this->assertSame('no-store, private', $excel->headers->get('Cache-Control')); // rekap kehadiran tidak boleh tersimpan di cache mana pun
         $sheet = SimpleExcelReader::create($excel->baseResponse->getFile()->getPathname(), 'xlsx')->noHeaderRow()->getRows()->all();
         $this->assertStringStartsWith('REKAP', (string) $sheet[0][0]); // judul dan periode di atas tabel
         $this->assertStringStartsWith('Periode 01/01/2027 s.d. 31/01/2027', (string) $sheet[1][0]);
         $this->assertSame('% KEHADIRAN', end($sheet[2]));
         $this->assertContains('SAKIT', $sheet[2]); // label rekap KBM (S, I/D) tidak terbawa ke rekap harian
         $this->assertSame('Jumlah', end($sheet)[1]);
-        $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'to' => '2028-06-01', 'format' => 'xlsx']))->assertSessionHasErrors('to');
+        $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query, 'to' => '2028-06-01']))->assertSessionHasErrors('to');
     }
 
     public function test_excel_export_writes_formula_like_names_as_text()
@@ -76,7 +75,7 @@ class ReportTest extends TestCase
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
         User::factory()->create(['name' => '=HYPERLINK("http://contoh.invalid","klik")'])->assignRole(Role::Guru->value);
 
-        $response = $this->actingAs($kepsek)->get(route('panel.reports.attendance', ['group' => 'guru', 'from' => '2027-01-01', 'to' => '2027-01-31', 'format' => 'xlsx']));
+        $response = $this->actingAs($kepsek)->get(route('panel.reports.attendance', ['group' => 'guru', 'from' => '2027-01-01', 'to' => '2027-01-31']));
 
         $zip = new \ZipArchive;
         $zip->open($response->baseResponse->getFile()->getPathname());
@@ -93,7 +92,7 @@ class ReportTest extends TestCase
         $teacher = $wali->teacher()->create(['nip' => '1985']);
         $own = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $teacher->id]);
         $other = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-2', 'grade' => 10]);
-        $query = ['group' => 'kelas', 'from' => '2027-01-01', 'to' => '2027-06-30', 'format' => 'xlsx'];
+        $query = ['group' => 'kelas', 'from' => '2027-01-01', 'to' => '2027-06-30'];
 
         $this->actingAs($wali)->get(route('panel.reports.attendance', [...$query, 'school_class_id' => $own->id]))->assertOk();
         $this->actingAs($wali)->get(route('panel.reports.attendance', [...$query, 'school_class_id' => $other->id]))->assertForbidden();
@@ -126,7 +125,7 @@ class ReportTest extends TestCase
         $this->assertSame(['hadir' => 1, 'berhalangan' => 1, 'tidak_sholat' => 1, 'persen_sholat' => 50.0], array_slice(AttendanceReport::prayerRows($students, $from, $to)[0], 3));
         $this->assertSame(['sesi' => 2, 'hadir' => 1, 'izin' => 0, 'sakit' => 0, 'alpa' => 1, 'persen_hadir' => 50.0], array_slice(AttendanceReport::activityRows($activity, $students, $from, $to)[0], 3));
 
-        $query = ['group' => 'kegiatan', 'activity_id' => $activity->id, 'from' => '2027-01-01', 'to' => '2027-01-31', 'format' => 'xlsx'];
+        $query = ['group' => 'kegiatan', 'activity_id' => $activity->id, 'from' => '2027-01-01', 'to' => '2027-01-31'];
         $this->actingAs($coach)->get(route('panel.reports.attendance', $query))->assertOk();
         $other = User::factory()->create()->assignRole(Role::Pembina->value);
         $this->actingAs($other)->get(route('panel.reports.attendance', $query))->assertForbidden();

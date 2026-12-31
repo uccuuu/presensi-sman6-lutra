@@ -45,7 +45,8 @@ export function Table({
                 className,
             )}
         >
-            <div className="overflow-x-auto">
+            {/* relative: teks sr-only di kepala tabel tetap di dalam area gulir, tidak melebarkan halaman. */}
+            <div className="relative overflow-x-auto">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-background text-label-md">
                         {head}
@@ -138,7 +139,7 @@ type Credentials = {
 
 /**
  * Username dan sandi awal lewat flash setelah akun dibuat, sandi direset, atau sandi awal dilihat lagi.
- * Akun admin: sandi tidak disimpan dan wajib diganti. Peran lain: sandi awal bisa dilihat lagi sampai diganti.
+ * Akun admin dan kepala sekolah: sandi tidak disimpan. Peran lain: sandi awal bisa dilihat lagi sampai diganti.
  */
 export function CredentialsDialog() {
     const [credentials, setCredentials] = useState<Credentials | null>(null);
@@ -291,7 +292,7 @@ export function DeleteButton(props: IconButtonProps) {
 /** Deretan tombol tindakan di atas tabel: bertumpuk di HP kecil, dua kolom di HP, sebaris mulai tablet. */
 export function Toolbar({ children }: { children: ReactNode }) {
     return (
-        <div className="grid gap-3 min-[380px]:grid-cols-2 min-[600px]:flex min-[600px]:flex-wrap max-[599px]:[&>*]:gap-1.5 max-[599px]:[&>*]:px-2 max-[599px]:[&>*]:text-label-md">
+        <div className="grid gap-3 min-[380px]:grid-cols-2 min-[600px]:flex min-[600px]:flex-wrap max-[599px]:[&>*]:gap-1.5 max-[599px]:[&>*]:px-2 max-[599px]:[&>*]:text-label-md min-[380px]:[&>*:last-child:nth-child(odd)]:col-span-2">
             {children}
         </div>
     );
@@ -326,6 +327,7 @@ export function ConfirmDialog({
     title,
     description,
     confirm,
+    cancel = 'Batal',
     destructive = false,
     onConfirm,
     onCancel,
@@ -334,6 +336,7 @@ export function ConfirmDialog({
     title: string;
     description: string;
     confirm: string;
+    cancel?: string;
     destructive?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
@@ -345,7 +348,7 @@ export function ConfirmDialog({
                 <DialogDescription>{description}</DialogDescription>
                 <div className="grid grid-cols-2 gap-3">
                     <Button type="button" variant="outline" onClick={onCancel}>
-                        Batal
+                        {cancel}
                     </Button>
                     <Button
                         type="button"
@@ -359,17 +362,6 @@ export function ConfirmDialog({
         </Dialog>
     );
 }
-
-export const ROLE_LABELS: Record<string, string> = {
-    super_admin: 'Super Admin',
-    admin: 'Admin',
-    kepala_sekolah: 'Kepala Sekolah',
-    guru: 'Guru',
-    wali_kelas: 'Wali kelas',
-    pembina: 'Pembina',
-    pegawai: 'Tenaga kependidikan',
-    siswa: 'Siswa',
-};
 
 export type SessionState = 'terjadwal' | 'dibuka' | 'selesai';
 

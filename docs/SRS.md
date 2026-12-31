@@ -79,7 +79,7 @@ Super Admin, Admin, Kepala Sekolah, Guru, Wali Kelas, Pembina Kegiatan, Pegawai,
 | ID         | Kebutuhan                                                                                                                                                                                                                                                                                                                                                                    | Prioritas | Kode  |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ----- |
 | FR-AUTH-01 | Sistem menerima login dengan username dan kata sandi.                                                                                                                                                                                                                                                                                                                        | W         | BE-04 |
-| FR-AUTH-02 | Sistem mengunci percobaan login sementara setelah 5 kali gagal dalam 1 menit untuk kombinasi username dan IP, dan mengunci akun 1 jam setelah 10 kali salah sandi dari perangkat mana pun.                                                                                                                                                                                   | W         | BE-04 |
+| FR-AUTH-02 | Sistem mengunci percobaan login sementara setelah 5 kali gagal dalam 1 menit untuk kombinasi username dan IP, dan mengunci akun 1 jam setelah 10 kali salah sandi; perangkat yang sudah terdaftar di akun itu dihitung terpisah.                                                                                                                                             | W         | BE-04 |
 | FR-AUTH-03 | Sandi awal siswa = kata kedua nama (maks. 6 huruf) + angka acak hingga 8 karakter; sandi awal non-admin lain = 4 huruf pertama nama + 2 angka acak; ganti sandi opsional (min. 8 karakter, huruf dan angka). Admin dapat melihat sandi awal (terenkripsi, tercatat) sampai pengguna menggantinya; sandi admin dan kepala sekolah acak 10 karakter, hanya ditampilkan sekali. | W         | BE-05 |
 | FR-AUTH-04 | Dicabut (27 Desember 2026, keputusan pemilik proyek): 2FA tidak dipakai. Sebelumnya Super Admin dan Admin wajib 2FA berbasis aplikasi autentikator.                                                                                                                                                                                                                          | -         | BE-06 |
 | FR-AUTH-05 | Sistem mencatat token perangkat saat login. Login dari perangkat baru ditolak bila batas perangkat akun sudah tercapai, dengan pesan untuk menghubungi admin.                                                                                                                                                                                                                | W         | BE-08 |
@@ -90,7 +90,7 @@ Super Admin, Admin, Kepala Sekolah, Guru, Wali Kelas, Pembina Kegiatan, Pegawai,
 
 | ID         | Kebutuhan                                                                                                                     | Prioritas | Kode         |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------- | --------- | ------------ |
-| FR-AREA-01 | Super Admin menggambar area dasar berupa polygon pada peta satelit dan menyimpannya sebagai GeoJSON.                          | W         | BE-11, PA-17 |
+| FR-AREA-01 | Super Admin atau Kepala Sekolah menggambar area dasar berupa polygon pada peta satelit dan menyimpannya sebagai GeoJSON.      | W         | BE-11, PA-17 |
 | FR-AREA-02 | Super Admin dapat memakai lingkaran (titik pusat dan radius) sebagai alternatif polygon.                                      | P         | BE-11        |
 | FR-AREA-03 | Kepala Sekolah dapat memperluas atau memperkecil area per 5 meter, dengan batas 0 sampai 50 meter dari area dasar.            | W         | BE-11, PA-06 |
 | FR-AREA-04 | Setiap penyimpanan area meminta konfirmasi kata sandi, tercatat di riwayat aktivitas, dan mengirim notifikasi ke Super Admin. | W         | BE-11        |
@@ -99,22 +99,22 @@ Super Admin, Admin, Kepala Sekolah, Guru, Wali Kelas, Pembina Kegiatan, Pegawai,
 
 ### 3.3 Presensi harian
 
-| ID         | Kebutuhan                                                                                                                                                                                           | Prioritas | Kode                |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------- |
-| FR-ATT-00  | Halaman presensi dibuka dengan peta yang menampilkan area sekolah dan posisi pengguna, beserta kartu status lokasi (mencari, di dalam area, di luar area dengan jarak ke batas).                    | W         | FE-04, PU-04        |
-| FR-ATT-00A | Tombol Absen sekarang hanya tampil saat posisi di dalam area dan akurasi memenuhi batas. Di luar area, yang tampil hanya tombol Cek lokasi lagi. Posisi diperbarui otomatis selama halaman terbuka. | W         | FE-04, FE-05, PU-04 |
-| FR-ATT-00B | Setelah Absen sekarang ditekan, dialog konfirmasi tampil ("Absen masuk sekarang?" atau "Absen pulang sekarang?") dengan tombol Batal dan Ya, absen.                                                 | W         | FE-05, PU-04        |
-| FR-ATT-00C | Setelah konfirmasi, kamera depan terbuka untuk swafoto. Setelah terkirim, dialog berhasil menampilkan jam dan status; dialog gagal menampilkan alasan dari server dan tombol Coba lagi.             | W         | FE-03, FE-05, PU-04 |
-| FR-ATT-00D | Sebelum peta, halaman pembuka Absen Masuk, Absen Pulang, dan Pengajuan izin menampilkan ilustrasi, judul, keterangan singkat, dan satu tombol lanjut.                                               | W         | PU-04               |
-| FR-ATT-01  | Pengguna mengirim presensi masuk atau pulang berisi koordinat, akurasi, swafoto, dan token perangkat. Server tetap memeriksa ulang lokasi meskipun tombol sudah tampil di perangkat.                | W         | BE-09, PU-04        |
-| FR-ATT-02  | Server menolak presensi bila posisi di luar area (area dasar ditambah perluasan).                                                                                                                   | W         | BE-10               |
-| FR-ATT-03  | Server menolak presensi bila akurasi lebih buruk dari batas yang diatur Super Admin (awal 50 meter).                                                                                                | W         | BE-10               |
-| FR-ATT-04  | Server menolak presensi tanpa swafoto atau dari perangkat yang tidak terdaftar.                                                                                                                     | W         | BE-09               |
-| FR-ATT-05  | Presensi masuk dibuka sepanjang hari sekolah.                                                                                                                                                       | W         | BE-12               |
-| FR-ATT-06  | Presensi pulang sebelum jam pulang ditolak kecuali pengajuan cepat pulang hari itu sudah disetujui.                                                                                                 | W         | BE-13               |
-| FR-ATT-07  | Sistem menentukan status harian sesuai Tabel 3.3.1.                                                                                                                                                 | W         | BE-12               |
-| FR-ATT-08  | Setiap presensi menyimpan waktu server, koordinat, jarak ke batas area, akurasi, dan swafoto. Waktu dari perangkat tidak dipakai.                                                                   | W         | BE-09               |
-| FR-ATT-09  | Presensi tidak dapat dilakukan pada hari libur di kalender akademik.                                                                                                                                | W         | BE-20               |
+| ID         | Kebutuhan                                                                                                                                                                                                              | Prioritas | Kode                |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------- |
+| FR-ATT-00  | Halaman presensi dibuka dengan peta yang menampilkan area sekolah dan posisi pengguna, beserta kartu status lokasi (mencari, di dalam area, di luar area dengan jarak ke batas).                                       | W         | FE-04, PU-04        |
+| FR-ATT-00A | Tombol Absen sekarang hanya tampil saat posisi di dalam area dan akurasi memenuhi batas. Di luar area, yang tampil hanya tombol Cek lokasi lagi. Posisi diperbarui otomatis selama halaman terbuka.                    | W         | FE-04, FE-05, PU-04 |
+| FR-ATT-00B | Setelah Absen sekarang ditekan, dialog konfirmasi tampil ("Absen masuk sekarang?" atau "Absen pulang sekarang?") dengan tombol Batal dan Ya, absen.                                                                    | W         | FE-05, PU-04        |
+| FR-ATT-00C | Setelah konfirmasi, kamera depan terbuka untuk swafoto. Setelah terkirim, dialog berhasil menampilkan jam dan status; dialog gagal menampilkan alasan dari server dan tombol Coba lagi.                                | W         | FE-03, FE-05, PU-04 |
+| FR-ATT-00D | Sebelum peta, halaman pembuka Absen Masuk, Absen Pulang, dan Pengajuan izin menampilkan ilustrasi, judul, keterangan singkat, dan satu tombol lanjut.                                                                  | W         | PU-04               |
+| FR-ATT-01  | Pengguna mengirim presensi masuk atau pulang berisi koordinat, akurasi, swafoto atau isi kode QR presensi sekolah, dan token perangkat. Server tetap memeriksa ulang lokasi meskipun tombol sudah tampil di perangkat. | W         | BE-09, PU-04        |
+| FR-ATT-02  | Server menolak presensi bila posisi di luar area (area dasar ditambah perluasan).                                                                                                                                      | W         | BE-10               |
+| FR-ATT-03  | Server menolak presensi bila akurasi lebih buruk dari batas yang diatur Super Admin (awal 50 meter).                                                                                                                   | W         | BE-10               |
+| FR-ATT-04  | Server menolak presensi tanpa swafoto atau dari perangkat yang tidak terdaftar.                                                                                                                                        | W         | BE-09               |
+| FR-ATT-05  | Presensi masuk dibuka sepanjang hari sekolah.                                                                                                                                                                          | W         | BE-12               |
+| FR-ATT-06  | Presensi pulang sebelum jam pulang ditolak kecuali pengajuan cepat pulang hari itu sudah disetujui.                                                                                                                    | W         | BE-13               |
+| FR-ATT-07  | Sistem menentukan status harian sesuai Tabel 3.3.1.                                                                                                                                                                    | W         | BE-12               |
+| FR-ATT-08  | Setiap presensi menyimpan waktu server, koordinat, jarak ke batas area, akurasi, dan swafoto. Waktu dari perangkat tidak dipakai.                                                                                      | W         | BE-09               |
+| FR-ATT-09  | Presensi tidak dapat dilakukan pada hari libur di kalender akademik.                                                                                                                                                   | W         | BE-20               |
 
 Tabel 3.3.1 Penentuan status harian:
 
@@ -131,19 +131,20 @@ Tabel 3.3.1 Penentuan status harian:
 
 ### 3.4 Swafoto
 
-| ID          | Kebutuhan                                                                                                                                                  | Prioritas | Kode  |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ----- |
-| FR-PHOTO-01 | Klien mengambil swafoto dari kamera depan secara langsung; unggah dari galeri tidak tersedia.                                                              | W         | FE-03 |
-| FR-PHOTO-02 | Klien mengompres swafoto menjadi WebP dengan sisi terpanjang sekitar 480 px sebelum dikirim.                                                               | W         | FE-03 |
-| FR-PHOTO-03 | Server mengonversi ulang ke WebP, menghapus metadata EXIF, dan menyimpan di disk privat.                                                                   | W         | BE-14 |
-| FR-PHOTO-04 | Swafoto hanya dapat dibuka lewat tautan bertanda tangan yang kedaluwarsa, oleh pemiliknya, wali kelas terkait, pembina terkait, admin, dan kepala sekolah. | W         | BE-14 |
-| FR-PHOTO-05 | Swafoto dihapus otomatis pada akhir semester; data presensi dan rekap tetap disimpan.                                                                      | W         | BE-29 |
+| ID          | Kebutuhan                                                                                                                                                                                                                                                                                                                                                                                                           | Prioritas | Kode         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------ |
+| FR-PHOTO-01 | Klien mengambil swafoto dari kamera depan secara langsung; unggah dari galeri tidak tersedia.                                                                                                                                                                                                                                                                                                                       | W         | FE-03        |
+| FR-PHOTO-05 | Sebagai ganti swafoto, pengguna boleh memindai kode QR presensi yang dicetak sekolah, untuk presensi harian, sholat, dan kegiatan. Kode QR hanya diterima bila posisi di dalam area dan kode masih berlaku; admin menyalakan, mengganti, atau mematikannya di Pengaturan. Setiap catatan menyimpan caranya (Foto atau QR) dan menampilkannya di riwayat, kontrol kelas, pemeriksaan swafoto, kegiatan, dan laporan. | W         | FE-03, PA-12 |
+| FR-PHOTO-02 | Klien mengompres swafoto menjadi WebP dengan sisi terpanjang sekitar 480 px sebelum dikirim.                                                                                                                                                                                                                                                                                                                        | W         | FE-03        |
+| FR-PHOTO-03 | Server mengonversi ulang ke WebP, menghapus metadata EXIF, dan menyimpan di disk privat.                                                                                                                                                                                                                                                                                                                            | W         | BE-14        |
+| FR-PHOTO-04 | Swafoto hanya dapat dibuka lewat tautan bertanda tangan yang kedaluwarsa, oleh pemiliknya, wali kelas terkait, pembina terkait, admin, dan kepala sekolah.                                                                                                                                                                                                                                                          | W         | BE-14        |
+| FR-PHOTO-05 | Swafoto dihapus otomatis pada akhir semester; data presensi dan rekap tetap disimpan.                                                                                                                                                                                                                                                                                                                               | W         | BE-29        |
 
 ### 3.5 Presensi sholat
 
 | ID         | Kebutuhan                                                                                                                                                                                  | Prioritas | Kode         |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------ |
-| FR-PRAY-01 | Siswa dapat absen Dhuha, Dzuhur, dan Ashar hanya dalam rentang waktu yang diatur admin, di dalam area, dengan swafoto.                                                                     | W         | BE-17, PU-05 |
+| FR-PRAY-01 | Siswa dapat absen Dzuhur dan Ashar hanya dalam rentang waktu yang diatur admin, di dalam area, dengan swafoto.                                                                             | W         | BE-17, PU-05 |
 | FR-PRAY-02 | Pada hari Jumat, siswa laki-laki absen Jumat sebagai ganti Dzuhur.                                                                                                                         | W         | BE-17        |
 | FR-PRAY-03 | Siswi dapat memilih Berhalangan sebagai ganti absen sholat. Pilihan ini tidak tampil untuk siswa laki-laki.                                                                                | W         | BE-17        |
 | FR-PRAY-04 | Siswa laki-laki yang tidak absen dalam rentang waktu mendapat tanda Tidak sholat setelah rentang berakhir, kecuali yang izin atau sakit. Presensi sholat hanya untuk siswa beragama Islam. | W         | BE-17        |
@@ -181,14 +182,14 @@ Tabel 3.3.1 Penentuan status harian:
 
 ### 3.9 Jadwal, jurnal, pengumuman
 
-| ID        | Kebutuhan                                                                                                                      | Prioritas | Kode                |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | --------- | ------------------- |
-| FR-SCH-01 | Admin mengelola jadwal pelajaran secara manual atau lewat impor Excel.                                                         | W         | BE-21, PA-11        |
-| FR-SCH-02 | Guru melihat jadwal mengajarnya; siswa melihat jadwal kelasnya.                                                                | W         | PU-10               |
-| FR-JRN-01 | Guru mengisi jurnal per pertemuan: tanggal, kelas, jam ke-, materi, catatan.                                                   | W         | BE-22, PU-11        |
-| FR-JRN-02 | Kepala sekolah dan admin membaca seluruh jurnal dengan saringan guru, kelas, dan tanggal. Jurnal tidak memerlukan persetujuan. | W         | PA-05               |
-| FR-ANN-01 | Admin dan kepala sekolah mengirim pengumuman ke semua pengguna atau jenjang tertentu.                                          | W         | BE-23, PA-02        |
-| FR-ANN-02 | Wali kelas mengirim pengumuman ke siswa di kelasnya; pembina ke anggota kegiatannya.                                           | W         | BE-23, PU-21, PA-02 |
+| ID        | Kebutuhan                                                                                                                                                                                                                                                           | Prioritas | Kode                |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------- |
+| FR-SCH-01 | Admin mengelola jadwal pelajaran secara manual atau lewat impor Excel.                                                                                                                                                                                              | W         | BE-21, PA-11        |
+| FR-SCH-02 | Guru melihat jadwal mengajarnya; siswa melihat jadwal kelasnya.                                                                                                                                                                                                     | W         | PU-10               |
+| FR-JRN-01 | Guru mengisi jurnal per pertemuan: tanggal, kelas, jam ke-, materi, catatan.                                                                                                                                                                                        | W         | BE-22, PU-11        |
+| FR-JRN-02 | Kepala sekolah dan admin membaca seluruh jurnal dengan saringan guru, kelas, dan tanggal. Jurnal tidak memerlukan persetujuan.                                                                                                                                      | W         | PA-05               |
+| FR-ANN-01 | Admin, kepala sekolah, guru, dan siswa pengurus OSIS mengirim pengumuman ke semua pengguna, jenjang, atau kelas tanpa persetujuan. Nama dan sebutan pengirim tampil di setiap pengumuman. Pengirim menghapus kirimannya sendiri; admin menghapus kiriman siapa pun. | W         | BE-23, PA-02        |
+| FR-ANN-02 | Pengumuman ke anggota kegiatan dikirim admin, kepala sekolah, guru, dan pembina kegiatan itu. Pembina dari luar sekolah hanya ke kegiatannya.                                                                                                                       | W         | BE-23, PU-21, PA-02 |
 
 ### 3.10 Data dan impor
 
@@ -279,7 +280,7 @@ Tabel 3.12.1 Kejadian notifikasi:
 | Koreksi presensi                              | -   | Semua | -      | Kelas diajar | Kelas wali | Kegiatan | -       | -             |
 | Lihat Tidak sholat dan berhalangan            | -   | Ya    | -      | -            | Kelas wali | -        | -       | Milik sendiri |
 | Jurnal mengajar                               | -   | Baca  | Baca   | Tulis        | Tulis      | -        | -       | -             |
-| Buat pengumuman                               | -   | Ya    | Ya     | -            | Kelas wali | Kegiatan | -       | -             |
+| Buat pengumuman                               | -   | Ya    | Ya     | Ya           | Ya         | Kegiatan | -       | Pengurus OSIS |
 | Dasbor dan laporan                            | -   | Ya    | Ya     | Kelas diajar | Kelas wali | Kegiatan | -       | -             |
 | Riwayat aktivitas                             | Ya  | Ya    | -      | -            | -          | -        | -       | -             |
 
@@ -343,7 +344,7 @@ Tabel 3.12.1 Kejadian notifikasi:
 | classes                                                               | id, nama, jenjang, wali_kelas_id, tahun_ajaran                                                   |
 | subjects, schedules                                                   | kelas, guru, mata pelajaran, hari, jam ke-, jam mulai dan selesai (opsional)                     |
 | school_days                                                           | hari, aktif, jam_masuk, jam_pulang                                                               |
-| prayer_windows                                                        | jenis (dhuha, dzuhur, jumat, ashar), jam_mulai, jam_selesai                                      |
+| prayer_windows                                                        | jenis (dzuhur, jumat, ashar), jam_mulai, jam_selesai                                             |
 | calendar_events                                                       | tanggal, jenis (libur, cuti bersama, kokurikuler), keterangan                                    |
 | attendance_areas                                                      | base_geojson, expansion_m, accuracy_limit_m, updated_by                                          |
 | attendances                                                           | user_id, tanggal, jenis (masuk, pulang), waktu_server, lat, lng, akurasi, jarak_batas, foto_path |
@@ -396,44 +397,44 @@ Tabel 3.12.1 Kejadian notifikasi:
 
 ## 9. Lampiran: Daftar Halaman
 
-| Kode  | Halaman                                 | Peran                            |
-| ----- | --------------------------------------- | -------------------------------- |
-| PU-01 | Login                                   | Semua                            |
-| PU-02 | Ganti kata sandi pertama                | Semua                            |
-| PU-03 | Beranda Hari Ini                        | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-04 | Presensi masuk dan pulang               | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-05 | Presensi sholat                         | Siswa                            |
-| PU-06 | Presensi kelas kegiatan                 | Siswa                            |
-| PU-07 | Riwayat presensi                        | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-08 | Daftar pengajuan                        | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-09 | Buat pengajuan                          | Guru, Wali Kelas, Pegawai, Siswa |
-| PU-10 | Jadwal                                  | Guru, Siswa                      |
-| PU-11 | Jurnal mengajar                         | Guru                             |
-| PU-12 | Kontrol kehadiran siswa                 | Guru                             |
-| PU-13 | Pengumuman                              | Semua                            |
-| PU-14 | Notifikasi                              | Semua                            |
-| PU-15 | Profil dan kata sandi                   | Semua                            |
-| PU-16 | Panduan pemasangan dan penggunaan       | Semua                            |
-| PU-17 | Persetujuan pengajuan siswa             | Wali Kelas                       |
-| PU-18 | Pemeriksaan swafoto siswa               | Wali Kelas                       |
-| PU-19 | Rekap kelas dan ekspor rapor            | Wali Kelas                       |
-| PU-20 | Koreksi presensi kelas perwalian        | Wali Kelas                       |
-| PU-21 | Pengumuman kelas                        | Wali Kelas                       |
-| PA-01 | Kelas kegiatan saya                     | Pembina                          |
-| PA-02 | Buat pengumuman                         | Admin, Kepala Sekolah, Pembina   |
-| PA-03 | Dasbor pemantauan                       | Kepala Sekolah, Admin            |
-| PA-04 | Rekap dan laporan                       | Kepala Sekolah, Admin            |
-| PA-05 | Jurnal mengajar seluruh guru            | Kepala Sekolah, Admin            |
-| PA-06 | Area absensi (tampilan sederhana)       | Kepala Sekolah                   |
-| PA-07 | Data guru dan pegawai                   | Admin                            |
-| PA-08 | Data siswa dan kelas                    | Admin                            |
-| PA-09 | Impor Excel                             | Admin                            |
-| PA-10 | Akun, peran, dan perangkat              | Admin                            |
-| PA-11 | Kelola jadwal pelajaran                 | Admin                            |
-| PA-12 | Pengaturan jam sekolah dan waktu sholat | Admin                            |
-| PA-13 | Kalender akademik                       | Admin                            |
-| PA-14 | Kelola kelas kegiatan dan sesi          | Admin                            |
-| PA-15 | Persetujuan pengajuan guru dan pegawai  | Admin                            |
-| PA-16 | Riwayat aktivitas                       | Admin, Super Admin               |
-| PA-17 | Penggambaran area absensi               | Super Admin                      |
-| PA-18 | Akun admin dan kepala sekolah           | Super Admin                      |
+| Kode  | Halaman                                 | Peran                                               |
+| ----- | --------------------------------------- | --------------------------------------------------- |
+| PU-01 | Login                                   | Semua                                               |
+| PU-02 | Ganti kata sandi pertama                | Semua                                               |
+| PU-03 | Beranda Hari Ini                        | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-04 | Presensi masuk dan pulang               | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-05 | Presensi sholat                         | Siswa                                               |
+| PU-06 | Presensi kelas kegiatan                 | Siswa                                               |
+| PU-07 | Riwayat presensi                        | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-08 | Daftar pengajuan                        | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-09 | Buat pengajuan                          | Guru, Wali Kelas, Pegawai, Siswa                    |
+| PU-10 | Jadwal                                  | Guru, Siswa                                         |
+| PU-11 | Jurnal mengajar                         | Guru                                                |
+| PU-12 | Kontrol kehadiran siswa                 | Guru                                                |
+| PU-13 | Pengumuman                              | Semua                                               |
+| PU-14 | Notifikasi                              | Semua                                               |
+| PU-15 | Profil dan kata sandi                   | Semua                                               |
+| PU-16 | Panduan pemasangan dan penggunaan       | Semua                                               |
+| PU-17 | Persetujuan pengajuan siswa             | Wali Kelas                                          |
+| PU-18 | Pemeriksaan swafoto siswa               | Wali Kelas                                          |
+| PU-19 | Rekap kelas dan ekspor rapor            | Wali Kelas                                          |
+| PU-20 | Koreksi presensi kelas perwalian        | Wali Kelas                                          |
+| PU-21 | Pengumuman kelas                        | Wali Kelas                                          |
+| PA-01 | Kelas kegiatan saya                     | Pembina                                             |
+| PA-02 | Buat pengumuman                         | Admin, Kepala Sekolah, Pembina, Guru, Pengurus OSIS |
+| PA-03 | Dasbor pemantauan                       | Kepala Sekolah, Admin                               |
+| PA-04 | Rekap dan laporan                       | Kepala Sekolah, Admin                               |
+| PA-05 | Jurnal mengajar seluruh guru            | Kepala Sekolah, Admin                               |
+| PA-06 | Area absensi (tampilan sederhana)       | Kepala Sekolah                                      |
+| PA-07 | Data guru dan pegawai                   | Admin                                               |
+| PA-08 | Data siswa dan kelas                    | Admin                                               |
+| PA-09 | Impor Excel                             | Admin                                               |
+| PA-10 | Akun, peran, dan perangkat              | Admin                                               |
+| PA-11 | Kelola jadwal pelajaran                 | Admin                                               |
+| PA-12 | Pengaturan jam sekolah dan waktu sholat | Admin                                               |
+| PA-13 | Kalender akademik                       | Admin                                               |
+| PA-14 | Kelola kelas kegiatan dan sesi          | Admin                                               |
+| PA-15 | Persetujuan pengajuan guru dan pegawai  | Admin                                               |
+| PA-16 | Riwayat aktivitas                       | Admin, Super Admin                                  |
+| PA-17 | Penggambaran area absensi               | Super Admin                                         |
+| PA-18 | Akun admin dan kepala sekolah           | Super Admin                                         |

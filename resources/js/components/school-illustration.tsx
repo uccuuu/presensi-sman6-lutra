@@ -5,6 +5,8 @@
  */
 import { useId } from 'react';
 
+const OSIS_LOGO = '/images/logo-osis.png?v=1';
+
 /** Siswa laki-laki, kotak 60 x 130, kaki di y = 128. */
 function Boy() {
     return (
@@ -65,10 +67,12 @@ function Boy() {
                 stroke="#E4DDD0"
                 strokeWidth="1"
             />
-            {/* tali tas */}
+            {/* tali tas: dari genggaman naik ke bahu lalu melengkung ke belakang masuk ke tas */}
             <path
-                d="M18 42 Q15 44 15 50 L15 70 L18 70 L18 50 Q18 46 20 44 Z"
-                fill="#2A3D5B"
+                d="M16.5 70 L16.5 47 Q16.5 42.8 12.7 42.6 Q10.3 42.6 9.3 44.6"
+                stroke="#2A3D5B"
+                strokeWidth="3"
+                fill="none"
             />
             {/* lengan kiri menggenggam tali */}
             <path
@@ -85,27 +89,39 @@ function Boy() {
             {/* dasi */}
             <path d="M28 41 L32 41 L31.2 44 L28.8 44 Z" fill="#7B838D" />
             <path d="M28.8 44 L31.2 44 L33 68 L30 72 L27 68 Z" fill="#8A929C" />
-            {/* kerah */}
+            {/* saku baju */}
             <path
-                d="M24 39 L30 43 L27 46 Z M36 39 L30 43 L33 46 Z"
-                fill="#FFFFFF"
+                d="M35.8 49.3 L40.8 49.3 L40.8 55.2 Q40.8 56.2 39.8 56.2 L36.8 56.2 Q35.8 56.2 35.8 55.2 Z"
+                fill="#EEE8DD"
+                stroke="#D8D0C2"
+                strokeWidth=".4"
+                strokeLinejoin="round"
             />
-            {/* badge OSIS */}
+            {/* bendera merah putih di atas saku */}
+            <rect x="35.8" y="45.2" width="5" height="1.6" fill="#E0463F" />
             <rect
-                x="35.5"
-                y="46"
+                x="35.8"
+                y="46.800000000000004"
                 width="5"
                 height="1.6"
-                rx=".8"
-                fill="#E0463F"
+                fill="#FFFFFF"
             />
             <rect
-                x="35.5"
-                y="49"
-                width="5.5"
-                height="6"
-                rx=".8"
-                fill="#2F2F33"
+                x="35.8"
+                y="45.2"
+                width="5"
+                height="3.2"
+                fill="none"
+                stroke="#D8D0C2"
+                strokeWidth=".35"
+            />
+            {/* logo OSIS di saku */}
+            <image
+                href={OSIS_LOGO}
+                x="36.1"
+                y="49.8"
+                width="4.4"
+                height="5.5"
             />
             {/* ikat pinggang */}
             <rect x="16" y="76" width="29" height="3.5" fill="#2F2F33" />
@@ -114,6 +130,13 @@ function Boy() {
             <rect x="27" y="33" width="7" height="7" rx="2" fill="#E9A47F" />
             <ellipse cx="30.5" cy="22" rx="11.5" ry="12.5" fill="#F6C09C" />
             <ellipse cx="19.5" cy="23" rx="2.2" ry="3" fill="#F3B48E" />
+            <path
+                d="M20.2 21.4 Q18.6 22.6 19.6 24.6"
+                stroke="#E39D79"
+                strokeWidth=".6"
+                fill="none"
+                strokeLinecap="round"
+            />
             <path
                 d="M18.5 23 Q14 12 21 7 Q26 2 33 4 Q41 3 44 10 Q46 15 42 20 Q40 15 35 15 Q33 12 29 14 Q25 13 22 17 Q20 19 20.5 23 Z"
                 fill="#5A3A2C"
@@ -128,6 +151,8 @@ function Boy() {
             />
             <ellipse cx="29" cy="23" rx="1.3" ry="1.8" fill="#2B2B33" />
             <ellipse cx="36.5" cy="23" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <circle cx="29.5" cy="22.3" r=".45" fill="#FFFFFF" />
+            <circle cx="37" cy="22.3" r=".45" fill="#FFFFFF" />
             <path
                 d="M27 19.5 L31 19 M35 19 L38.5 19.5"
                 stroke="#5A3A2C"
@@ -191,6 +216,29 @@ function Girl() {
             <path d="M17 42 Q31 37 45 42 L46 76 L16 76 Z" fill="#F4F0E8" />
             <path d="M17 42 Q11 50 12 66 L18 66 L20 50 Z" fill="#F4F0E8" />
             <path d="M45 42 Q51 50 50 66 L44 66 L42 50 Z" fill="#F4F0E8" />
+            {/* jilbab */}
+            <path
+                d="M17 24 C15.6 11 21.8 4 31 4 C40.2 4 46.4 11 45 24 C45.2 28.6 46.4 32.6 47.6 35.6 C48.6 38.2 47.4 40.6 44.6 41.8 C40.6 43.6 36 44.4 31 44.4 C26 44.4 21.4 43.6 17.4 41.8 C14.6 40.6 13.4 38.2 14.4 35.6 C15.6 32.6 16.8 28.6 17 24 Z"
+                fill="#F1ECE3"
+            />
+            <path
+                d="M19 32.6 Q24.6 39.4 31 39.4 Q37.4 39.4 43 32.6 C43.8 35.4 44.6 37.6 45.4 39.2 Q38.6 43.4 31 43.4 Q23.4 43.4 16.6 39.2 C17.4 37.6 18.2 35.4 19 32.6 Z"
+                fill="#E6DFD2"
+            />
+            <path
+                d="M24 6.4 C28 4.8 34 4.8 38 6.4"
+                stroke="#FFFFFF"
+                strokeWidth="1.1"
+                fill="none"
+                strokeLinecap="round"
+            />
+            {/* tali tas di bahu kanan: dari dada naik ke pundak lalu turun ke tas di punggung */}
+            <path
+                d="M45 64 L44.6 47 Q44.6 42.8 48.4 42.6 Q50.8 42.6 51.8 44.6"
+                stroke="#2A3D5B"
+                strokeWidth="2.6"
+                fill="none"
+            />
             {/* buku */}
             <rect
                 x="17"
@@ -202,13 +250,21 @@ function Girl() {
                 transform="rotate(-10 26 56)"
             />
             <rect
-                x="19"
-                y="46"
-                width="17"
+                x="20"
+                y="54.5"
+                width="12"
                 height="4"
                 rx="1"
                 fill="#E6C98E"
-                transform="rotate(-10 27 48)"
+                transform="rotate(-10 26 56)"
+            />
+            {/* saku baju */}
+            <path
+                d="M37.2 51.9 L42.2 51.9 L42.2 57.8 Q42.2 58.8 41.2 58.8 L38.2 58.8 Q37.2 58.8 37.2 57.8 Z"
+                fill="#EEE8DD"
+                stroke="#D8D0C2"
+                strokeWidth=".4"
+                strokeLinejoin="round"
             />
             {/* tangan memeluk buku */}
             <path
@@ -221,17 +277,25 @@ function Girl() {
                 fill="#F4F0E8"
             />
             <ellipse cx="35" cy="61.5" rx="3" ry="2.5" fill="#F3B48E" />
-            {/* badge OSIS */}
-            <rect x="37" y="45" width="5" height="1.6" rx=".8" fill="#E0463F" />
-            <rect x="37" y="48" width="5.5" height="6" rx=".8" fill="#2F2F33" />
-            {/* jilbab */}
-            <path
-                d="M17 24 Q15 4 31 4 Q47 4 45 24 L46 36 Q40 46 31 47 Q22 46 16 36 Z"
-                fill="#F1ECE3"
+            {/* bendera merah putih di atas saku */}
+            <rect x="37.2" y="47.8" width="5" height="1.6" fill="#E0463F" />
+            <rect x="37.2" y="49.4" width="5" height="1.6" fill="#FFFFFF" />
+            <rect
+                x="37.2"
+                y="47.8"
+                width="5"
+                height="3.2"
+                fill="none"
+                stroke="#D8D0C2"
+                strokeWidth=".35"
             />
-            <path
-                d="M18 34 Q24 42 31 42 Q38 42 44 34 L45 40 Q38 48 31 48 Q24 48 17 40 Z"
-                fill="#E6DFD2"
+            {/* logo OSIS di saku */}
+            <image
+                href={OSIS_LOGO}
+                x="37.5"
+                y="52.4"
+                width="4.4"
+                height="5.5"
             />
             {/* wajah */}
             <ellipse cx="31" cy="22" rx="9.5" ry="11" fill="#F6C09C" />
@@ -239,8 +303,16 @@ function Girl() {
                 d="M21.5 18 Q22 8 31 8 Q40 8 40.5 18 Q36 12 31 12 Q26 12 21.5 18 Z"
                 fill="#F1ECE3"
             />
+            <path
+                d="M21.6 17.6 Q26 12.2 31 12.2 Q36 12.2 40.4 17.6"
+                stroke="#E6DFD2"
+                strokeWidth=".6"
+                fill="none"
+            />
             <ellipse cx="27.5" cy="22.5" rx="1.3" ry="1.8" fill="#2B2B33" />
             <ellipse cx="34.5" cy="22.5" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <circle cx="28" cy="21.8" r=".45" fill="#FFFFFF" />
+            <circle cx="35" cy="21.8" r=".45" fill="#FFFFFF" />
             <path
                 d="M25.5 19.3 L29 19 M33 19 L36.5 19.3"
                 stroke="#5A3A2C"
