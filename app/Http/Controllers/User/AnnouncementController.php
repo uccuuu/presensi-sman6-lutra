@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\NewAnnouncement;
 use App\Support\AnnouncementFeed;
 use App\Support\StoredImage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -28,6 +29,12 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class AnnouncementController extends Controller
 {
+    private const CONTENT_RULES = [
+        'title' => ['required', 'string', 'max:150'],
+        'body' => ['required', 'string', 'max:5000'],
+        'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:max_width=4096,max_height=4096'],
+    ];
+
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
@@ -36,9 +43,7 @@ class AnnouncementController extends Controller
         $data = $request->validate([
             'target_type' => ['required', Rule::in(['semua', 'jenjang', 'kelas', 'kegiatan'])],
             'target_id' => ['required_unless:target_type,semua', 'nullable', 'integer'],
-            'title' => ['required', 'string', 'max:150'],
-            'body' => ['required', 'string', 'max:5000'],
-            'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:5120', 'dimensions:max_width=4096,max_height=4096'],
+            ...self::CONTENT_RULES,
         ], [], ['image' => 'gambar']);
         unset($data['image']);
         $data['target_id'] = $data['target_type'] === 'semua' ? null : (int) $data['target_id'];
@@ -46,9 +51,7 @@ class AnnouncementController extends Controller
         $recipients = $this->recipients($user, $data['target_type'], $data['target_id']);
 
         $announcement = new Announcement($data);
-        $image = $request->file('image');
-        $announcement->image_path = $image
-            ? StoredImage::put(Image::decodePath($image->getRealPath())->scaleDown(1600, 1600), 'announcements/'.now()->format('Y-m')) : null;
+        $announcement->image_path = $this->storeImage($request);
         $announcement->author()->associate($user)->save();
 
         Notification::send($recipients->reject(fn (User $recipient) => $recipient->is($user)), new NewAnnouncement($announcement));
@@ -58,20 +61,67 @@ class AnnouncementController extends Controller
         return $this->success("Pengumuman dikirim ke {$recipients->count()} pengguna.");
     }
 
+    /** Isi dan gambar bisa diperbaiki; penerimanya tetap, karena notifikasinya sudah terkirim ke mereka. */
+    public function update(Request $request, Announcement $announcement): RedirectResponse
+    {
+        $user = $this->manager($request, $announcement);
+        // Yang izinnya sudah dicabut (mis. bukan pengurus OSIS lagi) hanya bisa menghapus.
+        abort_unless($announcement->target_type === 'kegiatan'
+            ? Activity::sendableBy($user)->whereKey($announcement->target_id)->exists()
+            : $user->can('announce'), 403);
+        $data = $request->validate([...self::CONTENT_RULES, 'remove_image' => ['boolean']], [], ['image' => 'gambar']);
+
+        $old = $announcement->image_path;
+        $announcement->fill(['title' => $data['title'], 'body' => $data['body']]);
+        $announcement->image_path = $this->storeImage($request) ?? ($request->boolean('remove_image') ? null : $old);
+        $announcement->save();
+        if ($old && $old !== $announcement->image_path) {
+            Storage::disk('local')->delete($old);
+        }
+
+        // Kabar di halaman Notifikasi penerima ikut berubah, tanpa notifikasi baru.
+        $content = (new NewAnnouncement($announcement))->toArray($user);
+        $this->sentNotifications($announcement)->update(['data->title' => $content['title'], 'data->body' => $content['body']]);
+        activity('pengumuman')->causedBy($user)->performedOn($announcement)->log("Pengumuman \"{$announcement->title}\" diubah");
+
+        return $this->success('Pengumuman diperbarui.');
+    }
+
     public function destroy(Request $request, Announcement $announcement): RedirectResponse
     {
-        $user = $request->user();
-        abort_unless($user && ($announcement->author_id === $user->id || $user->hasRole(Role::Admin->value)), 403);
+        $user = $this->manager($request, $announcement);
 
         $announcement->delete();
         if ($announcement->image_path) {
             Storage::disk('local')->delete($announcement->image_path);
         }
         // Kabar yang sudah masuk ke halaman Notifikasi penerima ikut ditarik.
-        DatabaseNotification::where('type', NewAnnouncement::class)->where('data->announcement_id', $announcement->id)->delete();
+        $this->sentNotifications($announcement)->delete();
         activity('pengumuman')->causedBy($user)->log("Pengumuman \"{$announcement->title}\" dihapus");
 
         return $this->success('Pengumuman dihapus.');
+    }
+
+    /** Pengirim mengelola pengumumannya sendiri; admin semua pengumuman. */
+    private function manager(Request $request, Announcement $announcement): User
+    {
+        $user = $request->user() ?? abort(403);
+        abort_unless($announcement->author_id === $user->id || $user->hasRole(Role::Admin->value), 403);
+
+        return $user;
+    }
+
+    private function storeImage(Request $request): ?string
+    {
+        $image = $request->file('image');
+
+        return $image ? StoredImage::put(Image::decodePath($image->getRealPath())->scaleDown(1600, 1600), 'announcements/'.now()->format('Y-m')) : null;
+    }
+
+    /** @return Builder<DatabaseNotification> */
+    private function sentNotifications(Announcement $announcement): Builder
+    {
+        return DatabaseNotification::where('type', NewAnnouncement::class)->where('data->announcement_id', $announcement->id);
     }
 
     /** Gambar untuk penerima, pengirim, serta admin dan kepala sekolah; selain itu 404 agar tidak bisa ditebak. */
