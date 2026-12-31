@@ -21,6 +21,7 @@ import {
     Toolbar,
 } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
+import { ClassScopeSelect } from '@/components/panel/class-scope-select';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -48,7 +49,7 @@ import {
     update as updatePerson,
 } from '@/routes/panel/people';
 import { index as promotions } from '@/routes/panel/promotions';
-import { index } from '@/routes/panel/students';
+import { accounts, index } from '@/routes/panel/students';
 import {
     activate,
     destroy as destroyYear,
@@ -170,6 +171,54 @@ export default function Students(props: Props) {
     );
 }
 
+/** Unduh daftar username dan sandi awal, mis. untuk dibagikan wali kelas. */
+function AccountsDialog({
+    classes,
+    open,
+    onClose,
+}: {
+    classes: SchoolClass[];
+    open: boolean;
+    onClose: () => void;
+}) {
+    const [scope, setScope] = useState('semua');
+
+    return (
+        <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
+            <DialogContent>
+                <DialogTitle>Unduh akun siswa</DialogTitle>
+                <DialogDescription>
+                    Satu file Excel berisi username dan sandi awal, satu lembar
+                    per kelas. Siswa yang sudah mengganti sandinya ditulis
+                    &quot;Sudah diganti&quot;.
+                </DialogDescription>
+                <Field id="account_scope" label="Kelas">
+                    <ClassScopeSelect
+                        id="account_scope"
+                        classes={classes}
+                        value={scope}
+                        onChange={(event) => setScope(event.target.value)}
+                    />
+                </Field>
+                <p className="rounded-md bg-status-perhatian px-3 py-2 text-sm font-medium text-on-status-perhatian">
+                    Siapa pun yang memegang file ini bisa masuk ke akun siswa.
+                    Bagikan hanya ke wali kelasnya, lalu hapus. Setiap unduhan
+                    tercatat di Riwayat aktivitas.
+                </p>
+                <Button asChild>
+                    <a
+                        href={accounts.url({ query: { cakupan: scope } })}
+                        onClick={onClose}
+                    >
+                        <Icon name="download" />
+                        Unduh Excel
+                    </a>
+                </Button>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 function StudentsTab({
     students,
     filters,
@@ -179,6 +228,7 @@ function StudentsTab({
 }: Props & { onImport: OpenImport }) {
     const [editing, setEditing] = useState<Student | null>(null);
     const [adding, setAdding] = useState(false);
+    const [downloading, setDownloading] = useState(false);
     const go = useCallback(
         (changes: Partial<Record<'q' | 'kelas', string | number | null>>) =>
             router.get(
@@ -237,6 +287,16 @@ function StudentsTab({
                             Impor Excel
                         </Button>
                         {canManageClasses && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setDownloading(true)}
+                            >
+                                <Icon name="download" />
+                                Unduh akun
+                            </Button>
+                        )}
+                        {canManageClasses && (
                             <Button asChild variant="outline">
                                 <Link href={promotions.url()}>
                                     <Icon name="school" />
@@ -251,6 +311,12 @@ function StudentsTab({
                     </Toolbar>
                 </div>
             </Panel>
+
+            <AccountsDialog
+                classes={classes}
+                open={downloading}
+                onClose={() => setDownloading(false)}
+            />
 
             {students.total === 0 ? (
                 <EmptyState

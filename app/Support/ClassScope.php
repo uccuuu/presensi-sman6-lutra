@@ -11,6 +11,9 @@ class ClassScope
     /** Cakupan lebih dari satu kelas. */
     public const MANY = 'regex:/^(semua|jenjang-(10|11|12))$/';
 
+    /** Semua cakupan, termasuk satu kelas. */
+    public const ANY = 'regex:/^(semua|jenjang-(10|11|12)|\d+)$/';
+
     /** @return Collection<int, SchoolClass> kelas tahun ajaran aktif, urut jenjang lalu nama (X-2 sebelum X-10) */
     public static function classes(string $scope): Collection
     {
@@ -23,7 +26,8 @@ class ClassScope
 
     public static function label(string $scope): string
     {
-        return $scope === 'semua' ? 'Semua Kelas' : 'Kelas '.['10' => 'X', '11' => 'XI', '12' => 'XII'][substr($scope, 8)];
+        return $scope === 'semua' ? 'Semua Kelas'
+            : 'Kelas '.(['jenjang-10' => 'X', 'jenjang-11' => 'XI', 'jenjang-12' => 'XII'][$scope] ?? SchoolClass::whereKey((int) $scope)->value('name'));
     }
 
     /** Nama lembar Excel: paling panjang 31 huruf dan tanpa tanda yang dilarang Excel. */
