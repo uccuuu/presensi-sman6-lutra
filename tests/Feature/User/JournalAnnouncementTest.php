@@ -143,7 +143,7 @@ class JournalAnnouncementTest extends TestCase
         $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $post($admin, 'semua');
         $this->actingAs($osis)->delete(route('announcements.destroy', Announcement::where('author_id', $admin->id)->firstOrFail()))->assertForbidden();
-        $this->actingAs($admin)->get(route('panel.announcements.index'))->assertInertia(fn ($page) => $page->has('sent', 4)->where('sent.0.deletable', true));
+        $this->actingAs($admin)->get(route('panel.announcements.index'))->assertInertia(fn ($page) => $page->has('sent', 4)->where('sent.0.editable', true));
         $this->actingAs($admin)->delete(route('announcements.destroy', Announcement::where('author_id', $osis->id)->firstOrFail()))->assertSessionHasNoErrors();
 
         // Setelah izinnya dicabut ia tidak bisa mengirim lagi, tetapi pengumuman lamanya tetap berlabel OSIS.
@@ -183,6 +183,36 @@ class JournalAnnouncementTest extends TestCase
 
         $this->actingAs($admin)->delete(route('announcements.destroy', $announcement));
         Storage::disk('local')->assertMissing($announcement->image_path);
+    }
+
+    public function test_sender_can_correct_an_announcement_while_still_allowed_to_announce()
+    {
+        Storage::fake('local');
+        $osis = $this->student($this->classA)->assignRole(Role::Osis->value);
+        $student = $this->student($this->classB);
+        $this->actingAs($osis)->post(route('announcements.store'), ['target_type' => 'semua', 'title' => 'Rapat jam 9', 'body' => 'Di aula', 'image' => UploadedFile::fake()->image('a.png')]);
+        $announcement = Announcement::firstOrFail();
+        $image = $announcement->image_path;
+        $edit = fn (User $user, array $data = []) => $this->actingAs($user)->put(route('announcements.update', $announcement), ['title' => 'Rapat jam 10', 'body' => 'Di lapangan', ...$data]);
+
+        $edit($student)->assertForbidden();
+        $this->travel(5)->minutes();
+        $edit($osis)->assertSessionHasNoErrors();
+        $this->assertSame($image, $announcement->refresh()->image_path, 'gambar lama tetap bila tidak diganti');
+        $this->assertSame(1, $student->notifications()->count(), 'tidak ada notifikasi baru');
+        $this->assertSame('Rapat jam 10', $student->notifications()->firstOrFail()->data['title']);
+        $this->assertStringEndsWith('(OSIS): Di lapangan', $student->notifications()->firstOrFail()->data['body']);
+        $this->actingAs($student)->get(route('announcements.index'))->assertInertia(fn ($page) => $page
+            ->where('announcements.0.title', 'Rapat jam 10')->where('announcements.0.edited', true));
+
+        $edit($osis, ['remove_image' => true])->assertSessionHasNoErrors();
+        $this->assertNull($announcement->refresh()->image_path);
+        Storage::disk('local')->assertMissing($image);
+
+        // Bukan pengurus lagi: isi pengumuman lamanya tidak bisa diubah, hanya dihapus.
+        $osis->removeRole(Role::Osis->value);
+        $edit($osis->fresh() ?? $osis)->assertForbidden();
+        $this->actingAs($osis)->delete(route('announcements.destroy', $announcement))->assertSessionHasNoErrors();
     }
 
     public function test_sender_can_retract_an_announcement_from_every_recipient()

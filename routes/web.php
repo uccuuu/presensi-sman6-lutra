@@ -77,6 +77,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('pengumuman', [AnnouncementController::class, 'store'])->middleware('throttle:10,1')->name('announcements.store');
     Route::get('pengumuman/buat', [PanelAnnouncementController::class, 'create'])->name('announcements.create');
     Route::get('pengumuman/{announcement}/gambar', [AnnouncementController::class, 'image'])->name('announcements.image');
+    Route::put('pengumuman/{announcement}', [AnnouncementController::class, 'update'])->middleware('throttle:10,1')->name('announcements.update');
     Route::delete('pengumuman/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
     Route::post('presensi', [AttendanceController::class, 'store'])

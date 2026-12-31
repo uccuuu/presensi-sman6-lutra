@@ -165,6 +165,7 @@ class AppPageController extends Controller
                 'sender' => $a->sender(),
                 'target_type' => $a->target_type,
                 'created_at' => $a->created_at?->toIso8601String(),
+                'edited' => $a->updated_at?->gt($a->created_at) ?? false,
             ]),
         ]);
     }
