@@ -18,7 +18,8 @@ class MarkMissedPrayers extends Command
     public function handle(): int
     {
         $now = $this->option('tanggal') ? CarbonImmutable::parse($this->option('tanggal'))->endOfDay() : now();
-        if (! SchoolCalendar::schoolDay($now)) {
+        $schoolDay = SchoolCalendar::schoolDay($now);
+        if (! $schoolDay) {
             return self::SUCCESS;
         }
 
@@ -27,7 +28,7 @@ class MarkMissedPrayers extends Command
         $count = 0;
 
         foreach (PrayerWindow::whereIn('type', $types)->get() as $window) {
-            if ($now->lt($now->setTimeFromTimeString($window->ends_at))) {
+            if (! $schoolDay->holds($window) || $now->lt($now->setTimeFromTimeString($window->ends_at))) {
                 continue;
             }
 
