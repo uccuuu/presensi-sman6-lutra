@@ -9,9 +9,13 @@ use App\Models\PrayerAttendance;
 use App\Models\PrayerWindow;
 use App\Models\SchoolDay;
 use App\Models\SchoolProfile;
+use App\Support\DailyStatusUpdater;
+use App\Support\SchoolCalendar;
+use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -158,8 +162,14 @@ class SchoolSettingsController extends Controller
         return Inertia::render('panel/calendar', [
             'month' => $month,
             'events' => CalendarEvent::whereBetween('date', [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()])
-                ->orderBy('date')->get(['id', 'date', 'type', 'description'])
-                ->map(fn (CalendarEvent $event) => [...$event->only('id', 'type', 'description'), 'date' => substr((string) $event->getRawOriginal('date'), 0, 10)]),
+                ->orderBy('date')->get()
+                ->map(fn (CalendarEvent $event) => [
+                    ...$event->only('id', 'type', 'description'),
+                    'date' => $event->date->toDateString(),
+                    'hours' => $event->check_in_at ? [substr($event->check_in_at, 0, 5), substr((string) $event->check_out_at, 0, 5)] : null,
+                ]),
+            // Isian awal jam khusus: jam biasa pada hari itu.
+            'hours' => SchoolDay::where('is_active', true)->get()->mapWithKeys(fn (SchoolDay $day) => [$day->day => [substr($day->check_in_at, 0, 5), substr($day->check_out_at, 0, 5)]]),
         ]);
     }
 
@@ -168,17 +178,28 @@ class SchoolSettingsController extends Controller
         Gate::authorize('manage-school');
 
         $start = Carbon::parse($request->validate(['date' => ['required', 'date']])['date']);
+        $special = $request->input('type') === CalendarEvent::SPECIAL_HOURS;
         $data = $request->validate([
-            'date' => ['required', 'date'],
+            // Jam khusus hari lalu menghitung ulang status hari itu, jadi dibatasi seminggu ke belakang.
+            'date' => ['required', 'date', ...($special ? ['after_or_equal:'.today()->subDays(7)->toDateString()] : [])],
             // Libur panjang diisi sekali; tiap tanggal tetap satu agenda sehingga bisa dihapus sendiri-sendiri.
             'ends_on' => ['nullable', 'date', 'after_or_equal:date', 'before_or_equal:'.$start->copy()->addDays(60)->toDateString()],
-            'type' => ['required', Rule::in(['libur', 'cuti_bersama', 'kokurikuler'])],
+            'type' => ['required', Rule::in(['libur', 'cuti_bersama', 'kokurikuler', CalendarEvent::SPECIAL_HOURS])],
             'description' => ['required', 'string', 'max:150'],
-        ]);
+            ...($special ? [
+                'check_in_at' => ['required', 'date_format:H:i'],
+                'check_out_at' => ['required', 'date_format:H:i', 'after:check_in_at'],
+            ] : []),
+        ], [], ['check_in_at' => 'jam masuk', 'check_out_at' => 'jam pulang']);
 
         $added = 0;
-        DB::transaction(function () use ($data, $start, &$added) {
+        DB::transaction(function () use ($data, $start, $special, &$added) {
             foreach (CarbonPeriod::create($start, $data['ends_on'] ?? $start) as $date) {
+                if ($special) {
+                    $added += (int) $this->setSpecialHours($date, $data);
+
+                    continue;
+                }
                 $event = CalendarEvent::firstOrCreate(['date' => $date->toDateString(), 'type' => $data['type']], ['description' => $data['description']]);
                 $added += (int) $event->wasRecentlyCreated;
                 if ($event->isHoliday()) {
@@ -189,7 +210,7 @@ class SchoolSettingsController extends Controller
             }
         });
         if ($added === 0) {
-            throw ValidationException::withMessages(['type' => 'Tanggal ini sudah ditandai dengan jenis yang sama.']);
+            throw ValidationException::withMessages(['type' => $special ? 'Tidak ada hari sekolah pada tanggal itu.' : 'Tanggal ini sudah ditandai dengan jenis yang sama.']);
         }
 
         return $this->saved($request, 'Kalender akademik ditambah', $data);
@@ -206,7 +227,42 @@ class SchoolSettingsController extends Controller
             Artisan::call('presensi:tandai-tidak-sholat', ['--tanggal' => $event->date->toDateString()]);
         }
 
+        if ($event->type === CalendarEvent::SPECIAL_HOURS) {
+            $this->recalculate($event->date);
+        }
+
         return $this->saved($request, 'Kalender akademik dihapus', $event->only(['date', 'type', 'description']));
+    }
+
+    /**
+     * Jam masuk dan pulang untuk satu tanggal; diisi lagi untuk tanggal yang sama = diganti. Hari libur dilewati.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function setSpecialHours(CarbonInterface $date, array $data): bool
+    {
+        if (! SchoolCalendar::schoolDay($date)) {
+            return false;
+        }
+        CalendarEvent::updateOrCreate(['date' => $date->toDateString(), 'type' => CalendarEvent::SPECIAL_HOURS], Arr::only($data, ['description', 'check_in_at', 'check_out_at']));
+        $this->recalculate($date);
+
+        return true;
+    }
+
+    /** Jam hari ini atau hari lalu berubah: status yang sudah tercatat dan tanda tidak sholat dihitung ulang. */
+    private function recalculate(CarbonInterface $date): void
+    {
+        $schoolDay = SchoolCalendar::schoolDay($date);
+        if (! $schoolDay || $date->isAfter(today())) {
+            return;
+        }
+        DailyStatusUpdater::refreshDay($date, $schoolDay);
+        $closed = PrayerWindow::all()->reject(fn (PrayerWindow $window) => $schoolDay->holds($window))->pluck('type');
+        PrayerAttendance::where('date', $date->toDateString())->where('status', 'tidak_sholat')->whereIn('type', $closed)->delete();
+        if ($date->isBefore(today())) {
+            Artisan::call('presensi:tandai-tidak-sholat', ['--tanggal' => $date->toDateString()]);
+        }
     }
 
     /** @param  array<string, mixed>  $changes */

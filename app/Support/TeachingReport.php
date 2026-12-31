@@ -84,19 +84,32 @@ class TeachingReport
         $checks = Attendance::whereIn('user_id', $userOf->values())->whereBetween('date', $range)->orderBy('recorded_at')->get()
             ->groupBy(fn (Attendance $attendance) => "{$attendance->user_id}|{$attendance->date->toDateString()}");
 
+        $specialHours = CalendarEvent::where('type', CalendarEvent::SPECIAL_HOURS)->whereBetween('date', $range)->get()->keyBy(fn (CalendarEvent $event) => $event->date->toDateString());
+
         $now = CarbonImmutable::now();
         foreach ($days as $date) {
             $day = $date->toDateString();
             foreach ($schedules->get($date->isoWeekday(), []) as $schedule) {
                 $starts = $schedule->starts_at ? CarbonImmutable::parse("{$day} {$schedule->starts_at}") : null;
                 $ends = $schedule->ends_at ? CarbonImmutable::parse("{$day} {$schedule->ends_at}") : null;
+                $taught = $journals->has("{$schedule->teacher_id}|{$schedule->school_class_id}|{$day}|{$schedule->period}");
+                if ($hours = $specialHours->get($day)) {
+                    // Pelajaran di luar jam khusus tidak ditagih, kecuali memang diajar (mis. jam yang dipendekkan saat Ramadan).
+                    $opens = CarbonImmutable::parse("{$day} {$hours->check_in_at}");
+                    $closes = CarbonImmutable::parse("{$day} {$hours->check_out_at}");
+                    if (! $taught && (($starts && $starts >= $closes) || ($ends && $ends <= $opens))) {
+                        continue;
+                    }
+                    $starts = $starts?->max($opens);
+                    $ends = $ends?->min($closes);
+                }
                 if ($date->isToday() && ($ends === null || $ends > $now)) {
                     continue; // jam pelajaran hari ini yang belum selesai belum bisa dinilai
                 }
                 $user = $userOf[$schedule->teacher_id];
                 $count = &$counts[$schedule->teacher_id];
                 $count['jam_kbm']++;
-                if ($journals->has("{$schedule->teacher_id}|{$schedule->school_class_id}|{$day}|{$schedule->period}")) {
+                if ($taught) {
                     $mine = $checks->get("{$user}|{$day}", collect());
                     $in = $mine->firstWhere('type', 'masuk')?->recorded_at;
                     $out = $mine->where('type', 'pulang')->last()?->recorded_at;
