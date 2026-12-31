@@ -66,6 +66,10 @@ pengelola aplikasi.
       otomatis menghapus tanda alpa dan tidak sholat otomatis pada tanggal
       tersebut. Sebaliknya, bila tanda libur pada tanggal yang sudah lewat
       dihapus, sistem akan menandai ulang alpa/tidak sholat secara otomatis.
+    - **Jam khusus** mengganti jam masuk dan pulang untuk tanggal itu saja, mis.
+      pulang pukul 11.00 karena rapat guru, atau satu bulan Ramadan. Setelah itu
+      jam kembali seperti biasa. Pelajaran dan sholat sesudah jam pulangnya
+      tidak ditagih. Bila salah, isi lagi tanggal yang sama untuk menggantinya.
 3. **Data siswa dan kelas (`/panel/siswa`):**
     - Buat dan aktifkan **Tahun ajaran** (hanya satu tahun ajaran yang aktif).
       Tahun ajaran yang belum dipakai data siswa/jurnal/kenaikan kelas masih bisa
@@ -78,6 +82,10 @@ pengelola aplikasi.
       alasannya pada lembar **`Gagal`** di berkas hasil unduhan. Lembar
       **`Akun`** berisi username dan sandi awal yang diunduh satu kali untuk
       dibagikan.
+    - **Unduh akun** membuat daftar username dan sandi awal siswa untuk satu
+      kelas, satu jenjang, atau semua kelas (satu lembar per kelas). Siswa yang
+      sudah mengganti sandinya ditulis **Sudah diganti**. Hanya Admin, dan setiap
+      unduhan tercatat di Riwayat aktivitas.
     - Di akhir tahun ajaran, buat tahun ajaran berikutnya tanpa mengaktifkannya,
       lalu gunakan menu **Kenaikan kelas** (`/panel/kenaikan-kelas`) untuk
       menyalin kelas dan membuka proses kenaikan bersama Wali Kelas
@@ -121,16 +129,21 @@ pengelola aplikasi.
     - Klik **Setujui** untuk langsung memperbarui status harian pada tanggal
       terkait, atau **Tolak** dengan **wajib menyertakan alasan penolakan**.
     - Pengajuan siswa lainnya ditangani langsung oleh Wali Kelas di menu
-      kelasnya.
+      kelasnya. Bila Wali Kelas berhalangan, Admin memutuskannya di tab **Izin
+      siswa**; keputusan pertama yang berlaku.
+    - Pada pengajuan guru tampil kelas yang ditinggal. Admin bisa mengisi atau
+      mengganti **Guru pengganti** saat menyetujui, atau sesudahnya di tab
+      **Disetujui**. Pengganti mendapat notifikasi dan mengisi jurnal kelas itu.
 3. **Koreksi Presensi (Admin):**
     - Admin dapat mengoreksi status presensi harian seluruh pengguna (hadir,
       terlambat + menit, cepat pulang, izin, sakit, dinas luar, alpa), presensi
       sholat siswa, maupun presensi kelas kegiatan.
     - Setiap koreksi wajib disertai alasan dan otomatis tercatat pada riwayat.
 4. **Laporan (`/panel/rekap` — Admin dan Kepala Sekolah):**
-    - Pilih kelompok rekap (**Guru**, **Tenaga Kependidikan**, **Siswa per
-      kelas**, **Sholat per kelas**, atau **Kelas kegiatan**) serta rentang
-      tanggal (maksimal 1 tahun).
+    - Pilih kelompok rekap (**Guru**, **Tenaga Kependidikan**, **Siswa**,
+      **Sholat siswa**, atau **Kelas kegiatan**) serta rentang tanggal (maksimal
+      1 tahun). Rekap siswa dan sholat bisa untuk satu kelas, satu jenjang, atau
+      semua kelas; unduhannya satu file dengan satu lembar per kelas.
     - Layar menampilkan 3 angka ringkasan utama (tingkat kehadiran/sholat, total
       alpa/tidak sholat, jumlah orang di bawah batas kehadiran) dan pratinjau
       tabel.
@@ -139,6 +152,7 @@ pengelola aplikasi.
 5. **Jurnal mengajar (`/panel/jurnal` — Admin dan Kepala Sekolah):**
     - Membaca catatan jurnal pertemuan seluruh guru dengan saringan guru, kelas,
       dan tanggal. Jurnal bersifat pencatatan dan tidak memerlukan persetujuan.
+    - Guru mengisi dan mengubah jurnal paling lambat 3 hari sesudah mengajar.
 6. **Area absensi (`/panel/area` dan `/panel/area/gambar` untuk Kepala Sekolah dan Super Admin):**
     - Menggambar area dasar polygon lokasi sekolah di peta satelit serta
       menetapkan batas akurasi GPS (5–200 meter, bawaan 50 meter).
@@ -159,7 +173,8 @@ pengelola aplikasi.
       saringan kelas. Izinnya lepas otomatis saat siswa lulus, pindah, atau
       keluar.
     - Tidak ada persetujuan. Nama pengirim tampil di setiap pengumuman; Admin
-      dapat menghapus pengumuman siapa pun, pengirim lain hanya miliknya sendiri.
+      dapat mengubah dan menghapus pengumuman siapa pun, pengirim lain hanya
+      miliknya sendiri.
 8. **Riwayat aktivitas (`/panel/riwayat-aktivitas` — Admin dan Super Admin):**
     - Memantau jejak audit perubahan akun, reset sandi/perangkat, penayangan
       sandi awal, koreksi presensi, perubahan pengaturan, perubahan area, serta
