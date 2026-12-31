@@ -1,5 +1,5 @@
 import { router, usePoll } from '@inertiajs/react';
-import { lazy, Suspense, useState } from 'react';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { Icon } from '@/components/icon';
 import { Button } from '@/components/ui/button';
@@ -10,15 +10,12 @@ import {
     DialogDescription,
     DialogTitle,
 } from '@/components/ui/dialog';
+import { OnSiteCapture } from '@/components/user/on-site-capture';
 import { Chip, EmptyState, StatusChip } from '@/components/user/ui';
-import { Spinner } from '@/components/ui/spinner';
 import UserLayout from '@/layouts/user-layout';
 import { beranda } from '@/routes';
 import { store } from '@/routes/prayer-attendance';
 import type { Area, PrayerToday } from '@/types/app';
-
-// Peta dan kamera baru diunduh saat tombol absen ditekan.
-const OnSiteCapture = lazy(() => import('@/components/user/on-site-capture'));
 
 type Props = {
     prayers: PrayerToday[];
@@ -38,18 +35,14 @@ export default function Prayers({ prayers, gender, isSchoolDay, area }: Props) {
     if (capturing) {
         return (
             <UserLayout title={`Sholat ${capturing.label}`} width="narrow">
-                <Suspense
-                    fallback={<Spinner className="mx-auto my-16 size-8" />}
-                >
-                    <OnSiteCapture
-                        title={`Absen sholat ${capturing.label}`}
-                        area={area}
-                        url={store.url()}
-                        data={{ type: capturing.type, status: 'hadir' }}
-                        onCancel={() => setCapturing(null)}
-                        onDone={() => setCapturing(null)}
-                    />
-                </Suspense>
+                <OnSiteCapture
+                    title={`Absen sholat ${capturing.label}`}
+                    area={area}
+                    url={store.url()}
+                    data={{ type: capturing.type, status: 'hadir' }}
+                    onCancel={() => setCapturing(null)}
+                    onDone={() => setCapturing(null)}
+                />
             </UserLayout>
         );
     }
