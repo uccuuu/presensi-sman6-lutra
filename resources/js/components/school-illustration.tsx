@@ -91,7 +91,7 @@ function Boy() {
             <path d="M28.8 44 L31.2 44 L33 68 L30 72 L27 68 Z" fill="#8A929C" />
             {/* saku baju */}
             <path
-                d="M34.4 48.5 L42.1 48.5 L42.1 55.8 Q42.1 57 40.9 57 L35.6 57 Q34.4 57 34.4 55.8 Z"
+                d="M35.8 48.5 L40.8 48.5 L40.8 54.4 Q40.8 55.4 39.8 55.4 L36.8 55.4 Q35.8 55.4 35.8 54.4 Z"
                 fill="#EEE8DD"
                 stroke="#D8D0C2"
                 strokeWidth=".4"
@@ -116,7 +116,7 @@ function Boy() {
                 strokeWidth=".35"
             />
             {/* logo OSIS di saku */}
-            <image href={OSIS_LOGO} x="35.75" y="49" width="5" height="6.26" />
+            <image href={OSIS_LOGO} x="36.1" y="49" width="4.4" height="5.5" />
             {/* ikat pinggang */}
             <rect x="16" y="76" width="29" height="3.5" fill="#2F2F33" />
             <rect x="28.5" y="76" width="4" height="3.5" fill="#9AA3B2" />
@@ -254,7 +254,7 @@ function Girl() {
             />
             {/* saku baju */}
             <path
-                d="M35.9 51.1 L43.6 51.1 L43.6 58.4 Q43.6 59.6 42.4 59.6 L37.1 59.6 Q35.9 59.6 35.9 58.4 Z"
+                d="M37.2 51.1 L42.2 51.1 L42.2 57 Q42.2 58 41.2 58 L38.2 58 Q37.2 58 37.2 57 Z"
                 fill="#EEE8DD"
                 stroke="#D8D0C2"
                 strokeWidth=".4"
@@ -286,10 +286,10 @@ function Girl() {
             {/* logo OSIS di saku */}
             <image
                 href={OSIS_LOGO}
-                x="37.25"
+                x="37.5"
                 y="51.6"
-                width="5"
-                height="6.26"
+                width="4.4"
+                height="5.5"
             />
             {/* wajah */}
             <ellipse cx="31" cy="22" rx="9.5" ry="11" fill="#F6C09C" />
