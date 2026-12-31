@@ -16,6 +16,7 @@ use App\Models\PrayerWindow;
 use App\Models\PromotionPeriod;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Models\Substitution;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Support\AnnouncementFeed;
@@ -35,13 +36,14 @@ class TeacherPageController extends Controller
     public function journals(Request $request): Response
     {
         $teacher = $this->teacher($request);
-        $weekStart = now()->startOfWeek();
+        $oldest = Journal::oldestEditable();
 
         return Inertia::render('teacher/journals', [
             'classes' => $this->taughtClasses($teacher),
             'lessons' => $teacher->schedules()->inActiveYear()->get(['school_class_id', 'day', 'period']),
-            'journals' => $teacher->journals()->with(['schoolClass:id,name', 'subject:id,name'])
-                ->where('date', '>=', $weekStart->toDateString())->orderByDesc('date')->orderByDesc('period')->get()
+            'substitutions' => Substitution::cards($teacher, $oldest, today()->addDays(30)),
+            'journals' => $teacher->journals()->with(['schoolClass:id,name', 'subject:id,name', 'replaces.user:id,name'])
+                ->where('date', '>=', $oldest->min(today()->startOfWeek())->toDateString())->orderByDesc('date')->orderByDesc('period')->get()
                 ->map(fn (Journal $j) => [
                     'id' => $j->id,
                     'date' => $j->date->toDateString(),
@@ -51,11 +53,15 @@ class TeacherPageController extends Controller
                     'subject' => $j->subject?->name,
                     'material' => $j->material,
                     'notes' => $j->notes,
+                    'replacing' => $j->replaces?->user?->name,
+                    'editable' => $j->isEditable(),
                 ]),
             'prefill' => [
                 'school_class_id' => $request->integer('kelas') ?: null,
                 'period' => $request->integer('jam') ?: null,
+                'substitution' => $request->integer('ganti') ?: null,
             ],
+            'oldest' => $oldest->toDateString(),
             'today' => now()->toDateString(),
         ]);
     }

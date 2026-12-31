@@ -16,6 +16,20 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['school_class_id', 'subject_id', 'date', 'period', 'material', 'notes'])]
 class Journal extends Model
 {
+    /** Jurnal diisi, diubah, dan dihapus paling lambat sekian hari sesudah mengajar. */
+    public const EDITABLE_DAYS = 3;
+
+    /** Tanggal mengajar paling lama yang jurnalnya masih bisa diisi. */
+    public static function oldestEditable(): CarbonImmutable
+    {
+        return CarbonImmutable::today()->subDays(self::EDITABLE_DAYS);
+    }
+
+    public function isEditable(): bool
+    {
+        return $this->date >= self::oldestEditable();
+    }
+
     protected function casts(): array
     {
         return ['date' => 'date:Y-m-d'];
@@ -25,6 +39,12 @@ class Journal extends Model
     public function teacher(): BelongsTo
     {
         return $this->belongsTo(Teacher::class);
+    }
+
+    /** @return BelongsTo<Teacher, $this> guru yang digantikan, bila jurnal ini ditulis guru pengganti */
+    public function replaces(): BelongsTo
+    {
+        return $this->belongsTo(Teacher::class, 'replaces_teacher_id');
     }
 
     /** @return BelongsTo<SchoolClass, $this> */

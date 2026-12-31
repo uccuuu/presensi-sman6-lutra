@@ -8,11 +8,13 @@ use App\Models\Activity;
 use App\Models\ActivitySession;
 use App\Models\Announcement;
 use App\Models\AttendanceArea;
+use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\PrayerWindow;
 use App\Models\Schedule;
 use App\Models\SchoolProfile;
 use App\Models\Student;
+use App\Models\Substitution;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Support\AnnouncementFeed;
@@ -235,6 +237,7 @@ class AppPageController extends Controller
                 'ends_on' => $leave->ends_on->toDateString(),
                 'reason' => $leave->reason,
                 'has_attachment' => $leave->attachment_path !== null,
+                'substitutes' => $leave->substitutions->map(fn (Substitution $row) => ['date' => $row->date->toDateString(), 'school_class_id' => $row->school_class_id, 'teacher_id' => $row->teacher_id]),
             ],
         ]);
     }
@@ -242,10 +245,17 @@ class AppPageController extends Controller
     /** @return array<string, mixed> */
     private function leaveForm(User $user): array
     {
+        $maxDate = now()->addDays(30);
+        $weekly = $user->teacher?->weeklyClasses() ?? collect();
+
         return [
             'isStudent' => $user->student !== null,
             'minDate' => now()->subDays(7)->toDateString(),
-            'maxDate' => now()->addDays(30)->toDateString(),
+            'maxDate' => $maxDate->toDateString(),
+            // Untuk memilih guru pengganti: kelas yang diajar tiap hari dan hari sekolah yang bisa diajukan.
+            'weekly' => $weekly,
+            'schoolDates' => $weekly->isEmpty() ? [] : array_map(fn (CarbonImmutable $date) => $date->toDateString(), SchoolCalendar::days(Journal::oldestEditable(), $maxDate)),
+            'teachers' => $weekly->isEmpty() ? [] : Teacher::options()->where('id', '!=', $user->teacher?->id)->values(),
         ];
     }
 
@@ -315,14 +325,22 @@ class AppPageController extends Controller
     }
 
     /**
-     * Jadwal mengajar hari ini beserta apakah jurnalnya sudah diisi (PU-03 guru).
+     * Jadwal mengajar hari ini, termasuk kelas guru lain yang digantikan, beserta apakah jurnalnya sudah diisi (PU-03 guru).
      *
      * @return array<int, array<string, mixed>>
      */
     private function teachingToday(Teacher $teacher): array
     {
         $today = now();
-        $filled = $teacher->journals()->where('date', $today->toDateString())->get(['school_class_id', 'period']);
+        $filled = $teacher->journals()->where('date', $today->toDateString())->whereNull('replaces_teacher_id')->get(['school_class_id', 'period']);
+        $replacing = Substitution::cards($teacher, $today, $today)->flatMap(fn (array $row) => array_map(fn (array $lesson) => [
+            'id' => "ganti-{$row['id']}-{$lesson['period']}",
+            'class_id' => $row['class_id'],
+            'class' => $row['class'],
+            'subject' => $row['subject'],
+            ...$lesson,
+            'replacing' => ['id' => $row['id'], 'name' => $row['absent']],
+        ], $row['periods']));
 
         return $teacher->schedules()->inActiveYear()->where('day', $today->isoWeekday())->with(['schoolClass:id,name', 'subject:id,name'])
             ->orderBy('period')->get()
@@ -334,7 +352,8 @@ class AppPageController extends Controller
                 'period' => $s->period,
                 ...$s->hours(),
                 'journal' => $filled->contains(fn ($j) => $j->school_class_id === $s->school_class_id && $j->period === $s->period),
-            ])->all();
+                'replacing' => null,
+            ])->toBase()->concat($replacing)->sortBy('period')->values()->all();
     }
 
     private function attendee(Request $request): User

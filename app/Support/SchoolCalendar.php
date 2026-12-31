@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\CalendarEvent;
 use App\Models\SchoolDay;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
 /** Hari sekolah aktif dan jamnya, sesuai pengaturan admin (FR-DATA-04, FR-DATA-05). */
@@ -25,5 +26,30 @@ class SchoolCalendar
         }
 
         return $day;
+    }
+
+    /**
+     * Hari sekolah dalam rentang: hari aktif di Pengaturan sekolah, dikurangi libur dan cuti bersama.
+     *
+     * @return list<CarbonImmutable>
+     */
+    public static function days(CarbonInterface $from, CarbonInterface $to): array
+    {
+        $start = CarbonImmutable::parse($from)->startOfDay();
+        $end = CarbonImmutable::parse($to)->startOfDay();
+        if ($start > $end) {
+            return [];
+        }
+        $active = SchoolDay::where('is_active', true)->pluck('day')->all();
+        $holidays = CalendarEvent::holidays()->whereBetween('date', [$start->toDateString(), $end->toDateString()])->get()->map(fn (CalendarEvent $event) => $event->date->toDateString())->all();
+
+        $days = [];
+        for ($date = $start; $date <= $end; $date = $date->addDay()) {
+            if (in_array($date->isoWeekday(), $active, true) && ! in_array($date->toDateString(), $holidays, true)) {
+                $days[] = $date;
+            }
+        }
+
+        return $days;
     }
 }

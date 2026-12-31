@@ -7,6 +7,7 @@ import type {
     ApprovalRequest,
     ApprovalStatus,
 } from '@/components/user/approval-list';
+import type { TeacherOption } from '@/components/user/substitute-fields';
 import UserLayout from '@/layouts/user-layout';
 import { index } from '@/routes/panel/approvals';
 
@@ -18,11 +19,13 @@ export default function Approvals({
     group,
     pending,
     requests,
+    teachers,
 }: {
     status: ApprovalStatus;
     group: Group;
     pending: Record<Group, number>;
     requests: ApprovalRequest[];
+    teachers: TeacherOption[];
 }) {
     const url = (nextGroup: Group, nextStatus: ApprovalStatus) =>
         index.url({
@@ -52,6 +55,7 @@ export default function Approvals({
             <ApprovalList
                 status={status}
                 requests={requests}
+                teachers={teachers}
                 attachmentLabel={
                     group === 'siswa' ? 'Surat orang tua' : 'Lampiran'
                 }

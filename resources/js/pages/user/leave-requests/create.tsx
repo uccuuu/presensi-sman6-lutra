@@ -1,4 +1,5 @@
 import { Form, router } from '@inertiajs/react';
+import { getISODay, parseISO } from 'date-fns';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
@@ -6,6 +7,15 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    initialSubstitutes,
+    SubstituteFields,
+    substitutePayload,
+} from '@/components/user/substitute-fields';
+import type {
+    ClassLeft,
+    TeacherOption,
+} from '@/components/user/substitute-fields';
 import { Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { todayWita } from '@/lib/date';
@@ -18,6 +28,10 @@ type Props = {
     isStudent: boolean;
     minDate: string;
     maxDate: string;
+    /** Kelas yang diajar tiap hari dalam seminggu, hari sekolah, dan pilihan guru pengganti; kosong bila tidak mengajar. */
+    weekly: (Omit<ClassLeft, 'date'> & { day: number })[];
+    schoolDates: string[];
+    teachers: TeacherOption[];
     /** Terisi saat mengubah pengajuan yang belum diputuskan. */
     leave: {
         id: number;
@@ -26,6 +40,11 @@ type Props = {
         ends_on: string;
         reason: string;
         has_attachment: boolean;
+        substitutes: {
+            date: string;
+            school_class_id: number;
+            teacher_id: number;
+        }[];
     } | null;
 };
 const MAX_PDF_BYTES = 2 * 1024 * 1024;
@@ -35,6 +54,9 @@ export default function CreateLeaveRequest({
     isStudent,
     minDate,
     maxDate,
+    weekly,
+    schoolDates,
+    teachers,
     leave,
 }: Props) {
     const types: [Type, string][] = isStudent
@@ -52,6 +74,19 @@ export default function CreateLeaveRequest({
     const today = todayWita();
     const [type, setType] = useState<Type>(leave?.type ?? 'izin');
     const [start, setStart] = useState(leave?.starts_on ?? today);
+    const [end, setEnd] = useState(leave?.ends_on ?? today);
+    const [substitutes, setSubstitutes] = useState(() =>
+        initialSubstitutes(leave?.substitutes ?? []),
+    );
+    const [first, last] =
+        type === 'cepat_pulang' ? [today, today] : [start, end];
+    const classesLeft = schoolDates
+        .filter((date) => date >= first && date <= last)
+        .flatMap((date) =>
+            weekly
+                .filter((row) => row.day === getISODay(parseISO(date)))
+                .map((row) => ({ ...row, date })),
+        );
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [compressing, setCompressing] = useState(false);
@@ -144,7 +179,13 @@ export default function CreateLeaveRequest({
                 encType="multipart/form-data"
                 onBefore={() => !compressing}
                 transform={(data) => {
-                    const next = { ...data };
+                    const next: typeof data = {
+                        ...data,
+                        substitutes: substitutePayload(
+                            classesLeft,
+                            substitutes,
+                        ),
+                    };
                     if (type !== 'cepat_pulang' && file) {
                         next.attachment = file;
                     } else {
@@ -216,9 +257,10 @@ export default function CreateLeaveRequest({
                                         min={minDate}
                                         max={maxDate}
                                         value={start}
-                                        onChange={(e) =>
-                                            setStart(e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            setStart(e.target.value);
+                                            setEnd(e.target.value);
+                                        }}
                                         required
                                     />
                                 </Field>
@@ -233,12 +275,8 @@ export default function CreateLeaveRequest({
                                         type="date"
                                         min={start}
                                         max={maxDate}
-                                        defaultValue={
-                                            leave && start === leave.starts_on
-                                                ? leave.ends_on
-                                                : start
-                                        }
-                                        key={start}
+                                        value={end}
+                                        onChange={(e) => setEnd(e.target.value)}
                                         required
                                     />
                                 </Field>
@@ -342,6 +380,33 @@ export default function CreateLeaveRequest({
                                 />
                                 <InputError message={errors.attachment} />
                             </div>
+                        )}
+
+                        {classesLeft.length > 0 && (
+                            <fieldset className="grid gap-3">
+                                <legend className="text-label-md">
+                                    Guru pengganti (opsional)
+                                </legend>
+                                <p className="text-sm font-medium text-muted-foreground">
+                                    Pilih guru yang mengajar kelas Anda selama
+                                    pengajuan ini. Ia diberi tahu setelah admin
+                                    menyetujui, lalu mengisi jurnalnya.
+                                </p>
+                                <SubstituteFields
+                                    idPrefix="ganti"
+                                    rows={classesLeft}
+                                    teachers={teachers}
+                                    value={substitutes}
+                                    onChange={setSubstitutes}
+                                />
+                                <InputError
+                                    message={
+                                        Object.entries(errors).find(([key]) =>
+                                            key.startsWith('substitutes'),
+                                        )?.[1]
+                                    }
+                                />
+                            </fieldset>
                         )}
 
                         <Button

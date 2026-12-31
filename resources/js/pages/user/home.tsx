@@ -31,7 +31,7 @@ import type {
 } from '@/types/app';
 
 type Lesson = {
-    id: number;
+    id: number | string;
     class_id: number;
     class: string;
     subject: string;
@@ -39,6 +39,8 @@ type Lesson = {
     starts_at: string | null;
     ends_at: string | null;
     journal: boolean;
+    /** Kelas guru lain yang digantikan hari ini. */
+    replacing: { id: number; name: string } | null;
 };
 
 type Props = {
@@ -331,6 +333,11 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                         {lesson.starts_at &&
                                             ` · ${lesson.starts_at}–${lesson.ends_at}`}
                                     </p>
+                                    {lesson.replacing && (
+                                        <p className="text-sm font-medium text-primary">
+                                            Menggantikan {lesson.replacing.name}
+                                        </p>
+                                    )}
                                 </div>
                                 {lesson.journal && (
                                     <Chip
@@ -363,6 +370,7 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                             query: {
                                                 kelas: lesson.class_id,
                                                 jam: lesson.period,
+                                                ganti: lesson.replacing?.id,
                                             },
                                         })}
                                     >
