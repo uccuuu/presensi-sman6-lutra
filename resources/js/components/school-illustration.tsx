@@ -5,6 +5,8 @@
  */
 import { useId } from 'react';
 
+const OSIS_LOGO = '/images/logo-osis.png';
+
 /** Siswa laki-laki, kotak 60 x 130, kaki di y = 128. */
 function Boy() {
     return (
@@ -105,23 +107,8 @@ function Boy() {
                 stroke="#D8D0C2"
                 strokeWidth=".35"
             />
-            {/* badge OSIS di saku */}
-            <rect
-                x="35.5"
-                y="49"
-                width="5.5"
-                height="6"
-                rx=".8"
-                fill="#2F2F33"
-            />
-            <rect
-                x="37.4"
-                y="50.4"
-                width="2.7"
-                height="3"
-                rx=".5"
-                fill="#E5B52F"
-            />
+            {/* logo OSIS di saku */}
+            <image href={OSIS_LOGO} x="35.75" y="49" width="5" height="6.26" />
             {/* ikat pinggang */}
             <rect x="16" y="76" width="29" height="3.5" fill="#2F2F33" />
             <rect x="28.5" y="76" width="4" height="3.5" fill="#9AA3B2" />
@@ -280,22 +267,13 @@ function Girl() {
                 stroke="#D8D0C2"
                 strokeWidth=".35"
             />
-            {/* badge OSIS di saku */}
-            <rect
-                x="37"
+            {/* logo OSIS di saku */}
+            <image
+                href={OSIS_LOGO}
+                x="37.25"
                 y="51.6"
-                width="5.5"
-                height="6"
-                rx=".8"
-                fill="#2F2F33"
-            />
-            <rect
-                x="38.4"
-                y="53"
-                width="2.7"
-                height="3"
-                rx=".5"
-                fill="#E5B52F"
+                width="5"
+                height="6.26"
             />
             {/* wajah */}
             <ellipse cx="31" cy="22" rx="9.5" ry="11" fill="#F6C09C" />

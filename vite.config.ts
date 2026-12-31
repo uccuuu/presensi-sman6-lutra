@@ -51,6 +51,10 @@ export default defineConfig({
                         url: '/images/logo-sekolah.png?v=2',
                         revision: fileMd5('public/images/logo-sekolah.png'),
                     },
+                    {
+                        url: '/images/logo-osis.png',
+                        revision: fileMd5('public/images/logo-osis.png'),
+                    },
                 ],
                 manifestTransforms: [
                     (entries) => ({
