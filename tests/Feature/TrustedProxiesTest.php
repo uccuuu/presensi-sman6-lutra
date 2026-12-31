@@ -34,5 +34,9 @@ class TrustedProxiesTest extends TestCase
 
         $this->get('/_skema', ['X-Forwarded-Proto' => 'https', 'X-Forwarded-For' => '203.0.113.9'])
             ->assertSeeText('https 203.0.113.9');
+
+        // Domain kiriman pengunjung diabaikan, supaya alihan tidak bisa dibelokkan ke situs lain.
+        $response = $this->get('/beranda', ['X-Forwarded-Host' => 'jahat.test'])->assertRedirect();
+        $this->assertStringNotContainsString('jahat.test', (string) $response->headers->get('Location'));
     }
 }
