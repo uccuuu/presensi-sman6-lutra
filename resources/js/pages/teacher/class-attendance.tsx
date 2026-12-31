@@ -3,7 +3,8 @@ import { Icon } from '@/components/icon';
 import { UserAvatar } from '@/components/user/user-avatar';
 import { Input } from '@/components/ui/input';
 import { DailyCorrectionDialog } from '@/components/user/daily-correction-dialog';
-import { Chip, EmptyState, StatusChip } from '@/components/user/ui';
+import { Chip, EmptyState, MethodChip, StatusChip } from '@/components/user/ui';
+import type { AttendanceMethod } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { beranda } from '@/routes';
 
@@ -14,6 +15,7 @@ type Row = {
     status: string | null;
     late_minutes: number | null;
     masuk: string | null;
+    method: AttendanceMethod;
 };
 
 type Props = {
@@ -132,6 +134,7 @@ export default function ClassAttendance({
                                             Masuk {student.masuk}
                                         </span>
                                     )}
+                                    <MethodChip method={student.method} />
                                 </div>
                             </div>
                             <button

@@ -1,5 +1,6 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
+import { logout } from '@/routes';
 import { destroy, store } from '@/routes/push';
 
 type State = 'unsupported' | 'install' | 'denied' | 'off' | 'on' | 'busy';
@@ -53,6 +54,46 @@ function send(
     });
 }
 
+/** Langganan push yang sudah ada di peramban ini, bila pernah diaktifkan. */
+async function current(): Promise<PushSubscription | null | undefined> {
+    return (
+        await navigator.serviceWorker?.getRegistration('/')
+    )?.pushManager?.getSubscription();
+}
+
+function save(sub: PushSubscription): Promise<Response> {
+    const { endpoint, keys } = sub.toJSON();
+
+    return send('POST', store.url(), {
+        endpoint,
+        keys,
+        contentEncoding: 'aes128gcm',
+    });
+}
+
+/** Setelah masuk: notifikasi HP ini disambungkan ke akun yang masuk. Kegagalan tidak mengganggu proses masuk. */
+export async function resumePush(): Promise<void> {
+    try {
+        const sub = await current();
+        if (sub) await save(sub);
+    } catch {
+        // notifikasi bisa diaktifkan lagi di halaman Profil
+    }
+}
+
+/** Keluar akun: HP ini berhenti menerima notifikasi akun tersebut, lalu sesi ditutup. */
+export async function signOut(): Promise<void> {
+    try {
+        const sub = await current();
+        if (sub) {
+            await send('DELETE', destroy.url(), { endpoint: sub.endpoint });
+        }
+    } catch {
+        // tetap keluar walau pelepasan notifikasi gagal
+    }
+    router.post(logout.url());
+}
+
 /** Status dan tombol aktif/nonaktif notifikasi web push perangkat ini (FR-NOTIF-01). */
 export function usePush() {
     const vapidKey = usePage().props.vapidPublicKey as string | null;
@@ -75,9 +116,7 @@ export function usePush() {
 
             return;
         }
-        void navigator.serviceWorker
-            .getRegistration('/')
-            .then((reg) => reg?.pushManager.getSubscription())
+        void current()
             .then((sub) => setState(sub ? 'on' : 'off'))
             .catch(() => setState('off'));
     }, [supported]);
@@ -99,12 +138,7 @@ export function usePush() {
                 userVisibleOnly: true,
                 applicationServerKey: keyToBytes(vapidKey),
             });
-            const json = sub.toJSON();
-            const res = await send('POST', store.url(), {
-                endpoint: json.endpoint,
-                keys: json.keys,
-                contentEncoding: 'aes128gcm',
-            });
+            const res = await save(sub);
             setState(res.ok ? 'on' : 'off');
         } catch {
             setState('off');
@@ -113,9 +147,7 @@ export function usePush() {
 
     const disable = useCallback(async () => {
         setState('busy');
-        const sub = await (
-            await navigator.serviceWorker.getRegistration('/')
-        )?.pushManager.getSubscription();
+        const sub = await current();
         if (sub) {
             await send('DELETE', destroy.url(), { endpoint: sub.endpoint });
             await sub.unsubscribe();

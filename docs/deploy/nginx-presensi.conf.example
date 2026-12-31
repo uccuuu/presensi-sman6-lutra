@@ -8,6 +8,20 @@
 #   /var/www/presensi     -> direktori aplikasi (bedakan untuk staging dan produksi)
 #   /etc/ssl/cloudflare/* -> path Cloudflare Origin Certificate & Private Key
 
+# Di /etc/nginx/nginx.conf untuk sekitar 1.000 pengguna (bawaan Ubuntu hanya 768 koneksi per worker):
+#   worker_rlimit_nofile 8192;
+#   events { worker_connections 4096; }
+
+# Pemindai yang menembak alamat IP server langsung (tanpa nama domain) ditolak sebelum sampai ke aplikasi.
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+    return 444;
+}
+
 # Redirect HTTP ke HTTPS (Cloudflare SSL/TLS mode: Full Strict)
 server {
     listen 80;
@@ -54,6 +68,14 @@ server {
     # swafoto, lampiran izin, impor Excel, dan gambar kartu pelajar dibatasi 2048 KB (2 MB).
     # Nilai 10m memberi margin aman untuk overhead multipart/form-data.
     client_max_body_size 10m;
+
+    # Kompresi: JS dan CSS dikirim 3 sampai 4 kali lebih kecil. Bawaan Ubuntu hanya mengompres HTML.
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css text/javascript application/javascript application/json application/manifest+json image/svg+xml;
 
     # PENTING — HEADER KEAMANAN (JANGAN DIGANDAKAN DI NGINX):
     # Seluruh header keamanan aplikasi sudah dikelola terpusat oleh middleware global
@@ -107,9 +129,9 @@ server {
         try_files $uri =404;
     }
 
-    # Ikon dan gambar statis publik (tanpa cache agresif agar pembaruan mudah).
+    # Ikon dan gambar statis publik. Bila isinya diganti, naikkan ?v= di pemakainya atau ganti nama berkasnya.
     location ~* ^/(?:icons|images)/ {
-        add_header Cache-Control "public, max-age=86400" always;
+        add_header Cache-Control "public, max-age=31536000" always;
         try_files $uri =404;
     }
 

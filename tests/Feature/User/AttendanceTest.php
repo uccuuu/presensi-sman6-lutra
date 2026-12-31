@@ -4,8 +4,10 @@ namespace Tests\Feature\User;
 
 use App\Actions\BindDevice;
 use App\Enums\Role;
+use App\Models\AcademicYear;
 use App\Models\AttendanceArea;
 use App\Models\CalendarEvent;
+use App\Models\SchoolClass;
 use App\Models\SchoolProfile;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
@@ -65,6 +67,41 @@ class AttendanceTest extends TestCase
         $this->assertLessThan(0, (float) $attendance->distance_to_edge_m);
         Storage::disk('local')->assertExists($attendance->photo_path);
         $this->assertStringEndsWith('.webp', $attendance->photo_path);
+    }
+
+    public function test_printed_qr_code_works_only_inside_the_area_while_the_school_keeps_it_on()
+    {
+        $qr = fn (string $code, array $place = self::INSIDE) => $this->attend(['photo' => null, 'qr_code' => $code, ...$place]);
+        $this->attend(['photo' => null])->assertSessionHasErrors('photo');
+        $qr('SIMANEM:apa-saja')->assertSessionHasErrors(['attendance' => 'Absen dengan kode QR belum dinyalakan sekolah. Pakai swafoto.']);
+
+        SchoolProfile::current()->forceFill(['qr_token' => 'rahasia-sekolah'])->save();
+        $qr('SIMANEM:tebakan')->assertSessionHasErrors('attendance');
+        $qr('SIMANEM:rahasia-sekolah', self::OUTSIDE)->assertSessionHasErrors('attendance');
+        $this->assertSame(0, $this->student->attendances()->count());
+
+        $qr('SIMANEM:rahasia-sekolah')->assertSessionHasNoErrors()->assertSessionHas('inertia.flash_data.attendance.status', 'hadir');
+        $attendance = $this->student->attendances()->firstOrFail();
+        $this->assertSame(['qr', null], [$attendance->method, $attendance->photo_path]);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+
+        // Hasilnya terlihat di riwayat siswa dan di rekap admin.
+        $this->actingAs($this->student)->get(route('history'))
+            ->assertInertia(fn ($page) => $page->where('days.0.masuk', ['time' => '07:20', 'method' => 'qr']));
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+        $class = SchoolClass::create(['academic_year_id' => AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true])->id, 'name' => 'X-1', 'grade' => 10]);
+        $this->student->student()->create(['nisn' => '0011223344', 'gender' => 'L', 'school_class_id' => $class->id]);
+        $this->actingAs($admin)->get(route('panel.reports.index', ['group' => 'kelas', 'school_class_id' => $class->id, 'from' => '2027-01-04', 'to' => '2027-01-04']))
+            ->assertInertia(fn ($page) => $page->where('headings.11', 'Absen masuk pakai QR')->where('rows.0.11', 1));
+
+        // Admin mengganti kode bila fotonya tersebar: kode lama langsung ditolak.
+        $this->actingAs($admin)->put(route('panel.settings.qr-code.update'))->assertSessionHasNoErrors();
+        $this->assertNotSame('rahasia-sekolah', SchoolProfile::current()->qr_token);
+        $this->actingAs($admin)->get(route('panel.settings.index'))
+            ->assertInertia(fn ($page) => $page->where('qrCode', 'SIMANEM:'.SchoolProfile::current()->qr_token));
+        $this->actingAs($admin)->delete(route('panel.settings.qr-code.destroy'));
+        $this->assertNull(SchoolProfile::current()->qr_token);
+        $this->actingAs($this->student)->put(route('panel.settings.qr-code.update'))->assertForbidden();
     }
 
     public function test_late_check_in_records_late_minutes()

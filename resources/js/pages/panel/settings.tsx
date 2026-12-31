@@ -1,4 +1,4 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SignatureSettings } from '@/components/panel/signature-settings';
+import { QrSettings } from '@/components/panel/qr-settings';
 import { DeleteButton } from '@/components/panel/ui';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/user/form';
@@ -61,6 +62,7 @@ export default function Settings(props: {
     lateTolerance: number | null;
     card: CardProps;
     signatureBlock: SignatureBlock;
+    qrCode: string | null;
 }) {
     const [days, setDays] = useState(props.days);
     const [tolerance, setTolerance] = useState(
@@ -283,6 +285,10 @@ export default function Settings(props: {
                 Simpan jam sekolah dan sholat
             </Button>
 
+            <QrSettings
+                code={props.qrCode}
+                school={usePage().props.school.name}
+            />
             <CardSettings card={props.card} />
             <SignatureSettings block={props.signatureBlock} />
         </UserLayout>

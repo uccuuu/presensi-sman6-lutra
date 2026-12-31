@@ -14,6 +14,7 @@ use Carbon\CarbonPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
@@ -72,11 +73,10 @@ class LeaveRequestController extends Controller
     public function approve(Request $request, LeaveRequest $leave): RedirectResponse
     {
         Gate::authorize('decide', $leave);
-        $this->ensurePending($leave);
-
-        $leave->forceFill(['status' => 'disetujui', 'approver_id' => $request->user()->id, 'decided_at' => now()])->save();
-        $this->applyToDailyStatuses($leave);
-
+        DB::transaction(function () use ($request, $leave) {
+            $this->decide($request, $leave, 'disetujui');
+            $this->applyToDailyStatuses($leave);
+        });
         $leave->user->notify(new LeaveRequestUpdate($leave, 'Pengajuan disetujui', self::LABELS[$leave->type].' Anda disetujui.'));
 
         return $this->success('Pengajuan disetujui.');
@@ -85,19 +85,11 @@ class LeaveRequestController extends Controller
     public function reject(Request $request, LeaveRequest $leave): RedirectResponse
     {
         Gate::authorize('decide', $leave);
-        $this->ensurePending($leave);
 
         // Penolakan wajib menyertakan alasan (FR-REQ-04).
-        $data = $request->validate(['rejection_reason' => ['required', 'string', 'max:500']]);
-
-        $leave->forceFill([
-            'status' => 'ditolak',
-            'approver_id' => $request->user()->id,
-            'decided_at' => now(),
-            'rejection_reason' => $data['rejection_reason'],
-        ])->save();
-
-        $leave->user->notify(new LeaveRequestUpdate($leave, 'Pengajuan ditolak', self::LABELS[$leave->type].' Anda ditolak: '.$data['rejection_reason']));
+        $reason = $request->validate(['rejection_reason' => ['required', 'string', 'max:500']])['rejection_reason'];
+        $this->decide($request, $leave, 'ditolak', $reason);
+        $leave->user->notify(new LeaveRequestUpdate($leave, 'Pengajuan ditolak', self::LABELS[$leave->type].' Anda ditolak: '.$reason));
 
         return $this->success('Pengajuan ditolak.');
     }
@@ -117,9 +109,17 @@ class LeaveRequestController extends Controller
         return $homeroom ? collect([$homeroom]) : User::role(Role::Admin->value)->get();
     }
 
-    private function ensurePending(LeaveRequest $leave): void
+    /** Hanya keputusan pertama yang berlaku, juga bila dua penyetuju menekan tombol pada detik yang sama. */
+    private function decide(Request $request, LeaveRequest $leave, string $status, ?string $reason = null): void
     {
-        abort_unless($leave->status === 'menunggu', 409, 'Pengajuan ini sudah diputuskan.');
+        $decided = LeaveRequest::whereKey($leave->id)->where('status', 'menunggu')->update([
+            'status' => $status,
+            'approver_id' => $request->user()->id,
+            'decided_at' => now(),
+            'rejection_reason' => $reason,
+        ]);
+        abort_if($decided === 0, 409, 'Pengajuan ini sudah diputuskan.');
+        $leave->refresh();
     }
 
     /** Pengajuan yang disetujui mengubah status harian pada tanggal yang sudah lewat (FR-REQ-05). */
@@ -131,7 +131,7 @@ class LeaveRequestController extends Controller
 
         $end = min($leave->ends_on, now()->startOfDay());
         $leave->user->student?->prayerAttendances()->where('status', 'tidak_sholat')
-            ->whereDate('date', '>=', $leave->starts_on)->whereDate('date', '<=', $end)->delete();
+            ->whereBetween('date', [$leave->starts_on->toDateString(), $end->toDateString()])->delete();
 
         foreach (CarbonPeriod::create($leave->starts_on, $end) as $date) {
             if (! SchoolCalendar::schoolDay($date)) {

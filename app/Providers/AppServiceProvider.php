@@ -7,6 +7,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Http\Middleware\TrustProxies;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -53,6 +54,9 @@ class AppServiceProvider extends ServiceProvider
 
         if ($proxies !== '') {
             TrustProxies::at($proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+            // Hanya IP dan https. X-Forwarded-Host dikirim utuh oleh Cloudflare dari pengunjung, jadi bila dipercaya
+            // siapa pun bisa membuat aplikasi mengarahkan ke domain lain.
+            TrustProxies::withHeaders(Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         }
     }
 

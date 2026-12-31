@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Deferred, Form, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
@@ -60,7 +60,7 @@ type Props = {
     selected: number | null;
     members: number[];
     sessions: Session[];
-    students: { id: number; name: string; class: string | null }[];
+    students?: { id: number; name: string; class: string | null }[];
     coaches: { id: number; name: string }[];
 };
 
@@ -70,7 +70,7 @@ export default function Activities({
     selected,
     members,
     sessions,
-    students,
+    students = [],
     coaches,
 }: Props) {
     const [editing, setEditing] = useState<Activity | 'new' | null>(null);
@@ -516,7 +516,7 @@ function MembersDialog({
     open: boolean;
     activity: Activity;
     members: number[];
-    students: Props['students'];
+    students: NonNullable<Props['students']>;
     onClose: () => void;
 }) {
     const [chosen, setChosen] = useState(() => new Set(members));
@@ -557,37 +557,42 @@ function MembersDialog({
                     placeholder="Cari nama atau kelas"
                     aria-label="Cari siswa"
                 />
-                <ul className="min-h-0 overflow-y-auto rounded-md border border-border">
-                    {shown.map((student) => (
-                        <li
-                            key={student.id}
-                            className="border-b border-border last:border-0"
-                        >
-                            <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 hover:bg-accent">
-                                <input
-                                    type="checkbox"
-                                    checked={chosen.has(student.id)}
-                                    onChange={(event) => {
-                                        const next = new Set(chosen);
-                                        if (event.target.checked) {
-                                            next.add(student.id);
-                                        } else {
-                                            next.delete(student.id);
-                                        }
-                                        setChosen(next);
-                                    }}
-                                    className="size-5 cursor-pointer accent-primary"
-                                />
-                                <span className="min-w-0 flex-1 truncate text-base">
-                                    {student.name}
-                                </span>
-                                <span className="text-sm font-medium text-muted-foreground">
-                                    {student.class ?? '-'}
-                                </span>
-                            </label>
-                        </li>
-                    ))}
-                </ul>
+                <Deferred
+                    data="students"
+                    fallback={<Spinner className="mx-auto my-10 size-8" />}
+                >
+                    <ul className="min-h-0 overflow-y-auto rounded-md border border-border">
+                        {shown.map((student) => (
+                            <li
+                                key={student.id}
+                                className="border-b border-border last:border-0"
+                            >
+                                <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 hover:bg-accent">
+                                    <input
+                                        type="checkbox"
+                                        checked={chosen.has(student.id)}
+                                        onChange={(event) => {
+                                            const next = new Set(chosen);
+                                            if (event.target.checked) {
+                                                next.add(student.id);
+                                            } else {
+                                                next.delete(student.id);
+                                            }
+                                            setChosen(next);
+                                        }}
+                                        className="size-5 cursor-pointer accent-primary"
+                                    />
+                                    <span className="min-w-0 flex-1 truncate text-base">
+                                        {student.name}
+                                    </span>
+                                    <span className="text-sm font-medium text-muted-foreground">
+                                        {student.class ?? '-'}
+                                    </span>
+                                </label>
+                            </li>
+                        ))}
+                    </ul>
+                </Deferred>
                 <Button
                     type="button"
                     disabled={saving}

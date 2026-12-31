@@ -8,7 +8,6 @@ use App\Models\Activity;
 use App\Models\ActivitySession;
 use App\Models\Announcement;
 use App\Models\AttendanceArea;
-use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\PrayerWindow;
 use App\Models\Schedule;
@@ -83,7 +82,7 @@ class AppPageController extends Controller
 
         $activities = $student->activities()->orderBy('name')->get()->map(function (Activity $activity) use ($student, $today) {
             /** @var ActivitySession|null $session */
-            $session = $activity->sessions()->whereDate('date', '>=', $today)->orderBy('date')->orderBy('starts_at')->first();
+            $session = $activity->sessions()->where('date', '>=', $today)->orderBy('date')->orderBy('starts_at')->first();
 
             return [
                 'id' => $activity->id,
@@ -122,8 +121,8 @@ class AppPageController extends Controller
                 'date' => $s->date->toDateString(),
                 'status' => $s->status,
                 'late_minutes' => $s->late_minutes,
-                'masuk' => $times->get($s->date->toDateString())?->firstWhere('type', 'masuk')?->recorded_at->format('H:i'),
-                'pulang' => $times->get($s->date->toDateString())?->firstWhere('type', 'pulang')?->recorded_at->format('H:i'),
+                ...collect(['masuk', 'pulang'])->mapWithKeys(fn (string $type) => [$type => ($record = $times->get($s->date->toDateString())?->firstWhere('type', $type))
+                    ? ['time' => $record->recorded_at->format('H:i'), 'method' => $record->method] : null])->all(),
             ])->values(),
         ]);
     }
@@ -290,7 +289,7 @@ class AppPageController extends Controller
     private function teachingToday(Teacher $teacher): array
     {
         $today = now();
-        $filled = $teacher->hasMany(Journal::class)->whereDate('date', $today->toDateString())->get(['school_class_id', 'period']);
+        $filled = $teacher->journals()->where('date', $today->toDateString())->get(['school_class_id', 'period']);
 
         return $teacher->schedules()->inActiveYear()->where('day', $today->isoWeekday())->with(['schoolClass:id,name', 'subject:id,name'])
             ->orderBy('period')->get()
@@ -333,8 +332,8 @@ class AppPageController extends Controller
     {
         $now = now();
         $schoolDay = SchoolCalendar::schoolDay($now);
-        $records = $user->attendances()->whereDate('date', $now->toDateString())->get()->keyBy('type');
-        $status = $user->dailyStatuses()->whereDate('date', $now->toDateString())->first();
+        $records = $user->attendances()->where('date', $now->toDateString())->get()->keyBy('type');
+        $status = $user->dailyStatuses()->where('date', $now->toDateString())->first();
 
         return [
             'date' => $now->toDateString(),
@@ -365,7 +364,7 @@ class AppPageController extends Controller
         if (! SchoolCalendar::schoolDay($now)) {
             return [];
         }
-        $records = $student->prayerAttendances()->whereDate('date', $now->toDateString())->get()->keyBy('type');
+        $records = $student->prayerAttendances()->where('date', $now->toDateString())->get()->keyBy('type');
 
         return PrayerWindow::whereIn('type', $student->prayersOn($now))->orderBy('starts_at')->get()
             ->map(function (PrayerWindow $w) use ($now, $records) {
@@ -389,7 +388,7 @@ class AppPageController extends Controller
     private function sessionsToday(Student $student): Collection
     {
         return ActivitySession::query()
-            ->whereDate('date', now()->toDateString())
+            ->where('date', now()->toDateString())
             ->whereHas('activity.members', fn ($q) => $q->whereKey($student->id))
             ->with('activity:id,name,type')->orderBy('starts_at')->get()
             ->map(fn (ActivitySession $s) => $this->session($s, $student));

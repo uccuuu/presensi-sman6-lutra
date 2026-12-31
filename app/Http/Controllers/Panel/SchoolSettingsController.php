@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -44,6 +45,7 @@ class SchoolSettingsController extends Controller
                 'card_date' => $profile->card_date?->toDateString() ?? '',
             ],
             'signatureBlock' => $profile->signatureBlock(),
+            'qrCode' => $profile->qrCode(),
             'days' => collect(range(1, 7))->map(fn (int $day) => [
                 'day' => $day,
                 'is_active' => (bool) ($days[$day]->is_active ?? $day <= 5),
@@ -124,6 +126,28 @@ class SchoolSettingsController extends Controller
         return $this->saved($request, 'Isi kartu pelajar diperbarui', $data);
     }
 
+    /**
+     * Nyalakan absen QR atau ganti kodenya. Kode baru langsung berlaku dan kode cetakan lama tidak bisa dipakai lagi,
+     * mis. bila foto kode QR tersebar ke luar sekolah.
+     */
+    public function updateQrCode(Request $request): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+        $profile = SchoolProfile::current();
+        $replaced = $profile->qr_token !== null;
+        $profile->forceFill(['qr_token' => Str::random(40)])->save();
+
+        return $this->saved($request, $replaced ? 'Kode QR presensi diganti' : 'Absen dengan kode QR dinyalakan', []);
+    }
+
+    public function destroyQrCode(Request $request): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+        SchoolProfile::current()->forceFill(['qr_token' => null])->save();
+
+        return $this->saved($request, 'Absen dengan kode QR dimatikan', []);
+    }
+
     /** Kalender akademik (PA-13): agenda satu bulan. */
     public function calendar(Request $request): Response
     {
@@ -159,8 +183,8 @@ class SchoolSettingsController extends Controller
                 $added += (int) $event->wasRecentlyCreated;
                 if ($event->isHoliday()) {
                     // Libur mendadak yang baru ditandai belakangan: tanda otomatis hari itu tidak berlaku lagi.
-                    DailyStatus::whereDate('date', $date)->where('status', 'alpa')->where('source', 'otomatis')->delete();
-                    PrayerAttendance::whereDate('date', $date)->where('status', 'tidak_sholat')->delete();
+                    DailyStatus::where('date', $date->toDateString())->where('status', 'alpa')->where('source', 'otomatis')->delete();
+                    PrayerAttendance::where('date', $date->toDateString())->where('status', 'tidak_sholat')->delete();
                 }
             }
         });

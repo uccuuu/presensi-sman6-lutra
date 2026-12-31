@@ -4,10 +4,10 @@ import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { ProfilePhoto } from '@/components/user/profile-photo';
-import { usePush } from '@/hooks/use-push';
+import { signOut, usePush } from '@/hooks/use-push';
 import { panelMenu } from '@/layouts/panel-nav';
 import UserLayout from '@/layouts/user-layout';
-import { guide, logout } from '@/routes';
+import { guide } from '@/routes';
 import { index as leaveRequests } from '@/routes/leave-requests';
 import { password } from '@/routes/profil';
 import type { IdentityCard as Card } from '@/types/app';
@@ -90,7 +90,7 @@ export default function Profile({ card }: { card: Card }) {
                     icon="power_settings_new"
                     label="Keluar akun"
                     danger
-                    onClick={() => router.post(logout.url())}
+                    onClick={() => void signOut()}
                 />
             </nav>
             <p className="text-center text-sm font-medium text-muted-foreground">

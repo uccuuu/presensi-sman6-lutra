@@ -40,8 +40,8 @@ class TeacherPageController extends Controller
         return Inertia::render('teacher/journals', [
             'classes' => $this->taughtClasses($teacher),
             'lessons' => $teacher->schedules()->inActiveYear()->get(['school_class_id', 'day', 'period']),
-            'journals' => $teacher->hasMany(Journal::class)->with(['schoolClass:id,name', 'subject:id,name'])
-                ->whereDate('date', '>=', $weekStart->toDateString())->orderByDesc('date')->orderByDesc('period')->get()
+            'journals' => $teacher->journals()->with(['schoolClass:id,name', 'subject:id,name'])
+                ->where('date', '>=', $weekStart->toDateString())->orderByDesc('date')->orderByDesc('period')->get()
                 ->map(fn (Journal $j) => [
                     'id' => $j->id,
                     'date' => $j->date->toDateString(),
@@ -67,8 +67,8 @@ class TeacherPageController extends Controller
         $today = now()->toDateString();
 
         $students = $this->students($class);
-        $statuses = DailyStatus::whereIn('user_id', $students->pluck('user_id'))->whereDate('date', $today)->get()->keyBy('user_id');
-        $checkIns = Attendance::whereIn('user_id', $students->pluck('user_id'))->whereDate('date', $today)->where('type', 'masuk')->get()->keyBy('user_id');
+        $statuses = DailyStatus::whereIn('user_id', $students->pluck('user_id'))->where('date', $today)->get()->keyBy('user_id');
+        $checkIns = Attendance::whereIn('user_id', $students->pluck('user_id'))->where('date', $today)->where('type', 'masuk')->get()->keyBy('user_id');
 
         return Inertia::render('teacher/class-attendance', [
             'class' => ['id' => $class->id, 'name' => $class->name],
@@ -81,6 +81,7 @@ class TeacherPageController extends Controller
                 'status' => $statuses->get($s['user_id'])?->status,
                 'late_minutes' => $statuses->get($s['user_id'])?->late_minutes,
                 'masuk' => $checkIns->get($s['user_id'])?->recorded_at->format('H:i'),
+                'method' => $checkIns->get($s['user_id'])?->method,
             ])->values(),
         ]);
     }
@@ -93,7 +94,7 @@ class TeacherPageController extends Controller
         $class = $this->homeroomClass($request);
         $students = $this->students($class);
         $today = now()->toDateString();
-        $statuses = DailyStatus::whereIn('user_id', $students->pluck('user_id'))->whereDate('date', $today)->pluck('status');
+        $statuses = DailyStatus::whereIn('user_id', $students->pluck('user_id'))->where('date', $today)->pluck('status');
 
         return Inertia::render('teacher/homeroom', [
             'class' => ['id' => $class->id, 'name' => $class->name, 'students' => $students->count()],
@@ -103,7 +104,7 @@ class TeacherPageController extends Controller
                 'terlambat' => $statuses->filter(fn ($s) => $s === 'terlambat')->count(),
                 'keterangan' => $statuses->filter(fn ($s) => in_array($s, ['izin', 'sakit', 'dinas_luar'], true))->count(),
                 'alpa' => $statuses->filter(fn ($s) => $s === 'alpa')->count(),
-                'tidak_sholat' => PrayerAttendance::whereIn('student_id', $students->pluck('student_id'))->whereDate('date', $today)->where('status', 'tidak_sholat')->count(),
+                'tidak_sholat' => PrayerAttendance::whereIn('student_id', $students->pluck('student_id'))->where('date', $today)->where('status', 'tidak_sholat')->count(),
             ],
             'pending' => LeaveRequest::whereIn('user_id', $students->pluck('user_id'))->where('status', 'menunggu')->count(),
             'promotion' => ($row = PromotionPeriod::open()?->classes()->where('school_class_id', $class->id)->first())
@@ -136,16 +137,17 @@ class TeacherPageController extends Controller
         $students = $this->students($class)->keyBy('user_id');
 
         $items = in_array($type, ['masuk', 'pulang'], true)
-            ? Attendance::whereIn('user_id', $students->keys())->whereDate('date', $date)->where('type', $type)->orderBy('recorded_at')->get()
+            ? Attendance::whereIn('user_id', $students->keys())->where('date', $date)->where('type', $type)->orderBy('recorded_at')->get()
                 ->map(fn (Attendance $a) => [
                     'id' => $a->id,
                     'user_id' => $a->user_id,
                     'name' => $students[$a->user_id]['name'],
                     'time' => $a->recorded_at->format('H:i'),
                     'distance' => (int) round(max(0, $a->distance_to_edge_m)),
+                    'method' => $a->method,
                     'photo' => AttendanceActions::photoUrl($a),
                 ])
-            : PrayerAttendance::whereIn('student_id', $students->pluck('student_id'))->whereDate('date', $date)->where('type', $type)->where('status', 'hadir')
+            : PrayerAttendance::whereIn('student_id', $students->pluck('student_id'))->where('date', $date)->where('type', $type)->where('status', 'hadir')
                 ->orderBy('recorded_at')->get()
                 ->map(fn (PrayerAttendance $p) => [
                     'id' => $p->id,
@@ -153,6 +155,7 @@ class TeacherPageController extends Controller
                     'name' => $students->firstWhere('student_id', $p->student_id)['name'] ?? '',
                     'time' => $p->recorded_at?->format('H:i'),
                     'distance' => null,
+                    'method' => $p->method,
                     'photo' => PrayerAttendanceController::photoUrl($p),
                 ]);
 

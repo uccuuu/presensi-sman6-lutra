@@ -6,6 +6,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 abstract class Controller
@@ -32,6 +33,12 @@ abstract class Controller
         Inertia::flash('toast', ['type' => 'error', 'message' => $message]);
 
         return back();
+    }
+
+    /** Unduhan Excel berisi data orang: tidak boleh tersimpan di cache mana pun, dan berkas sementaranya dihapus setelah terkirim. */
+    protected function xlsx(string $path, string $filename): BinaryFileResponse
+    {
+        return response()->download($path, "{$filename}.xlsx", ['Cache-Control' => 'no-store'])->setPrivate()->deleteFileAfterSend();
     }
 
     /** Berkas dari penyimpanan privat; pemanggil sudah memeriksa hak aksesnya. */

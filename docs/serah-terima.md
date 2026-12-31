@@ -48,6 +48,13 @@ pengelola aplikasi.
     - Atur **hari aktif sekolah**, **jam masuk**, **jam pulang** per hari, serta
       **toleransi terlambat** (0–240 menit; menentukan batas tutup absen masuk).
     - Atur **rentang waktu sholat** (Dzuhur, Jumat, dan Ashar).
+    - **Absen dengan kode QR** (opsional): tekan **Nyalakan absen QR**, lalu
+      **Unduh untuk dicetak** dan tempel lembarnya di sekolah. Siswa, guru, dan
+      tenaga kependidikan memilih **Pindai kode QR** sebagai ganti swafoto,
+      hanya bisa di dalam area absensi. Bila foto kode QR tersebar ke luar
+      sekolah, tekan **Ganti kode QR** lalu cetak ulang; lembar lama langsung
+      tidak berlaku. Cara absen (Foto atau QR) tampil di riwayat, kontrol kelas,
+      pemeriksaan swafoto, dan kolom **Absen masuk pakai QR** di laporan.
     - Lengkapi **isi kartu pelajar**: visi, daftar misi (maksimal 10 poin), nama
       dan NIP Kepala Sekolah, tanggal terbit kartu, serta unggah gambar **tanda
       tangan** dan **stempel** berformat PNG atau WebP (latar transparan,
