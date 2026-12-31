@@ -60,6 +60,7 @@ class ReportTest extends TestCase
         $query = ['group' => 'guru', 'from' => '2027-01-01', 'to' => '2027-01-31'];
 
         $excel = $this->actingAs($kepsek)->get(route('panel.reports.attendance', [...$query]))->assertOk();
+        $this->assertSame('no-store, private', $excel->headers->get('Cache-Control')); // rekap kehadiran tidak boleh tersimpan di cache mana pun
         $sheet = SimpleExcelReader::create($excel->baseResponse->getFile()->getPathname(), 'xlsx')->noHeaderRow()->getRows()->all();
         $this->assertStringStartsWith('REKAP', (string) $sheet[0][0]); // judul dan periode di atas tabel
         $this->assertStringStartsWith('Periode 01/01/2027 s.d. 31/01/2027', (string) $sheet[1][0]);

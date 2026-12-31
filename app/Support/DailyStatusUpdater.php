@@ -19,7 +19,7 @@ class DailyStatusUpdater
             return $status;
         }
 
-        $records = $user->attendances()->whereDate('date', $date->toDateString())->get()->keyBy('type');
+        $records = $user->attendances()->where('date', $date->toDateString())->get()->keyBy('type');
         $checkIn = $records->get('masuk');
         $checkOut = $records->get('pulang');
         $checkInLimit = $date->setTimeFromTimeString($schoolDay->check_in_at);

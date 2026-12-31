@@ -70,7 +70,7 @@ class ReportController extends Controller
         [$title, $headings, $rows, $from, $to] = $this->build($data, $request->user());
         $filename = Str::slug("{$title} {$from->toDateString()} {$to->toDateString()}");
 
-        $path = tempnam(sys_get_temp_dir(), 'rekap').'.xlsx';
+        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
         $options = new Options;
         $writer = new Writer($options);
         $writer->openToFile($path);
@@ -84,7 +84,7 @@ class ReportController extends Controller
             widths: array_map(fn (string $key) => ['no' => 6, 'nama' => 34, 'nip' => 22, 'nisn' => 14][$key] ?? 12, $keys));
         $writer->close();
 
-        return response()->download($path, "{$filename}.xlsx")->deleteFileAfterSend();
+        return $this->xlsx($path, $filename);
     }
 
     /**
@@ -113,7 +113,7 @@ class ReportController extends Controller
             }
         }
 
-        $path = tempnam(sys_get_temp_dir(), 'rhd').'.xlsx';
+        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
         try {
             WorkbookCells::fill($template, $path, [ScheduleSheet::RECAP_SHEET => $cells]);
         } catch (RuntimeException $error) {
@@ -122,7 +122,7 @@ class ReportController extends Controller
             return $this->failure('Cetakan rekap KBM tidak bisa dibaca. Impor ulang file jadwal dari Waka di Jadwal pelajaran.');
         }
 
-        return response()->download($path, Str::slug("rekap kehadiran guru kbm {$from->toDateString()} {$end->toDateString()}").'.xlsx')->deleteFileAfterSend();
+        return $this->xlsx($path, Str::slug("rekap kehadiran guru kbm {$from->toDateString()} {$end->toDateString()}"));
     }
 
     /**

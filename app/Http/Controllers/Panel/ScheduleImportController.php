@@ -29,8 +29,7 @@ class ScheduleImportController extends Controller
     {
         Gate::authorize('manage-school');
 
-        return response()->download(ScheduleSheet::export(), 'jadwal-pelajaran.xlsx', ['Cache-Control' => 'no-store'])
-            ->setPrivate()->deleteFileAfterSend();
+        return $this->xlsx(ScheduleSheet::export(), 'jadwal-pelajaran');
     }
 
     public function store(Request $request): RedirectResponse

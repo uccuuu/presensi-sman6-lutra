@@ -23,10 +23,14 @@ import { approve, attachment, reject } from '@/routes/leave-requests';
 
 export type ApprovalRequest = {
     id: number;
+    /** Waktu ubah terakhir: keputusan ditolak server bila isinya sudah berubah sejak halaman ini dibuka. */
+    version: number;
     name: string;
     avatar: string | null;
     /** Peran pengaju (Guru/Pegawai) di panel admin; kosong untuk siswa. */
     role?: string;
+    /** Wali kelas siswa, di panel admin. */
+    homeroom?: string | null;
     type: 'izin' | 'sakit' | 'cepat_pulang' | 'dinas_luar';
     starts_on: string;
     ends_on: string;
@@ -51,23 +55,46 @@ export function ApprovalTabs({
     href: (status: ApprovalStatus) => string;
 }) {
     return (
+        <LinkTabs
+            label="Status pengajuan"
+            value={status}
+            tabs={TABS}
+            href={href}
+        />
+    );
+}
+
+/** Tab berupa tautan; angka di belakang label = yang masih menunggu. */
+export function LinkTabs<T extends string>({
+    label,
+    value,
+    tabs,
+    href,
+}: {
+    label: string;
+    value: T;
+    tabs: [T, string, number?][];
+    href: (value: T) => string;
+}) {
+    return (
         <nav
-            aria-label="Status pengajuan"
-            className="grid grid-cols-3 gap-1 rounded-md bg-card p-1 shadow-card md:max-w-md"
+            aria-label={label}
+            className="grid auto-cols-fr grid-flow-col gap-1 rounded-md bg-card p-1 shadow-card md:max-w-md"
         >
-            {TABS.map(([value, label]) => (
+            {tabs.map(([tab, text, count]) => (
                 <Link
-                    key={value}
-                    href={href(value)}
-                    aria-current={status === value ? 'page' : undefined}
+                    key={tab}
+                    href={href(tab)}
+                    aria-current={value === tab ? 'page' : undefined}
                     className={cn(
-                        'flex min-h-12 items-center justify-center rounded-sm text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                        status === value
+                        'flex min-h-12 items-center justify-center rounded-sm px-1 text-center text-label-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                        value === tab
                             ? 'bg-primary text-primary-foreground'
                             : 'text-muted-foreground hover:text-foreground',
                     )}
                 >
-                    {label}
+                    {text}
+                    {count ? ` (${count})` : ''}
                 </Link>
             ))}
         </nav>
@@ -121,6 +148,11 @@ export function ApprovalList({
                                             item.ends_on,
                                         )}
                                     </p>
+                                    {item.homeroom && (
+                                        <p className="text-sm font-medium text-muted-foreground">
+                                            Wali kelas: {item.homeroom}
+                                        </p>
+                                    )}
                                 </div>
                                 <StatusChip
                                     status={
@@ -169,7 +201,7 @@ export function ApprovalList({
                                         onClick={() =>
                                             router.put(
                                                 approve.url(item.id),
-                                                {},
+                                                { version: item.version },
                                                 {
                                                     preserveScroll: true,
                                                     onStart: () =>
@@ -199,11 +231,15 @@ export function ApprovalList({
                         Tolak pengajuan {rejecting?.name}?
                     </DialogTitle>
                     <DialogDescription>
-                        Alasan penolakan dikirim ke siswa.
+                        Alasan penolakan dikirim ke pengaju.
                     </DialogDescription>
                     {rejecting && (
                         <Form
                             {...reject.form(rejecting.id)}
+                            transform={(data) => ({
+                                ...data,
+                                version: rejecting.version,
+                            })}
                             onSuccess={() => setRejecting(null)}
                             className="flex flex-col gap-4 text-left"
                         >

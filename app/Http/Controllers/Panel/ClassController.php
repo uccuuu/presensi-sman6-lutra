@@ -117,8 +117,7 @@ class ClassController extends Controller
     {
         Gate::authorize('manage-school');
 
-        return response()->download(PeopleSheet::writeTemplate('kelas', $this->teacherNames()->map(fn (Collection $teachers) => $teachers->first()->user->name ?? '')->sort()->values()->all()), 'templat-kelas.xlsx', ['Cache-Control' => 'no-store'])
-            ->setPrivate()->deleteFileAfterSend();
+        return $this->xlsx(PeopleSheet::writeTemplate('kelas', $this->teacherNames()->map(fn (Collection $teachers) => $teachers->first()->user->name ?? '')->sort()->values()->all()), 'templat-kelas');
     }
 
     /**

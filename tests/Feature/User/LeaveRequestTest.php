@@ -94,17 +94,74 @@ class LeaveRequestTest extends TestCase
         Notification::assertSentTo($this->student, LeaveRequestUpdate::class);
     }
 
-    public function test_other_teachers_and_admins_cannot_decide_a_student_request()
+    public function test_admin_can_step_in_for_the_homeroom_teacher_but_nobody_else()
     {
+        $otherTeacher = User::factory()->create()->assignRole(Role::WaliKelas->value);
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $this->submit($this->student);
         $leave = LeaveRequest::firstOrFail();
 
-        $otherTeacher = User::factory()->create()->assignRole(Role::WaliKelas->value);
-        $admin = User::factory()->create()->assignRole(Role::Admin->value);
-
+        Notification::assertNotSentTo($admin, LeaveRequestUpdate::class);
         $this->actingAs($otherTeacher)->put(route('leave-requests.approve', $leave))->assertForbidden();
-        $this->actingAs($admin)->put(route('leave-requests.approve', $leave))->assertForbidden();
         $this->actingAs($this->student)->put(route('leave-requests.approve', $leave))->assertForbidden();
+
+        $this->actingAs($admin)->get(route('panel.approvals.index'))->assertInertia(fn ($page) => $page
+            ->has('requests', 0)->where('pending', ['admin' => 0, 'siswa' => 1]));
+        $this->actingAs($admin)->get(route('panel.approvals.index', ['kelompok' => 'siswa']))->assertInertia(fn ($page) => $page
+            ->has('requests', 1)->where('requests.0.homeroom', $this->homeroom->name));
+        $this->actingAs($admin)->put(route('leave-requests.approve', $leave))->assertSessionHasNoErrors();
+        $this->actingAs($this->homeroom)->put(route('leave-requests.reject', $leave), ['rejection_reason' => 'x'])->assertStatus(409);
+        $this->assertSame('disetujui', $leave->refresh()->status);
+    }
+
+    public function test_the_same_date_cannot_be_requested_twice()
+    {
+        $this->submit($this->student)->assertSessionHasNoErrors();
+        $this->submit($this->student)->assertSessionHasErrors('starts_on');
+        $this->submit($this->student, ['type' => 'izin', 'starts_on' => '2027-01-06', 'ends_on' => '2027-01-08'])->assertSessionHasErrors('starts_on');
+        $this->submit($this->student, ['starts_on' => '2027-01-07', 'ends_on' => '2027-01-08'])->assertSessionHasNoErrors();
+        $this->assertSame(2, LeaveRequest::count());
+
+        // Yang ditolak boleh diajukan lagi.
+        $leave = LeaveRequest::firstOrFail();
+        $this->actingAs($this->homeroom)->put(route('leave-requests.reject', $leave), ['rejection_reason' => 'Surat tidak jelas']);
+        $this->submit($this->student)->assertSessionHasNoErrors();
+    }
+
+    public function test_owner_edits_or_cancels_a_request_until_it_is_decided()
+    {
+        $this->submit($this->student);
+        $leave = LeaveRequest::firstOrFail();
+        $letter = $leave->attachment_path;
+        $edit = fn (User $user, array $data = []) => $this->actingAs($user)->put(route('leave-requests.update', $leave), [
+            'type' => 'izin', 'starts_on' => '2027-01-05', 'ends_on' => '2027-01-07', 'reason' => 'Acara keluarga', ...$data,
+        ]);
+
+        $edit($this->homeroom)->assertForbidden();
+        $this->travel(1)->minutes();
+        $edit($this->student)->assertSessionHasNoErrors();
+        $this->assertSame(['izin', '2027-01-05', '2027-01-07', $letter], [$leave->refresh()->type, $leave->starts_on->toDateString(), $leave->ends_on->toDateString(), $leave->attachment_path]);
+        $edit($this->student, ['attachment' => UploadedFile::fake()->image('baru.jpg')])->assertSessionHasNoErrors();
+        Storage::disk('local')->assertMissing($letter);
+        Storage::disk('local')->assertExists($leave->refresh()->attachment_path);
+
+        // Penyetuju yang masih melihat isi lama tidak menyetujui isi baru tanpa sadar.
+        $this->actingAs($this->homeroom)->put(route('leave-requests.approve', $leave), ['version' => $leave->created_at?->timestamp]);
+        $this->assertSame('menunggu', $leave->refresh()->status);
+        $this->actingAs($this->homeroom)->put(route('leave-requests.approve', $leave), ['version' => $leave->updated_at?->timestamp]);
+        $this->assertSame('disetujui', $leave->refresh()->status);
+
+        $edit($this->student, ['reason' => 'Diubah']);
+        $this->actingAs($this->student)->get(route('leave-requests.edit', $leave))->assertRedirect(route('leave-requests.index'));
+        $this->actingAs($this->student)->delete(route('leave-requests.destroy', $leave));
+        $this->assertSame('Acara keluarga', $leave->refresh()->reason, 'sudah diputuskan: tidak bisa diubah atau dibatalkan');
+
+        $this->submit($this->student, ['starts_on' => '2027-01-11', 'ends_on' => '2027-01-11']);
+        $second = LeaveRequest::latest('id')->firstOrFail();
+        $this->actingAs($this->homeroom)->delete(route('leave-requests.destroy', $second))->assertForbidden();
+        $this->actingAs($this->student)->delete(route('leave-requests.destroy', $second))->assertSessionHasNoErrors();
+        $this->assertModelMissing($second);
+        Storage::disk('local')->assertMissing($second->attachment_path);
     }
 
     public function test_rejection_requires_a_reason()
@@ -164,7 +221,7 @@ class LeaveRequestTest extends TestCase
         Notification::assertSentTo($admin, LeaveRequestUpdate::class);
 
         $this->actingAs($admin)->get(route('panel.approvals.index'))->assertInertia(fn ($page) => $page
-            ->has('requests', 1)->where('requests.0.role', 'Siswa'));
+            ->has('requests', 1)->where('requests.0.role', 'Siswa X-1')->where('requests.0.homeroom', null));
         $this->actingAs($this->homeroom)->put(route('leave-requests.approve', $leave))->assertForbidden();
         $this->actingAs($admin)->put(route('leave-requests.approve', $leave))->assertSessionHasNoErrors();
     }

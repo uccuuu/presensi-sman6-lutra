@@ -35,7 +35,7 @@ class AttendanceController extends Controller
         $schoolDay = OnSiteCheck::deviceAndSchoolDay($request);
         $distance = OnSiteCheck::location($data);
 
-        if ($user->attendances()->whereDate('date', $now->toDateString())->where('type', $data['type'])->exists()) {
+        if ($user->attendances()->where('date', $now->toDateString())->where('type', $data['type'])->exists()) {
             $fail('Anda sudah absen '.$data['type'].' hari ini.');
         }
 

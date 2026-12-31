@@ -17,6 +17,7 @@ type Announcement = {
     sender: { name: string; role: string };
     target_type: 'semua' | 'jenjang' | 'kelas' | 'kegiatan';
     created_at: string;
+    edited: boolean;
 };
 
 const TARGETS = {
@@ -69,6 +70,7 @@ export default function Announcements({
                                             parseISO(item.created_at),
                                             { addSuffix: true, locale: id },
                                         )}
+                                        {item.edited && ' · diubah'}
                                     </p>
                                     {parseISO(item.created_at).getTime() >
                                         weekAgo && (

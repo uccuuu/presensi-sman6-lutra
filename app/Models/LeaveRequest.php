@@ -38,7 +38,7 @@ class LeaveRequest extends Model
     }
 
     /**
-     * Diputuskan admin: pengajuan guru dan tenaga kependidikan, serta siswa yang kelasnya belum punya wali kelas.
+     * Harus diputuskan admin: pengajuan guru dan tenaga kependidikan, serta siswa yang kelasnya belum punya wali kelas.
      *
      * @param  Builder<self>  $query
      */
@@ -53,6 +53,7 @@ class LeaveRequest extends Model
     {
         return [
             'id' => $this->id,
+            'version' => $this->updated_at?->timestamp,
             'name' => $this->user->name ?? '',
             'avatar' => $this->user?->avatar,
             'type' => $this->type,

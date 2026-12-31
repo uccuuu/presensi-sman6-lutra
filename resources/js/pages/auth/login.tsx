@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { resumePush } from '@/hooks/use-push';
 import { store } from '@/routes/login';
 
 type Props = {
@@ -34,6 +35,7 @@ export default function Login({ status }: Props) {
             <Form
                 {...store.form()}
                 resetOnSuccess={['password']}
+                onSuccess={() => void resumePush()}
                 className="flex flex-col gap-4"
             >
                 {({ processing, errors }) => (
@@ -47,7 +49,6 @@ export default function Login({ status }: Props) {
                                 id="username"
                                 name="username"
                                 required
-                                autoFocus
                                 autoComplete="username"
                                 autoCapitalize="none"
                                 placeholder="Masukkan NIP atau NISN"

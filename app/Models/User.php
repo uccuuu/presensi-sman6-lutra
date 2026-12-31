@@ -118,11 +118,15 @@ class User extends Authenticatable
 
     /**
      * Putus semua sesi akun ini (kecuali sesi $keep) dan batalkan cookie "ingat saya", mis. setelah sandi
-     * diganti atau direset, supaya orang yang sempat mencuri sandi atau sesi ikut keluar.
+     * diganti atau direset, supaya orang yang sempat mencuri sandi atau sesi ikut keluar. Bila semua sesi diputus,
+     * notifikasi ke HP lama (hilang, dijual) ikut berhenti; HP pemilik tersambung lagi saat ia masuk.
      */
     public function endSessions(?string $keep = null): void
     {
         $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+        if ($keep === null) {
+            $this->pushSubscriptions()->delete();
+        }
 
         if (config('session.driver') === 'database') {
             DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))

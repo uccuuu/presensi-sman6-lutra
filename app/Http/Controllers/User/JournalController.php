@@ -58,8 +58,8 @@ class JournalController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
         $date = Carbon::parse($data['date']);
-        $sameLesson = Journal::where('teacher_id', $teacher->id)->where('school_class_id', $data['school_class_id'])
-            ->whereDate('date', $date)->where('period', $data['period'])->whereKeyNot($journal?->id);
+        $sameLesson = $teacher->journals()->where('school_class_id', $data['school_class_id'])
+            ->where('date', $date->toDateString())->where('period', $data['period'])->whereKeyNot($journal?->id);
         if ($sameLesson->exists()) {
             throw ValidationException::withMessages(['period' => 'Jurnal jam ini sudah ada. Ubah jurnal itu di daftar.']);
         }

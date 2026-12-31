@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Panel } from '@/components/user/ui';
+import { useLocate } from '@/hooks/use-locate';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { base as saveBase, index as areaIndex } from '@/routes/panel/area';
@@ -94,8 +95,9 @@ export default function AreaDraw({ area }: { area: Area | null }) {
     const [drawing, setDrawing] = useState(area === null);
     const [accuracy, setAccuracy] = useState(area?.accuracy_limit_m ?? 30);
     const [map, setMap] = useState<LeafletMap | null>(null);
-    const [locating, setLocating] = useState(false);
-    const [locateError, setLocateError] = useState<string | null>(null);
+    const { locate, locating, locateError } = useLocate(
+        ({ latitude, longitude }) => map?.flyTo([latitude, longitude], 18),
+    );
     const [confirming, setConfirming] = useState(false);
     const [password, setPassword] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -107,29 +109,6 @@ export default function AreaDraw({ area }: { area: Area | null }) {
     const validAccuracy =
         Number.isInteger(accuracy) && accuracy >= 5 && accuracy <= 200;
     const canSave = points.length >= 3 && validAccuracy && changed;
-
-    const locate = () => {
-        setLocating(true);
-        setLocateError(null);
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                map?.flyTo(
-                    [position.coords.latitude, position.coords.longitude],
-                    18,
-                );
-                setLocating(false);
-            },
-            (error) => {
-                setLocateError(
-                    error.code === error.PERMISSION_DENIED
-                        ? 'Izin lokasi ditolak. Aktifkan lokasi untuk situs ini di pengaturan browser.'
-                        : 'Lokasi belum didapat. Coba lagi di tempat terbuka.',
-                );
-                setLocating(false);
-            },
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-        );
-    };
 
     const reset = () => {
         setPoints(saved);
@@ -243,6 +222,7 @@ export default function AreaDraw({ area }: { area: Area | null }) {
                             {points.map((point, i) => (
                                 <Marker
                                     key={i}
+                                    title={`Titik sudut ${i + 1}`}
                                     position={point}
                                     icon={vertex}
                                     draggable

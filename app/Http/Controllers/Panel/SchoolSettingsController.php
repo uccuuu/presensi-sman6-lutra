@@ -183,8 +183,8 @@ class SchoolSettingsController extends Controller
                 $added += (int) $event->wasRecentlyCreated;
                 if ($event->isHoliday()) {
                     // Libur mendadak yang baru ditandai belakangan: tanda otomatis hari itu tidak berlaku lagi.
-                    DailyStatus::whereDate('date', $date)->where('status', 'alpa')->where('source', 'otomatis')->delete();
-                    PrayerAttendance::whereDate('date', $date)->where('status', 'tidak_sholat')->delete();
+                    DailyStatus::where('date', $date->toDateString())->where('status', 'alpa')->where('source', 'otomatis')->delete();
+                    PrayerAttendance::where('date', $date->toDateString())->where('status', 'tidak_sholat')->delete();
                 }
             }
         });

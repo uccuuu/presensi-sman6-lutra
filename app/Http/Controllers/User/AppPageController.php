@@ -8,7 +8,6 @@ use App\Models\Activity;
 use App\Models\ActivitySession;
 use App\Models\Announcement;
 use App\Models\AttendanceArea;
-use App\Models\Journal;
 use App\Models\LeaveRequest;
 use App\Models\PrayerWindow;
 use App\Models\Schedule;
@@ -22,6 +21,7 @@ use App\Support\SchoolCalendar;
 use App\Support\StudentAddress;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
@@ -83,7 +83,7 @@ class AppPageController extends Controller
 
         $activities = $student->activities()->orderBy('name')->get()->map(function (Activity $activity) use ($student, $today) {
             /** @var ActivitySession|null $session */
-            $session = $activity->sessions()->whereDate('date', '>=', $today)->orderBy('date')->orderBy('starts_at')->first();
+            $session = $activity->sessions()->where('date', '>=', $today)->orderBy('date')->orderBy('starts_at')->first();
 
             return [
                 'id' => $activity->id,
@@ -166,6 +166,7 @@ class AppPageController extends Controller
                 'sender' => $a->sender(),
                 'target_type' => $a->target_type,
                 'created_at' => $a->created_at?->toIso8601String(),
+                'edited' => $a->updated_at?->gt($a->created_at) ?? false,
             ]),
         ]);
     }
@@ -211,10 +212,41 @@ class AppPageController extends Controller
         $user = $this->attendee($request);
 
         return Inertia::render('user/leave-requests/create', [
+            'leave' => null,
+            ...$this->leaveForm($user),
+        ]);
+    }
+
+    public function editLeaveRequest(Request $request, LeaveRequest $leave): Response|RedirectResponse
+    {
+        Gate::authorize('manage', $leave);
+        if ($leave->status !== 'menunggu') {
+            return $this->failure('Pengajuan ini sudah diputuskan, jadi tidak bisa diubah lagi.')->setTargetUrl(route('leave-requests.index'));
+        }
+        $form = $this->leaveForm($leave->user);
+
+        return Inertia::render('user/leave-requests/create', [
+            ...$form,
+            'minDate' => min($form['minDate'], $leave->starts_on->toDateString()),
+            'leave' => [
+                'id' => $leave->id,
+                'type' => $leave->type,
+                'starts_on' => $leave->starts_on->toDateString(),
+                'ends_on' => $leave->ends_on->toDateString(),
+                'reason' => $leave->reason,
+                'has_attachment' => $leave->attachment_path !== null,
+            ],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function leaveForm(User $user): array
+    {
+        return [
             'isStudent' => $user->student !== null,
             'minDate' => now()->subDays(7)->toDateString(),
             'maxDate' => now()->addDays(30)->toDateString(),
-        ]);
+        ];
     }
 
     public function guide(Request $request): Response
@@ -290,7 +322,7 @@ class AppPageController extends Controller
     private function teachingToday(Teacher $teacher): array
     {
         $today = now();
-        $filled = $teacher->hasMany(Journal::class)->whereDate('date', $today->toDateString())->get(['school_class_id', 'period']);
+        $filled = $teacher->journals()->where('date', $today->toDateString())->get(['school_class_id', 'period']);
 
         return $teacher->schedules()->inActiveYear()->where('day', $today->isoWeekday())->with(['schoolClass:id,name', 'subject:id,name'])
             ->orderBy('period')->get()
@@ -333,8 +365,8 @@ class AppPageController extends Controller
     {
         $now = now();
         $schoolDay = SchoolCalendar::schoolDay($now);
-        $records = $user->attendances()->whereDate('date', $now->toDateString())->get()->keyBy('type');
-        $status = $user->dailyStatuses()->whereDate('date', $now->toDateString())->first();
+        $records = $user->attendances()->where('date', $now->toDateString())->get()->keyBy('type');
+        $status = $user->dailyStatuses()->where('date', $now->toDateString())->first();
 
         return [
             'date' => $now->toDateString(),
@@ -365,7 +397,7 @@ class AppPageController extends Controller
         if (! SchoolCalendar::schoolDay($now)) {
             return [];
         }
-        $records = $student->prayerAttendances()->whereDate('date', $now->toDateString())->get()->keyBy('type');
+        $records = $student->prayerAttendances()->where('date', $now->toDateString())->get()->keyBy('type');
 
         return PrayerWindow::whereIn('type', $student->prayersOn($now))->orderBy('starts_at')->get()
             ->map(function (PrayerWindow $w) use ($now, $records) {
@@ -389,7 +421,7 @@ class AppPageController extends Controller
     private function sessionsToday(Student $student): Collection
     {
         return ActivitySession::query()
-            ->whereDate('date', now()->toDateString())
+            ->where('date', now()->toDateString())
             ->whereHas('activity.members', fn ($q) => $q->whereKey($student->id))
             ->with('activity:id,name,type')->orderBy('starts_at')->get()
             ->map(fn (ActivitySession $s) => $this->session($s, $student));

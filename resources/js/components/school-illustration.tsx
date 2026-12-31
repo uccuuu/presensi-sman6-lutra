@@ -5,6 +5,8 @@
  */
 import { useId } from 'react';
 
+const OSIS_LOGO = '/images/logo-osis.png?v=1';
+
 /** Siswa laki-laki, kotak 60 x 130, kaki di y = 128. */
 function Boy() {
     return (
@@ -65,10 +67,12 @@ function Boy() {
                 stroke="#E4DDD0"
                 strokeWidth="1"
             />
-            {/* tali tas */}
+            {/* tali tas: dari genggaman naik ke bahu lalu melengkung ke belakang masuk ke tas */}
             <path
-                d="M18 42 Q15 44 15 50 L15 70 L18 70 L18 50 Q18 46 20 44 Z"
-                fill="#2A3D5B"
+                d="M16.5 70 L16.5 47 Q16.5 42.8 12.7 42.6 Q10.3 42.6 9.3 44.6"
+                stroke="#2A3D5B"
+                strokeWidth="3"
+                fill="none"
             />
             {/* lengan kiri menggenggam tali */}
             <path
@@ -85,27 +89,39 @@ function Boy() {
             {/* dasi */}
             <path d="M28 41 L32 41 L31.2 44 L28.8 44 Z" fill="#7B838D" />
             <path d="M28.8 44 L31.2 44 L33 68 L30 72 L27 68 Z" fill="#8A929C" />
-            {/* kerah */}
+            {/* saku baju */}
             <path
-                d="M24 39 L30 43 L27 46 Z M36 39 L30 43 L33 46 Z"
-                fill="#FFFFFF"
+                d="M35.8 49.3 L40.8 49.3 L40.8 55.2 Q40.8 56.2 39.8 56.2 L36.8 56.2 Q35.8 56.2 35.8 55.2 Z"
+                fill="#EEE8DD"
+                stroke="#D8D0C2"
+                strokeWidth=".4"
+                strokeLinejoin="round"
             />
-            {/* badge OSIS */}
+            {/* bendera merah putih di atas saku */}
+            <rect x="35.8" y="45.2" width="5" height="1.6" fill="#E0463F" />
             <rect
-                x="35.5"
-                y="46"
+                x="35.8"
+                y="46.800000000000004"
                 width="5"
                 height="1.6"
-                rx=".8"
-                fill="#E0463F"
+                fill="#FFFFFF"
             />
             <rect
-                x="35.5"
-                y="49"
-                width="5.5"
-                height="6"
-                rx=".8"
-                fill="#2F2F33"
+                x="35.8"
+                y="45.2"
+                width="5"
+                height="3.2"
+                fill="none"
+                stroke="#D8D0C2"
+                strokeWidth=".35"
+            />
+            {/* logo OSIS di saku */}
+            <image
+                href={OSIS_LOGO}
+                x="36.1"
+                y="49.8"
+                width="4.4"
+                height="5.5"
             />
             {/* ikat pinggang */}
             <rect x="16" y="76" width="29" height="3.5" fill="#2F2F33" />
@@ -114,6 +130,13 @@ function Boy() {
             <rect x="27" y="33" width="7" height="7" rx="2" fill="#E9A47F" />
             <ellipse cx="30.5" cy="22" rx="11.5" ry="12.5" fill="#F6C09C" />
             <ellipse cx="19.5" cy="23" rx="2.2" ry="3" fill="#F3B48E" />
+            <path
+                d="M20.2 21.4 Q18.6 22.6 19.6 24.6"
+                stroke="#E39D79"
+                strokeWidth=".6"
+                fill="none"
+                strokeLinecap="round"
+            />
             <path
                 d="M18.5 23 Q14 12 21 7 Q26 2 33 4 Q41 3 44 10 Q46 15 42 20 Q40 15 35 15 Q33 12 29 14 Q25 13 22 17 Q20 19 20.5 23 Z"
                 fill="#5A3A2C"
@@ -128,6 +151,8 @@ function Boy() {
             />
             <ellipse cx="29" cy="23" rx="1.3" ry="1.8" fill="#2B2B33" />
             <ellipse cx="36.5" cy="23" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <circle cx="29.5" cy="22.3" r=".45" fill="#FFFFFF" />
+            <circle cx="37" cy="22.3" r=".45" fill="#FFFFFF" />
             <path
                 d="M27 19.5 L31 19 M35 19 L38.5 19.5"
                 stroke="#5A3A2C"
@@ -191,6 +216,29 @@ function Girl() {
             <path d="M17 42 Q31 37 45 42 L46 76 L16 76 Z" fill="#F4F0E8" />
             <path d="M17 42 Q11 50 12 66 L18 66 L20 50 Z" fill="#F4F0E8" />
             <path d="M45 42 Q51 50 50 66 L44 66 L42 50 Z" fill="#F4F0E8" />
+            {/* jilbab */}
+            <path
+                d="M17 24 C15.6 11 21.8 4 31 4 C40.2 4 46.4 11 45 24 C45.2 28.6 46.4 32.6 47.6 35.6 C48.6 38.2 47.4 40.6 44.6 41.8 C40.6 43.6 36 44.4 31 44.4 C26 44.4 21.4 43.6 17.4 41.8 C14.6 40.6 13.4 38.2 14.4 35.6 C15.6 32.6 16.8 28.6 17 24 Z"
+                fill="#F1ECE3"
+            />
+            <path
+                d="M19 32.6 Q24.6 39.4 31 39.4 Q37.4 39.4 43 32.6 C43.8 35.4 44.6 37.6 45.4 39.2 Q38.6 43.4 31 43.4 Q23.4 43.4 16.6 39.2 C17.4 37.6 18.2 35.4 19 32.6 Z"
+                fill="#E6DFD2"
+            />
+            <path
+                d="M24 6.4 C28 4.8 34 4.8 38 6.4"
+                stroke="#FFFFFF"
+                strokeWidth="1.1"
+                fill="none"
+                strokeLinecap="round"
+            />
+            {/* tali tas di bahu kanan: dari dada naik ke pundak lalu turun ke tas di punggung */}
+            <path
+                d="M45 64 L44.6 47 Q44.6 42.8 48.4 42.6 Q50.8 42.6 51.8 44.6"
+                stroke="#2A3D5B"
+                strokeWidth="2.6"
+                fill="none"
+            />
             {/* buku */}
             <rect
                 x="17"
@@ -202,13 +250,21 @@ function Girl() {
                 transform="rotate(-10 26 56)"
             />
             <rect
-                x="19"
-                y="46"
-                width="17"
+                x="20"
+                y="54.5"
+                width="12"
                 height="4"
                 rx="1"
                 fill="#E6C98E"
-                transform="rotate(-10 27 48)"
+                transform="rotate(-10 26 56)"
+            />
+            {/* saku baju */}
+            <path
+                d="M37.2 51.9 L42.2 51.9 L42.2 57.8 Q42.2 58.8 41.2 58.8 L38.2 58.8 Q37.2 58.8 37.2 57.8 Z"
+                fill="#EEE8DD"
+                stroke="#D8D0C2"
+                strokeWidth=".4"
+                strokeLinejoin="round"
             />
             {/* tangan memeluk buku */}
             <path
@@ -221,17 +277,25 @@ function Girl() {
                 fill="#F4F0E8"
             />
             <ellipse cx="35" cy="61.5" rx="3" ry="2.5" fill="#F3B48E" />
-            {/* badge OSIS */}
-            <rect x="37" y="45" width="5" height="1.6" rx=".8" fill="#E0463F" />
-            <rect x="37" y="48" width="5.5" height="6" rx=".8" fill="#2F2F33" />
-            {/* jilbab */}
-            <path
-                d="M17 24 Q15 4 31 4 Q47 4 45 24 L46 36 Q40 46 31 47 Q22 46 16 36 Z"
-                fill="#F1ECE3"
+            {/* bendera merah putih di atas saku */}
+            <rect x="37.2" y="47.8" width="5" height="1.6" fill="#E0463F" />
+            <rect x="37.2" y="49.4" width="5" height="1.6" fill="#FFFFFF" />
+            <rect
+                x="37.2"
+                y="47.8"
+                width="5"
+                height="3.2"
+                fill="none"
+                stroke="#D8D0C2"
+                strokeWidth=".35"
             />
-            <path
-                d="M18 34 Q24 42 31 42 Q38 42 44 34 L45 40 Q38 48 31 48 Q24 48 17 40 Z"
-                fill="#E6DFD2"
+            {/* logo OSIS di saku */}
+            <image
+                href={OSIS_LOGO}
+                x="37.5"
+                y="52.4"
+                width="4.4"
+                height="5.5"
             />
             {/* wajah */}
             <ellipse cx="31" cy="22" rx="9.5" ry="11" fill="#F6C09C" />
@@ -239,8 +303,16 @@ function Girl() {
                 d="M21.5 18 Q22 8 31 8 Q40 8 40.5 18 Q36 12 31 12 Q26 12 21.5 18 Z"
                 fill="#F1ECE3"
             />
+            <path
+                d="M21.6 17.6 Q26 12.2 31 12.2 Q36 12.2 40.4 17.6"
+                stroke="#E6DFD2"
+                strokeWidth=".6"
+                fill="none"
+            />
             <ellipse cx="27.5" cy="22.5" rx="1.3" ry="1.8" fill="#2B2B33" />
             <ellipse cx="34.5" cy="22.5" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <circle cx="28" cy="21.8" r=".45" fill="#FFFFFF" />
+            <circle cx="35" cy="21.8" r=".45" fill="#FFFFFF" />
             <path
                 d="M25.5 19.3 L29 19 M33 19 L36.5 19.3"
                 stroke="#5A3A2C"
@@ -780,286 +852,6 @@ export function TeacherFigure({
             <g transform={gender === 'L' ? 'translate(2 4)' : 'translate(1 2)'}>
                 {gender === 'L' ? <TeacherMan /> : <TeacherWoman />}
             </g>
-        </svg>
-    );
-}
-
-const SKIN = '#F6C09C';
-const SKIN_SHADE = '#E9A882';
-const BROW = '#2B1F1A';
-
-/** Wajah pas foto (mata, alis, hidung, mulut, pipi) di kotak 240 x 360; garis tengah wajah x = 120. */
-function Face({ girl }: { girl: boolean }) {
-    const lid = girl ? 2.8 : 2.2;
-
-    return (
-        <>
-            {/* lekuk dagu di bawah bibir */}
-            <path
-                d={
-                    girl
-                        ? 'M114 205 Q120 207.5 126 205'
-                        : 'M113 210 Q120 213 127 210'
-                }
-                stroke={SKIN_SHADE}
-                strokeWidth="2"
-                strokeLinecap="round"
-                fill="none"
-                opacity=".7"
-            />
-            <ellipse
-                cx="94"
-                cy="176"
-                rx="9"
-                ry="5"
-                fill="#F2A08C"
-                opacity=".28"
-            />
-            <ellipse
-                cx="146"
-                cy="176"
-                rx="9"
-                ry="5"
-                fill="#F2A08C"
-                opacity=".28"
-            />
-            {/* alis */}
-            <path
-                d={
-                    girl
-                        ? 'M93 133 Q103 126 113 131 M127 131 Q137 126 147 133'
-                        : 'M91 132 Q102 124 114 129 M126 129 Q138 124 149 132'
-                }
-                stroke={BROW}
-                strokeWidth={girl ? 3 : 5}
-                strokeLinecap="round"
-                fill="none"
-            />
-            {[103, 137].map((x) => (
-                <g key={x}>
-                    <ellipse cx={x} cy="148" rx="9" ry="5.6" fill="#FFFFFF" />
-                    <circle cx={x} cy="148" r="4.8" fill="#4A2C1D" />
-                    <circle cx={x} cy="148" r="2.3" fill="#140C08" />
-                    <circle cx={x + 1.6} cy="146.4" r="1.3" fill="#FFFFFF" />
-                    {/* kelopak atas; siswi dengan bulu mata di ujung luar */}
-                    <path
-                        d={`M${x - 9.5} 147.5 Q${x} 139 ${x + 9.5} 147.5`}
-                        stroke={BROW}
-                        strokeWidth={lid}
-                        strokeLinecap="round"
-                        fill="none"
-                    />
-                    <path
-                        d={`M${x - 7} 152.5 Q${x} 155.5 ${x + 7} 152.5`}
-                        stroke={SKIN_SHADE}
-                        strokeWidth="1.2"
-                        strokeLinecap="round"
-                        fill="none"
-                    />
-                    {girl && (
-                        <path
-                            d={
-                                x < 120
-                                    ? `M${x - 9.5} 147.5 L${x - 12.5} 144.5`
-                                    : `M${x + 9.5} 147.5 L${x + 12.5} 144.5`
-                            }
-                            stroke={BROW}
-                            strokeWidth="1.8"
-                            strokeLinecap="round"
-                        />
-                    )}
-                </g>
-            ))}
-            {/* hidung */}
-            <path
-                d="M121 156 Q120 166 115 173 Q118 177 121 176 Q124 177 127 173"
-                stroke="#D58B69"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                fill="none"
-            />
-            {/* mulut tersenyum tipis */}
-            <path
-                d="M108 193 Q120 205 132 193 Q120 199 108 193 Z"
-                fill={girl ? '#D9787C' : '#CC8270'}
-            />
-            <path
-                d="M107 192.5 Q120 199.5 133 192.5"
-                stroke={girl ? '#B4535A' : '#A9584A'}
-                strokeWidth="2"
-                strokeLinecap="round"
-                fill="none"
-            />
-        </>
-    );
-}
-
-// Kemeja putih SMA dari bahu sampai tepi bawah pas foto.
-const SHIRT =
-    'M0 360 L0 304 C6 276 30 262 62 254 L100 240 Q120 254 140 240 L178 254 C210 262 234 276 240 304 L240 360 Z';
-const FACE =
-    'M80 130 C80 92 100 76 120 76 C140 76 160 92 160 130 C160 168 154 194 142 210 C134 220 127 224 120 224 C113 224 106 220 98 210 C86 194 80 168 80 130 Z';
-
-function PortraitBoy() {
-    return (
-        <>
-            {/* leher */}
-            <path
-                d="M101 200 L139 200 L141 252 Q120 266 99 252 Z"
-                fill="#EDAE88"
-            />
-            <path
-                d="M102 214 Q120 240 138 214 L139 230 Q120 248 101 230 Z"
-                fill="#DE9A76"
-            />
-            <path d={SHIRT} fill="#F7F4EE" />
-            <path
-                d="M62 254 C54 286 52 320 54 360 M178 254 C186 286 188 320 186 360"
-                stroke="#E3DCCF"
-                strokeWidth="2"
-                fill="none"
-            />
-            {/* papan nama dan saku berlogo OSIS */}
-            <rect x="40" y="300" width="44" height="11" rx="2" fill="#2F2F33" />
-            <rect
-                x="46"
-                y="304.5"
-                width="32"
-                height="2"
-                rx="1"
-                fill="#E8E8E8"
-            />
-            <path
-                d="M158 300 L204 300 L204 360 L158 360 Z"
-                fill="none"
-                stroke="#DDD5C7"
-                strokeWidth="2"
-            />
-            <path
-                d="M174 310 L188 310 L188 320 Q181 328 174 320 Z"
-                fill="#E5B52F"
-            />
-            <path
-                d="M177.5 313 L184.5 313 L184.5 319 Q181 323 177.5 319 Z"
-                fill="#7A4A21"
-            />
-            {/* dasi abu-abu */}
-            <path d="M114 260 L126 260 L124 276 L116 276 Z" fill="#6F7781" />
-            <path d="M116 276 L124 276 L131 360 L109 360 Z" fill="#8A929C" />
-            <path d="M120 278 L127 360" stroke="#7D858F" strokeWidth="2" />
-            {/* kerah */}
-            <path
-                d="M98 236 L118 262 L102 286 L82 248 Z M142 236 L122 262 L138 286 L158 248 Z"
-                fill="#FFFFFF"
-                stroke="#D9D2C4"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-            />
-            {/* telinga */}
-            {[80, 160].map((x) => (
-                <g key={x}>
-                    <ellipse cx={x} cy="152" rx="9" ry="15" fill={SKIN} />
-                    <ellipse
-                        cx={x}
-                        cy="152"
-                        rx="4.5"
-                        ry="9"
-                        fill={SKIN_SHADE}
-                    />
-                </g>
-            ))}
-            <path d={FACE} fill={SKIN} />
-            {/* rambut pendek rapi dengan belahan samping */}
-            <path
-                d="M81.5 150 C72 100 88 62 121 60 C155 58 171 92 158.5 150 C157.5 132 156 117 151 103 C140 96 128 94 116 96 C106 98 98 100 92 100 C86.5 113 84 128 81.5 150 Z"
-                fill="#2B1F1A"
-            />
-            {/* belahan samping dan kilau rambut */}
-            <path
-                d="M101 67 C99 78 96 89 92 99"
-                stroke="#120C09"
-                strokeWidth="1.6"
-                opacity=".7"
-                strokeLinecap="round"
-                fill="none"
-            />
-            <path
-                d="M106 70 C122 64 140 67 152 78 M112 82 C126 77 140 79 150 88"
-                stroke="#4E3A2F"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                fill="none"
-            />
-            <Face girl={false} />
-        </>
-    );
-}
-
-function PortraitGirl() {
-    return (
-        <>
-            <path d={SHIRT} fill="#F7F4EE" />
-            {/* jilbab putih: pas di kepala, melingkar di bawah dagu, jatuh di bahu sampai dada */}
-            <path
-                d="M120 66 C151 66 170 90 170 134 C171 170 168 198 161 220 C180 238 207 250 223 264 C235 276 240 290 240 304 L240 326 Q182 348 120 350 Q58 348 0 326 L0 304 C0 290 5 276 17 264 C33 250 60 238 79 220 C72 198 69 170 70 134 C70 90 89 66 120 66 Z"
-                fill="#F4F1EA"
-            />
-            <path
-                d="M0 326 Q58 348 120 350 Q182 348 240 326"
-                stroke="#DDD5C6"
-                strokeWidth="2.5"
-                fill="none"
-            />
-            {/* lipatan kain di bawah dagu dan di bahu */}
-            <path
-                d="M96 214 C103 234 111 242 120 243 C129 242 137 234 144 214 C143 232 134 248 120 251 C106 248 97 232 96 214 Z"
-                fill="#ECE6DB"
-            />
-            <path
-                d="M82 232 C70 262 60 296 54 340 M158 232 C170 262 180 296 186 340 M104 256 C100 286 97 314 96 348 M136 256 C140 286 143 314 144 348"
-                stroke="#E3DCCF"
-                strokeWidth="2"
-                strokeLinecap="round"
-                fill="none"
-            />
-            <path
-                d="M74 150 C76 184 82 206 92 220 M166 150 C164 184 158 206 148 220"
-                stroke="#ECE6DB"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-                fill="none"
-            />
-            {/* ciput tipis di tepi wajah */}
-            <path
-                d="M85 136 C85 99 101 83 120 83 C139 83 155 99 155 136 C155 169 149 194 137 208 C130 216 125 219 120 219 C115 219 110 216 103 208 C91 194 85 169 85 136 Z"
-                fill="#E9E3D8"
-            />
-            <path
-                d="M88 134 C88 102 103 88 120 88 C137 88 152 102 152 134 C152 166 146 190 135 204 C129 211 124 214 120 214 C116 214 111 211 105 204 C94 190 88 166 88 134 Z"
-                fill={SKIN}
-            />
-            <Face girl />
-        </>
-    );
-}
-
-/** Pas foto 2x3 siswa (kepala sampai dada) untuk kartu pelajar yang belum diberi foto. */
-export function StudentPortrait({
-    gender,
-    className,
-}: {
-    gender: 'L' | 'P';
-    className?: string;
-}) {
-    return (
-        <svg
-            viewBox="0 0 240 360"
-            preserveAspectRatio="xMidYMax slice"
-            className={className}
-            aria-hidden="true"
-        >
-            {gender === 'L' ? <PortraitBoy /> : <PortraitGirl />}
         </svg>
     );
 }
