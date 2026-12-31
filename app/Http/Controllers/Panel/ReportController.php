@@ -126,44 +126,6 @@ class ReportController extends Controller
     }
 
     /**
-     * Rekap KBM diunduh di berkas Waka sekolah sendiri: sheet R-HD diisi masa KBM, bulan, tahun, dan T/S/I/A tiap guru;
-     * persentase, peringkat, dan grafik dihitung rumus berkas itu saat dibuka.
-     */
-    private function teachingRecap(Carbon $from, Carbon $to): Response
-    {
-        $disk = Storage::disk('local');
-        if (! $disk->exists(ScheduleSheet::RECAP)) {
-            return $this->failure('Cetakan rekap KBM belum ada. Impor file jadwal dari Waka (yang memuat sheet R-HD) di Jadwal pelajaran dulu.');
-        }
-        $template = $disk->path(ScheduleSheet::RECAP);
-        $end = $to->min(today());
-        $teachers = Teacher::with('user')->whereNotNull('code')->get();
-        $counts = TeachingReport::counts($teachers, $from, $to);
-        $byCode = $teachers->keyBy('code');
-        $months = [1 => 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-
-        $cells = ['I2' => TeachingReport::weeks($from, $to), 'H3' => $months[$from->month], 'M3' => $months[$end->month], 'R3' => $end->year];
-        foreach (ScheduleSheet::read($template)['teachers'] as $code => $row) {
-            $count = ($teacher = $byCode->get($code)) ? $counts[$teacher->id] : null;
-            $line = $row['row'] + 1; // R-HD baris n mengambil nama dari DESIGN baris n-1
-            foreach (['J' => 'terlambat', 'K' => 'sakit', 'L' => 'izin_dinas', 'M' => 'alpa'] as $column => $key) {
-                $cells["{$column}{$line}"] = $count[$key] ?? null;
-            }
-        }
-
-        $path = tempnam(sys_get_temp_dir(), 'rhd').'.xlsx';
-        try {
-            WorkbookCells::fill($template, $path, [ScheduleSheet::RECAP_SHEET => $cells]);
-        } catch (RuntimeException $error) {
-            report($error);
-
-            return $this->failure('Cetakan rekap KBM tidak bisa dibaca. Impor ulang file jadwal dari Waka di Jadwal pelajaran.');
-        }
-
-        return response()->download($path, Str::slug("rekap kehadiran guru kbm {$from->toDateString()} {$end->toDateString()}").'.xlsx')->deleteFileAfterSend();
-    }
-
-    /**
      * Tiga angka yang paling dicari pimpinan: tingkat kehadiran keseluruhan, jumlah ketidakhadiran tanpa
      * keterangan, dan berapa orang di bawah batas kehadiran.
      *
