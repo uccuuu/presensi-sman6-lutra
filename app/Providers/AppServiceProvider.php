@@ -64,6 +64,8 @@ class AppServiceProvider extends ServiceProvider
         // Data, akun, dan perangkat: Super Admin dan Admin. Jadwal, pengaturan, kalender, dan kegiatan: Admin.
         Gate::define('manage-accounts', fn (User $user) => $user->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value]));
         Gate::define('manage-school', fn (User $user) => $user->hasRole(Role::Admin->value));
+        // Pengumuman ke semua, jenjang, atau kelas (FR-ANN-01). Sasaran kegiatan: tanpa OSIS; pembina hanya kegiatannya.
+        Gate::define('announce', fn (User $user) => $user->hasAnyRole([Role::Admin->value, Role::KepalaSekolah->value, Role::Guru->value, Role::Osis->value]));
         Gate::define('attend', fn (User $user) => $user->hasAnyRole(Role::ATTENDEES));
     }
 

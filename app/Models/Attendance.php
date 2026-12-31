@@ -8,10 +8,11 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * @property 'foto'|'qr'|null $method swafoto atau kode QR; null untuk catatan dari koreksi
  * @property CarbonImmutable $date
  * @property CarbonImmutable $recorded_at
  */
-#[Fillable(['date', 'type', 'recorded_at', 'lat', 'lng', 'accuracy_m', 'distance_to_edge_m', 'photo_path'])]
+#[Fillable(['date', 'type', 'recorded_at', 'lat', 'lng', 'accuracy_m', 'distance_to_edge_m', 'photo_path', 'method'])]
 class Attendance extends Model
 {
     protected function casts(): array

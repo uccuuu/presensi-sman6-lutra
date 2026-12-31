@@ -189,7 +189,7 @@ class SecurityHardeningTest extends TestCase
         $routes = collect(Route::getRoutes()->getRoutesByName())->filter(fn ($route, string $name) => str_starts_with($name, 'panel.'));
         $this->assertGreaterThan(40, $routes->count());
 
-        foreach ([Role::Siswa, Role::Guru, Role::WaliKelas, Role::Pegawai, Role::Pembina] as $role) {
+        foreach ([Role::Siswa, Role::Osis, Role::Guru, Role::WaliKelas, Role::Pegawai, Role::Pembina] as $role) {
             $user = User::factory()->create()->assignRole($role->value);
             foreach ($routes->except($allowed[$role->value] ?? []) as $name => $route) {
                 $url = route($name, array_intersect_key($parameters, array_flip($route->parameterNames())));

@@ -8,12 +8,13 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
+ * @property 'foto'|'qr'|null $method swafoto atau kode QR; null untuk catatan dari koreksi
  * @property CarbonImmutable $date
  * @property key-of<PrayerWindow::LABELS> $type
  * @property string $status
  * @property CarbonImmutable|null $recorded_at
  */
-#[Fillable(['date', 'type', 'status', 'recorded_at', 'lat', 'lng', 'accuracy_m', 'photo_path'])]
+#[Fillable(['date', 'type', 'status', 'recorded_at', 'lat', 'lng', 'accuracy_m', 'photo_path', 'method'])]
 class PrayerAttendance extends Model
 {
     protected function casts(): array

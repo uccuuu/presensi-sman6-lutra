@@ -122,8 +122,8 @@ class AppPageController extends Controller
                 'date' => $s->date->toDateString(),
                 'status' => $s->status,
                 'late_minutes' => $s->late_minutes,
-                'masuk' => $times->get($s->date->toDateString())?->firstWhere('type', 'masuk')?->recorded_at->format('H:i'),
-                'pulang' => $times->get($s->date->toDateString())?->firstWhere('type', 'pulang')?->recorded_at->format('H:i'),
+                ...collect(['masuk', 'pulang'])->mapWithKeys(fn (string $type) => [$type => ($record = $times->get($s->date->toDateString())?->firstWhere('type', $type))
+                    ? ['time' => $record->recorded_at->format('H:i'), 'method' => $record->method] : null])->all(),
             ])->values(),
         ]);
     }
@@ -157,11 +157,13 @@ class AppPageController extends Controller
         $user = $this->attendee($request);
 
         return Inertia::render('user/announcements', [
-            'announcements' => AnnouncementFeed::for($user)->limit(50)->get()->map(fn (Announcement $a) => [
+            'canCreate' => $user->can('announce'),
+            'announcements' => AnnouncementFeed::for($user)->with('author.roles')->limit(50)->get()->map(fn (Announcement $a) => [
                 'id' => $a->id,
                 'title' => $a->title,
                 'body' => $a->body,
                 'image' => $a->image,
+                'sender' => $a->sender(),
                 'target_type' => $a->target_type,
                 'created_at' => $a->created_at?->toIso8601String(),
             ]),

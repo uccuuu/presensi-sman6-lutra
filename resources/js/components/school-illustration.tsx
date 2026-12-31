@@ -89,16 +89,29 @@ function Boy() {
             <path
                 d="M24 39 L30 43 L27 46 Z M36 39 L30 43 L33 46 Z"
                 fill="#FFFFFF"
+                stroke="#E2DBCE"
+                strokeWidth=".35"
+                strokeLinejoin="round"
             />
-            {/* badge OSIS */}
+            {/* bendera merah putih di atas saku */}
+            <rect x="35.8" y="45.2" width="5" height="1.6" fill="#E0463F" />
             <rect
-                x="35.5"
-                y="46"
+                x="35.8"
+                y="46.800000000000004"
                 width="5"
                 height="1.6"
-                rx=".8"
-                fill="#E0463F"
+                fill="#FFFFFF"
             />
+            <rect
+                x="35.8"
+                y="45.2"
+                width="5"
+                height="3.2"
+                fill="none"
+                stroke="#D8D0C2"
+                strokeWidth=".35"
+            />
+            {/* badge OSIS di saku */}
             <rect
                 x="35.5"
                 y="49"
@@ -106,6 +119,14 @@ function Boy() {
                 height="6"
                 rx=".8"
                 fill="#2F2F33"
+            />
+            <rect
+                x="37.4"
+                y="50.4"
+                width="2.7"
+                height="3"
+                rx=".5"
+                fill="#E5B52F"
             />
             {/* ikat pinggang */}
             <rect x="16" y="76" width="29" height="3.5" fill="#2F2F33" />
@@ -115,19 +136,27 @@ function Boy() {
             <ellipse cx="30.5" cy="22" rx="11.5" ry="12.5" fill="#F6C09C" />
             <ellipse cx="19.5" cy="23" rx="2.2" ry="3" fill="#F3B48E" />
             <path
-                d="M18.5 23 Q14 12 21 7 Q26 2 33 4 Q41 3 44 10 Q46 15 42 20 Q40 15 35 15 Q33 12 29 14 Q25 13 22 17 Q20 19 20.5 23 Z"
+                d="M20.2 21.4 Q18.6 22.6 19.6 24.6"
+                stroke="#E39D79"
+                strokeWidth=".6"
+                fill="none"
+                strokeLinecap="round"
+            />
+            <path
+                d="M18.6 23 C16.2 14.5 19 7.6 25.6 4.8 C31.6 2.4 39.6 3.4 43.4 8.8 C46 12.8 45.2 17.6 42.2 20.6 C40 16.4 35.6 14.2 30.6 14.4 C25.6 14.6 21.6 17.4 20.6 21 C20.3 22 19.6 22.8 18.6 23 Z"
                 fill="#5A3A2C"
             />
-            <path d="M24 6 Q29 2 34 5 Q30 6 27 9 Z" fill="#6E4A3A" />
             <path
-                d="M20 13 Q22 9 26 10"
+                d="M25 7 C28.5 4.6 33 4.4 37 6 M23 11 C26 8.6 30 8 33.5 8.8"
                 stroke="#6E4A3A"
-                strokeWidth="1.5"
+                strokeWidth=".7"
                 fill="none"
                 strokeLinecap="round"
             />
             <ellipse cx="29" cy="23" rx="1.3" ry="1.8" fill="#2B2B33" />
             <ellipse cx="36.5" cy="23" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <circle cx="29.5" cy="22.3" r=".45" fill="#FFFFFF" />
+            <circle cx="37" cy="22.3" r=".45" fill="#FFFFFF" />
             <path
                 d="M27 19.5 L31 19 M35 19 L38.5 19.5"
                 stroke="#5A3A2C"
@@ -191,6 +220,24 @@ function Girl() {
             <path d="M17 42 Q31 37 45 42 L46 76 L16 76 Z" fill="#F4F0E8" />
             <path d="M17 42 Q11 50 12 66 L18 66 L20 50 Z" fill="#F4F0E8" />
             <path d="M45 42 Q51 50 50 66 L44 66 L42 50 Z" fill="#F4F0E8" />
+            {/* tali tas di bahu kanan */}
+            <path d="M42.6 43 L45 43.4 L46.2 64 L43.6 64 Z" fill="#2A3D5B" />
+            {/* jilbab */}
+            <path
+                d="M17 24 C15.6 11 21.8 4 31 4 C40.2 4 46.4 11 45 24 C45.2 28 45.6 32.4 46 36 C42 43.4 37 46.6 31 47 C25 46.6 20 43.4 16 36 C16.4 32.4 16.8 28 17 24 Z"
+                fill="#F1ECE3"
+            />
+            <path
+                d="M18 34 Q24 42 31 42 Q38 42 44 34 L45 40 Q38 48 31 48 Q24 48 17 40 Z"
+                fill="#E6DFD2"
+            />
+            <path
+                d="M24 6.4 C28 4.8 34 4.8 38 6.4"
+                stroke="#FFFFFF"
+                strokeWidth="1.1"
+                fill="none"
+                strokeLinecap="round"
+            />
             {/* buku */}
             <rect
                 x="17"
@@ -221,17 +268,34 @@ function Girl() {
                 fill="#F4F0E8"
             />
             <ellipse cx="35" cy="61.5" rx="3" ry="2.5" fill="#F3B48E" />
-            {/* badge OSIS */}
-            <rect x="37" y="45" width="5" height="1.6" rx=".8" fill="#E0463F" />
-            <rect x="37" y="48" width="5.5" height="6" rx=".8" fill="#2F2F33" />
-            {/* jilbab */}
-            <path
-                d="M17 24 Q15 4 31 4 Q47 4 45 24 L46 36 Q40 46 31 47 Q22 46 16 36 Z"
-                fill="#F1ECE3"
+            {/* bendera merah putih di atas saku */}
+            <rect x="37.2" y="47.8" width="5" height="1.6" fill="#E0463F" />
+            <rect x="37.2" y="49.4" width="5" height="1.6" fill="#FFFFFF" />
+            <rect
+                x="37.2"
+                y="47.8"
+                width="5"
+                height="3.2"
+                fill="none"
+                stroke="#D8D0C2"
+                strokeWidth=".35"
             />
-            <path
-                d="M18 34 Q24 42 31 42 Q38 42 44 34 L45 40 Q38 48 31 48 Q24 48 17 40 Z"
-                fill="#E6DFD2"
+            {/* badge OSIS di saku */}
+            <rect
+                x="37"
+                y="51.6"
+                width="5.5"
+                height="6"
+                rx=".8"
+                fill="#2F2F33"
+            />
+            <rect
+                x="38.4"
+                y="53"
+                width="2.7"
+                height="3"
+                rx=".5"
+                fill="#E5B52F"
             />
             {/* wajah */}
             <ellipse cx="31" cy="22" rx="9.5" ry="11" fill="#F6C09C" />
@@ -239,8 +303,16 @@ function Girl() {
                 d="M21.5 18 Q22 8 31 8 Q40 8 40.5 18 Q36 12 31 12 Q26 12 21.5 18 Z"
                 fill="#F1ECE3"
             />
+            <path
+                d="M21.6 17.6 Q26 12.2 31 12.2 Q36 12.2 40.4 17.6"
+                stroke="#E6DFD2"
+                strokeWidth=".6"
+                fill="none"
+            />
             <ellipse cx="27.5" cy="22.5" rx="1.3" ry="1.8" fill="#2B2B33" />
             <ellipse cx="34.5" cy="22.5" rx="1.3" ry="1.8" fill="#2B2B33" />
+            <circle cx="28" cy="21.8" r=".45" fill="#FFFFFF" />
+            <circle cx="35" cy="21.8" r=".45" fill="#FFFFFF" />
             <path
                 d="M25.5 19.3 L29 19 M33 19 L36.5 19.3"
                 stroke="#5A3A2C"

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\Role;
 use App\Models\Announcement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -10,19 +11,26 @@ use Illuminate\Database\Eloquent\Builder;
 class AnnouncementFeed
 {
     /**
-     * Enam pengumuman terakhir kiriman pengguna, untuk dilihat lagi atau dihapus.
+     * Pengumuman terakhir kiriman pengguna. Admin dan kepala sekolah melihat kiriman semua orang; yang boleh menghapus
+     * kiriman orang lain hanya admin.
      *
      * @return array<int, array<string, mixed>>
      */
     public static function sentBy(User $user): array
     {
-        return Announcement::where('author_id', $user->id)->latest()->limit(6)->get()
+        $isAdmin = $user->hasRole(Role::Admin->value);
+        $seesAll = $isAdmin || $user->hasRole(Role::KepalaSekolah->value);
+
+        return Announcement::with('author.roles')->when(! $seesAll, fn (Builder $query) => $query->where('author_id', $user->id))
+            ->latest()->limit($seesAll ? 30 : 6)->get()
             ->map(fn (Announcement $announcement) => [
                 'id' => $announcement->id,
                 'title' => $announcement->title,
                 'image' => $announcement->image,
                 'target' => $announcement->targetLabel(),
                 'date' => $announcement->created_at?->toDateString(),
+                'sender' => $seesAll ? $announcement->sender() : null,
+                'deletable' => $isAdmin || $announcement->author_id === $user->id,
             ])->all();
     }
 

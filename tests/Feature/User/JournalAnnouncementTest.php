@@ -92,7 +92,7 @@ class JournalAnnouncementTest extends TestCase
         $this->assertSame(1, Announcement::count());
     }
 
-    public function test_homeroom_teacher_and_coach_are_limited_to_their_own_groups()
+    public function test_teachers_announce_to_anyone_but_outside_coaches_only_to_their_own_members()
     {
         Notification::fake();
         $homeroom = $this->teacher(Role::WaliKelas);
@@ -102,8 +102,8 @@ class JournalAnnouncementTest extends TestCase
 
         $post($homeroom, 'kelas', $this->classA->id)->assertSessionHasNoErrors();
         Notification::assertSentTo($student, NewAnnouncement::class);
-        $post($homeroom, 'kelas', $this->classB->id)->assertForbidden();
-        $post($homeroom, 'semua', null)->assertForbidden();
+        $post($homeroom, 'kelas', $this->classB->id)->assertSessionHasNoErrors();
+        $post($homeroom, 'semua', null)->assertSessionHasNoErrors();
 
         $coach = User::factory()->create()->assignRole(Role::Pembina->value);
         $activity = Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler', 'coach_id' => $coach->id]);
@@ -112,6 +112,44 @@ class JournalAnnouncementTest extends TestCase
 
         $post($coach, 'kegiatan', $activity->id)->assertSessionHasNoErrors();
         $post($coach, 'kegiatan', $otherActivity->id)->assertForbidden();
+        $post($coach, 'semua', null)->assertForbidden();
+        $post($coach, 'kelas', $this->classA->id)->assertForbidden();
+        $post($homeroom, 'kegiatan', $otherActivity->id)->assertSessionHasNoErrors();
+    }
+
+    public function test_only_students_marked_as_osis_announce_and_everyone_sees_who_sent_it()
+    {
+        $osis = $this->student($this->classA)->assignRole(Role::Osis->value);
+        $osis->update(['name' => 'Andi Saputra']);
+        $student = $this->student($this->classB);
+        $activity = Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler', 'coach_id' => null]);
+        $post = fn (User $user, string $type, ?int $id = null) => $this->actingAs($user)->post(route('announcements.store'), ['target_type' => $type, 'target_id' => $id, 'title' => 'Class meeting', 'body' => 'Lomba antarkelas']);
+
+        $post($student, 'semua')->assertForbidden();
+        $this->actingAs($student)->get(route('announcements.create'))->assertForbidden();
+        $post($osis, 'kegiatan', $activity->id)->assertForbidden();
+        $this->actingAs($osis)->get(route('announcements.create'))->assertInertia(fn ($page) => $page
+            ->component('panel/announcements')->where('panel', false)->has('classes', 2)->has('activities', 0));
+        foreach (['semua' => null, 'jenjang' => 11, 'kelas' => $this->classB->id] as $type => $id) {
+            $post($osis, $type, $id)->assertSessionHasNoErrors();
+        }
+
+        $this->actingAs($student)->get(route('announcements.index'))->assertInertia(fn ($page) => $page
+            ->has('announcements', 3)->where('canCreate', false)
+            ->where('announcements.0.sender', ['name' => 'Andi Saputra', 'role' => 'OSIS']));
+        $this->assertStringStartsWith('Andi Saputra (OSIS): ', $student->notifications()->firstOrFail()->data['body']);
+
+        // Pengurus OSIS hanya menghapus kirimannya sendiri; admin melihat dan bisa menghapus semuanya.
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+        $post($admin, 'semua');
+        $this->actingAs($osis)->delete(route('announcements.destroy', Announcement::where('author_id', $admin->id)->firstOrFail()))->assertForbidden();
+        $this->actingAs($admin)->get(route('panel.announcements.index'))->assertInertia(fn ($page) => $page->has('sent', 4)->where('sent.0.deletable', true));
+        $this->actingAs($admin)->delete(route('announcements.destroy', Announcement::where('author_id', $osis->id)->firstOrFail()))->assertSessionHasNoErrors();
+
+        // Setelah izinnya dicabut ia tidak bisa mengirim lagi, tetapi pengumuman lamanya tetap berlabel OSIS.
+        $osis->removeRole(Role::Osis->value);
+        $post($osis->fresh() ?? $osis, 'semua')->assertForbidden();
+        $this->assertSame('OSIS', Announcement::where('author_id', $osis->id)->firstOrFail()->sender()['role']);
     }
 
     public function test_announcement_image_is_reencoded_and_only_visible_to_its_recipients()

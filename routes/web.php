@@ -75,6 +75,7 @@ Route::middleware(['auth'])->group(function () {
     Route::put('jurnal/{journal}', [JournalController::class, 'update'])->name('journals.update');
     Route::delete('jurnal/{journal}', [JournalController::class, 'destroy'])->name('journals.destroy');
     Route::post('pengumuman', [AnnouncementController::class, 'store'])->middleware('throttle:10,1')->name('announcements.store');
+    Route::get('pengumuman/buat', [PanelAnnouncementController::class, 'create'])->name('announcements.create');
     Route::get('pengumuman/{announcement}/gambar', [AnnouncementController::class, 'image'])->name('announcements.image');
     Route::delete('pengumuman/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
@@ -169,6 +170,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('panel/pengaturan/kartu-pelajar/{part}', [CardImageController::class, 'destroy'])->whereIn('part', ['ttd', 'stempel'])->name('panel.settings.card-image.destroy');
     Route::get('kartu-pelajar/{part}', [CardImageController::class, 'show'])->whereIn('part', ['ttd', 'stempel'])->name('school-card.image');
     Route::put('panel/pengaturan/waktu-sholat', [SchoolSettingsController::class, 'updatePrayerWindows'])->name('panel.settings.prayer-windows');
+    Route::put('panel/pengaturan/kode-qr', [SchoolSettingsController::class, 'updateQrCode'])->name('panel.settings.qr-code.update');
+    Route::delete('panel/pengaturan/kode-qr', [SchoolSettingsController::class, 'destroyQrCode'])->name('panel.settings.qr-code.destroy');
     Route::get('panel/kalender', [SchoolSettingsController::class, 'calendar'])->name('panel.calendar.index');
     Route::post('panel/kalender', [SchoolSettingsController::class, 'storeCalendarEvent'])->name('panel.calendar.store');
     Route::delete('panel/kalender/{event}', [SchoolSettingsController::class, 'destroyCalendarEvent'])->name('panel.calendar.destroy');

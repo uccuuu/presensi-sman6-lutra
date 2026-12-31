@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
 import { format } from 'date-fns';
+import jsQR from 'jsqr';
 import { id } from 'date-fns/locale';
 import 'leaflet/dist/leaflet.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -43,8 +44,8 @@ type Props = {
 };
 
 /**
- * Alur presensi di lokasi (PU-04 layar 2 sampai 5): cari lokasi, cek area, swafoto, kirim.
- * Pengecekan di perangkat hanya panduan; server memeriksa ulang lokasi, akurasi, dan perangkat.
+ * Alur presensi di lokasi (PU-04 layar 2 sampai 5): cari lokasi, cek area, lalu swafoto atau pindai kode QR sekolah, kirim.
+ * Pengecekan di perangkat hanya panduan; server memeriksa ulang lokasi, akurasi, perangkat, dan kode QR.
  */
 export function OnSiteCapture({
     title,
@@ -56,7 +57,8 @@ export function OnSiteCapture({
 }: Props) {
     const [fix, setFix] = useState<Fix | null>(null);
     const [geoError, setGeoError] = useState<string | null>(null);
-    const [step, setStep] = useState<'map' | 'selfie'>('map');
+    const [step, setStep] = useState<'map' | 'selfie' | 'qr'>('map');
+    const qrEnabled = usePage().props.qrAttendance;
     const [result, setResult] = useState<Outcome | null>(null);
     const [confirming, setConfirming] = useState(false);
     const [watchKey, setWatchKey] = useState(0);
@@ -120,53 +122,68 @@ export function OnSiteCapture({
         );
     }
 
+    const submit = (
+        proof: { photo: File } | { qr_code: string },
+        setBusy: (busy: boolean) => void,
+    ) => {
+        if (!fix) {
+            return;
+        }
+        setBusy(true);
+        router.post(
+            url,
+            {
+                ...data,
+                lat: String(fix.lat),
+                lng: String(fix.lng),
+                accuracy: String(fix.accuracy),
+                ...proof,
+            },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: (page) => {
+                    const flash = (page.flash ?? {}) as {
+                        attendance?: { time: string; status: string };
+                    };
+                    setResult({
+                        ok: true,
+                        time:
+                            flash.attendance?.time ??
+                            new Date().toTimeString().slice(0, 5),
+                        status: flash.attendance?.status ?? 'hadir',
+                    });
+                },
+                onError: (errors) =>
+                    setResult({
+                        ok: false,
+                        message:
+                            errors.attendance ??
+                            errors.photo ??
+                            errors.qr_code ??
+                            Object.values(errors)[0] ??
+                            'Gagal mengirim presensi.',
+                    }),
+                onFinish: () => setBusy(false),
+            },
+        );
+    };
+
     if (step === 'selfie' && fix) {
         return (
             <Selfie
                 fix={fix}
                 onBack={() => setStep('map')}
-                onSubmit={(photo, setBusy) => {
-                    setBusy(true);
-                    router.post(
-                        url,
-                        {
-                            ...data,
-                            lat: String(fix.lat),
-                            lng: String(fix.lng),
-                            accuracy: String(fix.accuracy),
-                            photo,
-                        },
-                        {
-                            forceFormData: true,
-                            preserveScroll: true,
-                            onSuccess: (page) => {
-                                const flash = (page.flash ?? {}) as {
-                                    attendance?: {
-                                        time: string;
-                                        status: string;
-                                    };
-                                };
-                                setResult({
-                                    ok: true,
-                                    time:
-                                        flash.attendance?.time ??
-                                        new Date().toTimeString().slice(0, 5),
-                                    status: flash.attendance?.status ?? 'hadir',
-                                });
-                            },
-                            onError: (errors) =>
-                                setResult({
-                                    ok: false,
-                                    message:
-                                        errors.attendance ??
-                                        errors.photo ??
-                                        Object.values(errors)[0] ??
-                                        'Gagal mengirim presensi.',
-                                }),
-                            onFinish: () => setBusy(false),
-                        },
-                    );
-                }}
+                onSubmit={(photo, setBusy) => submit({ photo }, setBusy)}
+            />
+        );
+    }
+
+    if (step === 'qr' && fix) {
+        return (
+            <QrScan
+                onBack={() => setStep('map')}
+                onCode={(code, setBusy) => submit({ qr_code: code }, setBusy)}
             />
         );
     }
@@ -289,10 +306,21 @@ export function OnSiteCapture({
             </div>
 
             {fix && accurate && inside ? (
-                <Button className="w-full" onClick={() => setConfirming(true)}>
-                    <Icon name="photo_camera" />
-                    Absen sekarang
-                </Button>
+                <div className="grid gap-2 min-[400px]:grid-cols-2">
+                    <Button
+                        className={qrEnabled ? '' : 'min-[400px]:col-span-2'}
+                        onClick={() => setConfirming(true)}
+                    >
+                        <Icon name="photo_camera" />
+                        {qrEnabled ? 'Absen dengan foto' : 'Absen sekarang'}
+                    </Button>
+                    {qrEnabled && (
+                        <Button variant="outline" onClick={() => setStep('qr')}>
+                            <Icon name="qr_code_scanner" />
+                            Pindai kode QR
+                        </Button>
+                    )}
+                </div>
             ) : (
                 <Button
                     variant="outline"
@@ -668,6 +696,155 @@ function Selfie({
                 >
                     <Icon name="photo_camera" />
                     Ambil foto
+                </Button>
+            )}
+            <Button
+                variant="ghost"
+                className="w-full"
+                disabled={busy}
+                onClick={onBack}
+            >
+                Kembali ke peta
+            </Button>
+        </div>
+    );
+}
+
+const QR_PREFIX = 'SIMANEM:';
+
+/**
+ * Pindai kode QR presensi yang ditempel sekolah dengan kamera belakang. Isi kode dicocokkan server;
+ * di sini hanya ditolak bila jelas bukan kode SIMANEM, supaya pengguna langsung tahu salah pindai.
+ */
+function QrScan({
+    onBack,
+    onCode,
+}: {
+    onBack: () => void;
+    onCode: (code: string, setBusy: (busy: boolean) => void) => void;
+}) {
+    const video = useRef<HTMLVideoElement>(null);
+    const [stream, setStream] = useState<MediaStream | null>(null);
+    const [cameraError, setCameraError] = useState(false);
+    const [wrongCode, setWrongCode] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const found = useRef(false);
+    // Fungsi kirim berganti tiap render; pemindai cukup memakai yang terbaru tanpa menyalakan ulang kamera.
+    const send = useRef(onCode);
+    useEffect(() => {
+        send.current = onCode;
+    }, [onCode]);
+
+    const start = useCallback(async () => {
+        setCameraError(false);
+        try {
+            setStream(
+                await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'environment' },
+                    audio: false,
+                }),
+            );
+        } catch {
+            setCameraError(true);
+        }
+    }, []);
+
+    useEffect(() => {
+        void start();
+    }, [start]);
+
+    useEffect(
+        () => () => stream?.getTracks().forEach((track) => track.stop()),
+        [stream],
+    );
+
+    useEffect(() => {
+        const v = video.current;
+        if (!v || !stream) {
+            return;
+        }
+        v.srcObject = stream;
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        // Empat kali per detik cukup untuk memindai dan hemat baterai.
+        const timer = window.setInterval(() => {
+            if (found.current || !ctx || !v.videoWidth) {
+                return;
+            }
+            const scale = Math.min(1, 640 / v.videoWidth);
+            canvas.width = Math.round(v.videoWidth * scale);
+            canvas.height = Math.round(v.videoHeight * scale);
+            ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+            const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const code = jsQR(frame.data, frame.width, frame.height)?.data;
+            if (!code) {
+                return;
+            }
+            if (!code.startsWith(QR_PREFIX)) {
+                setWrongCode(true);
+
+                return;
+            }
+            found.current = true;
+            stream.getTracks().forEach((track) => track.stop());
+            send.current(code, setBusy);
+        }, 250);
+
+        return () => window.clearInterval(timer);
+    }, [stream]);
+
+    return (
+        <div className="flex flex-col gap-3">
+            <p className="text-sm font-medium text-muted-foreground">
+                Arahkan kamera ke kode QR presensi yang tertempel di sekolah.
+            </p>
+            <div className="relative mx-auto aspect-square w-full max-w-[min(28rem,50svh)] overflow-hidden rounded-lg bg-navy">
+                {cameraError ? (
+                    <div className="flex size-full flex-col items-center justify-center gap-2 p-6 text-center text-primary-foreground">
+                        <Icon name="qr_code_scanner" className="text-4xl" />
+                        <p className="text-label-lg">
+                            Kamera tidak bisa dibuka
+                        </p>
+                        <p className="text-sm font-medium opacity-80">
+                            Izinkan akses kamera untuk situs ini di pengaturan
+                            peramban, lalu coba lagi.
+                        </p>
+                    </div>
+                ) : (
+                    <>
+                        <video
+                            ref={video}
+                            autoPlay
+                            playsInline
+                            muted
+                            className="size-full object-cover"
+                        />
+                        {/* Bingkai bidik: kotak tengah tempat kode QR diarahkan. */}
+                        <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-[18%] rounded-lg border-4 border-yellow"
+                        />
+                        {busy && (
+                            <span className="absolute inset-0 flex items-center justify-center bg-navy/60 text-white">
+                                <Spinner className="size-8" />
+                            </span>
+                        )}
+                    </>
+                )}
+            </div>
+            {wrongCode && !busy && (
+                <p
+                    role="alert"
+                    className="rounded-md bg-status-perhatian px-3 py-2 text-sm font-medium text-on-status-perhatian"
+                >
+                    Kode ini bukan kode QR presensi SIMANEM. Cari kode QR
+                    berlogo sekolah.
+                </p>
+            )}
+            {cameraError && (
+                <Button className="w-full" onClick={() => void start()}>
+                    <Icon name="refresh" />
+                    Coba buka kamera lagi
                 </Button>
             )}
             <Button

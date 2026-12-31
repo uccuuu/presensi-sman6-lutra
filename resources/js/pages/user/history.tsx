@@ -3,11 +3,19 @@ import { format, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { useState } from 'react';
 import { Icon } from '@/components/icon';
-import { EmptyState, longDate, StatusChip } from '@/components/user/ui';
+import {
+    EmptyState,
+    longDate,
+    MethodChip,
+    StatusChip,
+} from '@/components/user/ui';
+import type { AttendanceMethod } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { currentMonthWita } from '@/lib/date';
 import { history } from '@/routes';
 import type { AttendanceStatus } from '@/types/app';
+
+type Check = { time: string; method: AttendanceMethod };
 
 type Props = {
     month: string;
@@ -21,8 +29,8 @@ type Props = {
         date: string;
         status: AttendanceStatus;
         late_minutes: number | null;
-        masuk: string | null;
-        pulang: string | null;
+        masuk: Check | null;
+        pulang: Check | null;
     }[];
 };
 
@@ -37,8 +45,8 @@ function shiftMonth(month: string, n: number): string {
 // Jam yang tidak ada tidak ditulis, agar baris tidak penuh tanda kosong.
 function times(day: Props['days'][number]): string {
     const parts = [
-        day.masuk && `Masuk ${day.masuk}`,
-        day.pulang && `Pulang ${day.pulang}`,
+        day.masuk && `Masuk ${day.masuk.time}`,
+        day.pulang && `Pulang ${day.pulang.time}`,
         day.late_minutes && `terlambat ${day.late_minutes} menit`,
     ].filter(Boolean);
 
@@ -170,7 +178,16 @@ export default function History({ month, summary, days }: Props) {
                                         {times(day)}
                                     </p>
                                 </div>
-                                <StatusChip status={day.status} />
+                                <div className="flex shrink-0 flex-col items-end gap-1">
+                                    <StatusChip status={day.status} />
+                                    <MethodChip
+                                        method={
+                                            day.masuk?.method ??
+                                            day.pulang?.method ??
+                                            null
+                                        }
+                                    />
+                                </div>
                             </li>
                         ))}
                     </ul>

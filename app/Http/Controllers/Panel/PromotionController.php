@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\PromotionClass;
@@ -268,6 +269,7 @@ class PromotionController extends Controller
         $student->update(['school_class_id' => $classId, 'status' => $status]);
         if ($status !== 'aktif') {
             User::whereKey($student->user_id)->update(['is_active' => false]);
+            $student->user?->removeRole(Role::Osis->value);
         }
     }
 }

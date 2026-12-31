@@ -51,7 +51,7 @@ class AttendanceController extends Controller
             $fail('Belum jam pulang. Ajukan cepat pulang bila perlu pulang lebih awal.');
         }
 
-        $path = OnSiteCheck::storePhoto($data['photo']);
+        $proof = OnSiteCheck::proof($data);
 
         try {
             $user->attendances()->create([
@@ -62,10 +62,10 @@ class AttendanceController extends Controller
                 'lng' => $data['lng'],
                 'accuracy_m' => $data['accuracy'],
                 'distance_to_edge_m' => $distance,
-                'photo_path' => $path,
+                ...$proof,
             ]);
         } catch (UniqueConstraintViolationException) {
-            Storage::disk('local')->delete($path); // dua permintaan bersamaan: yang kedua dibatalkan
+            Storage::disk('local')->delete((string) $proof['photo_path']); // dua permintaan bersamaan: yang kedua dibatalkan
             $fail('Anda sudah absen '.$data['type'].' hari ini.');
         }
 
