@@ -117,8 +117,8 @@ class ReportController extends Controller
         if (! $disk->exists(ScheduleSheet::RECAP)) {
             return $this->failure('Cetakan rekap KBM belum ada. Impor file jadwal dari Waka (yang memuat sheet R-HD) di Jadwal pelajaran dulu.');
         }
-        $template = $disk->path(ScheduleSheet::RECAP);
         $end = $to->min(today());
+        $template = $disk->path(ScheduleSheet::recapFor($end));
         $teachers = Teacher::with('user')->whereNotNull('code')->get();
         $counts = TeachingReport::counts($teachers, $from, $to);
         $byCode = $teachers->keyBy('code');
@@ -246,7 +246,7 @@ class ReportController extends Controller
             'guru' => ['Presensi Guru', 'nip', AttendanceReport::STAFF, AttendanceReport::rows($this->byRole(Role::Guru), $from, $to, 'nip')],
             'pegawai' => ['Presensi Tenaga Kependidikan', 'nip', AttendanceReport::STAFF, AttendanceReport::rows($this->byRole(Role::Pegawai), $from, $to, 'nip')],
             'kbm' => ['Kehadiran Guru dalam KBM', 'kode', TeachingReport::COLUMNS, TeachingReport::rows(
-                Teacher::with('user')->whereHas('user', fn ($q) => $q->where('is_active', true))->has('schedules')
+                Teacher::with('user', 'schedules:id,teacher_id')->where(fn ($q) => $q->has('schedules')->orHas('pastSchedules'))
                     ->orderByRaw('code is null')->orderBy('code')->get(),
                 $from, $to,
             )],

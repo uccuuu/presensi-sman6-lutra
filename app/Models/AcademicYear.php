@@ -2,11 +2,16 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * @property CarbonImmutable $starts_on
+ * @property CarbonImmutable $ends_on
+ */
 #[Fillable(['name', 'starts_on', 'ends_on', 'is_active'])]
 class AcademicYear extends Model
 {
