@@ -218,4 +218,31 @@ class PromotionTest extends TestCase
         $this->actingAs($this->admin)->get(route('panel.promotions.edit', $row))
             ->assertInertia(fn ($page) => $page->component('panel/promotion-class')->where('promotion.class', 'X-1'));
     }
+
+    public function test_last_years_classes_can_still_be_reported_after_promotion()
+    {
+        $up = $this->student($this->x1, '0070000001');
+        $graduate = $this->student($this->xii, '0070000002');
+        foreach ([$up, $graduate] as $student) {
+            $student->user?->dailyStatuses()->create(['date' => '2027-03-01', 'status' => 'hadir']);
+        }
+        $this->actingAs($this->admin)->post(route('panel.promotions.open'), ['to_year_id' => $this->new->id, 'mapping' => [
+            $this->x1->id => ['next_class_id' => $this->xi1->id, 'repeat_class_id' => $this->x1new->id], $this->xii->id => ['next_class_id' => null, 'repeat_class_id' => null]]])->assertSessionHasNoErrors();
+        foreach ([[$this->x1, $up, 'naik'], [$this->xii, $graduate, 'lulus']] as [$class, $student, $decision]) {
+            $this->actingAs($this->admin)->put(route('promotions.decide', PromotionClass::where('school_class_id', $class->id)->firstOrFail()),
+                ['decisions' => [['student_id' => $student->id, 'decision' => $decision]]])->assertSessionHasNoErrors();
+        }
+        $this->actingAs($this->admin)->post(route('panel.promotions.process'))->assertSessionHasNoErrors();
+        $this->travelTo('2027-08-02 08:00');
+
+        $query = ['group' => 'kelas', 'year' => $this->old->id, 'from' => '2026-07-13', 'to' => '2027-06-30'];
+        $this->actingAs($this->admin)->get(route('panel.reports.index', [...$query, 'scope' => 'semua']))->assertInertia(fn ($page) => $page
+            ->where('title', 'Rekap Presensi Siswa Semua Kelas (2026/2027)')->has('classes', 2)->has('years', 2)
+            ->where('rows.0.1', 'X-1')->where('rows.1.1', 'XII-1')->where('people', 2));
+        $this->actingAs($this->admin)->get(route('panel.reports.index', [...$query, 'school_class_id' => $this->x1->id]))->assertInertia(fn ($page) => $page
+            ->where('title', 'Rekap Presensi Siswa Kelas X-1 (2026/2027)')->where('year', $this->old->id)->where('rows.0.1', $up->user?->name));
+        // Tanpa pilihan tahun: tahun ajaran yang aktif.
+        $this->actingAs($this->admin)->get(route('panel.reports.index', ['group' => 'kelas', 'scope' => 'semua']))->assertInertia(fn ($page) => $page
+            ->where('people', 1)->where('rows.0.1', 'XI-1'));
+    }
 }

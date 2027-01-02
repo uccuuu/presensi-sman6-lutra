@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Models\Activity;
 use App\Models\ActivityAttendance;
+use App\Models\ActivitySession;
 use App\Models\Attendance;
+use App\Models\CalendarEvent;
 use App\Models\DailyStatus;
 use App\Models\PrayerAttendance;
 use App\Models\User;
@@ -111,19 +113,28 @@ class AttendanceReport
     }
 
     /**
-     * Sesi tanpa catatan presensi dihitung alpa.
+     * Sesi yang sudah selesai tanpa catatan presensi dihitung alpa, kecuali jatuh di hari libur dan tidak ada yang hadir.
+     * Siswa yang sudah lulus, pindah, atau keluar dihitung sampai hari terakhirnya di sekolah.
      *
      * @param  Collection<int, User>  $students  anggota kegiatan, dengan relasi student
      * @return array<int, array<string, int|float|string|null>>
      */
     public static function activityRows(Activity $activity, Collection $students, CarbonInterface $from, CarbonInterface $to): array
     {
-        $sessionIds = $activity->sessions()->whereBetween('date', [$from->toDateString(), $to->toDateString()])->pluck('id');
-        $records = ActivityAttendance::whereIn('activity_session_id', $sessionIds)->get()->groupBy('student_id');
+        $range = [$from->toDateString(), $to->toDateString()];
+        $holidays = CalendarEvent::holidays()->whereBetween('date', $range)->get()->map(fn (CalendarEvent $event) => $event->date->toDateString())->all();
+        $sessions = $activity->sessions()->whereBetween('date', $range)->withCount('attendances')->get()
+            ->filter(fn (ActivitySession $session) => (int) $session->getAttribute('attendances_count') > 0
+                || (! in_array($session->date->toDateString(), $holidays, true) && $session->date->toDateString().' '.$session->ends_at <= now()->toDateTimeString()));
+        $records = ActivityAttendance::whereIn('activity_session_id', $sessions->pluck('id'))->get()->groupBy('student_id');
+        $lastDays = DailyStatus::whereIn('user_id', $students->where('student.status', '!=', 'aktif')->pluck('id'))->toBase()
+            ->selectRaw('user_id, max(date) as last_day')->groupBy('user_id')->pluck('last_day', 'user_id');
+        $lastDayOf = $students->mapWithKeys(fn (User $user) => [$user->student->id ?? 0 => isset($lastDays[$user->id]) ? substr((string) $lastDays[$user->id], 0, 10) : null]);
 
-        return self::perStudent($students, function (int $studentId) use ($records, $sessionIds) {
+        return self::perStudent($students, function (int $studentId) use ($records, $sessions, $lastDayOf) {
             $mine = $records->get($studentId, collect());
-            $counts = ['sesi' => $sessionIds->count()];
+            $last = $lastDayOf[$studentId];
+            $counts = ['sesi' => $last ? $sessions->filter(fn (ActivitySession $session) => $session->date->toDateString() <= $last)->count() : $sessions->count()];
             foreach (['hadir', 'izin', 'sakit'] as $status) {
                 $counts[$status] = $mine->where('status', $status)->count();
             }

@@ -179,8 +179,7 @@ class TeacherPageController extends Controller
             default => [now()->startOfMonth(), now()],
         };
 
-        $students = $this->students($class);
-        $users = User::whereIn('id', $students->pluck('user_id'))->with('student')->orderBy('name')->get();
+        $users = $class->membersDuring($from, $to);
         $daily = collect(AttendanceReport::rows($users, $from, $to, 'nisn'))->keyBy('nisn');
         $prayers = collect(AttendanceReport::prayerRows($users, $from, $to))->keyBy('nisn');
 
