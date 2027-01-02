@@ -44,7 +44,7 @@ class DashboardController extends Controller
 
         $groups = collect(self::GROUPS)->map(function (Role $role) use ($today) {
             $members = User::role($role->value)->where('is_active', true);
-            $counts = DailyStatus::whereDate('date', $today)
+            $counts = DailyStatus::where('date', $today)
                 ->whereIn('user_id', (clone $members)->select('id'))
                 ->selectRaw('status, count(*) as total')
                 ->groupBy('status')
@@ -63,12 +63,12 @@ class DashboardController extends Controller
             'groups' => $groups,
             'pending_leave_requests' => LeaveRequest::decidedByAdmin()->where('status', 'menunggu')->count(),
             'pending_student_leaves' => LeaveRequest::whereHas('user.student.schoolClass.homeroomTeacher')->where('status', 'menunggu')->count(),
-            'late_today' => DailyStatus::whereDate('date', $today)->where('status', 'terlambat')
+            'late_today' => DailyStatus::where('date', $today)->where('status', 'terlambat')
                 ->with('user:id,name')->orderByDesc('late_minutes')->limit(5)->get()
                 ->map(fn (DailyStatus $status) => ['user_id' => $status->user_id, 'name' => $status->user->name ?? '', 'minutes' => (int) $status->late_minutes])
                 ->values(),
             'week' => $this->week(),
-            'absent_today' => DailyStatus::whereDate('date', $today)->where('status', 'alpa')
+            'absent_today' => DailyStatus::where('date', $today)->where('status', 'alpa')
                 ->with('user:id,name')->limit(20)->get()
                 ->map(fn (DailyStatus $status) => ['user_id' => $status->user_id, 'name' => $status->user->name ?? ''])
                 ->values(),
@@ -83,8 +83,7 @@ class DashboardController extends Controller
      */
     private function week(): array
     {
-        return DailyStatus::whereDate('date', '>', today()->subDays(7)->toDateString())
-            ->whereDate('date', '<=', today()->toDateString())
+        return DailyStatus::whereBetween('date', [today()->subDays(6)->toDateString(), today()->toDateString()])
             ->selectRaw("date, count(*) as total, sum(case when status in ('hadir','terlambat','cepat_pulang') then 1 else 0 end) as present")
             ->groupBy('date')->orderBy('date')->toBase()->get()
             ->map(fn (object $row): array => [

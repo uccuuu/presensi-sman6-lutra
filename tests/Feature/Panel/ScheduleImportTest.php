@@ -4,6 +4,7 @@ namespace Tests\Feature\Panel;
 
 use App\Enums\Role;
 use App\Models\AcademicYear;
+use App\Models\PastSchedule;
 use App\Models\Schedule;
 use App\Models\SchoolClass;
 use App\Models\Subject;
@@ -13,6 +14,7 @@ use App\Support\ScheduleSheet;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use OpenSpout\Reader\XLSX\Reader;
@@ -57,9 +59,9 @@ class ScheduleImportTest extends TestCase
         return new UploadedFile($path, 'jadwal.xlsx', null, null, true);
     }
 
-    private function import(UploadedFile $file): TestResponse
+    private function import(UploadedFile $file, ?string $from = null): TestResponse
     {
-        return $this->actingAs($this->admin)->post(route('panel.schedules.import'), ['file' => $file]);
+        return $this->actingAs($this->admin)->post(route('panel.schedules.import'), ['file' => $file, 'starts_on' => $from]);
     }
 
     public function test_waka_file_sets_codes_classes_homerooms_schedule_and_times()
@@ -97,6 +99,40 @@ class ScheduleImportTest extends TestCase
         $this->assertDatabaseHas('schedules', ['school_class_id' => $x->id, 'day' => 5, 'period' => 2, 'subject_id' => Subject::where('name', 'Ekonomi')->value('id'), 'starts_at' => '08:10:00']);
         Storage::disk('local')->assertExists(ScheduleSheet::STORED);
         $this->assertSame(5, Schedule::count()); // 4 baru + jadwal XII-1 yang tidak ada di berkas
+    }
+
+    public function test_new_semester_keeps_the_old_lessons_and_unchanged_ones()
+    {
+        $this->travelTo('2027-02-02 08:00');
+        $this->teacher('Rina', 1);
+        $this->teacher('Budi', 2);
+        $this->class('X-1', 10);
+        $teachers = [['code' => 1, 'name' => 'Rina', 'subjects' => [10 => 'KIMIA']], ['code' => 2, 'name' => 'Budi', 'subjects' => [10 => 'FISIKA']]];
+        $file = fn (array $grid) => $this->file(['classes' => [10 => ['X-1']], 'teachers' => $teachers, 'grid' => [1 => $grid], 'times' => [1 => [1 => ['07.30', '08.10'], 2 => ['08.10', '08.50'], 3 => ['08.50', '09.30']]]]);
+        $this->import($file([1 => ['X-1' => 1], 2 => ['X-1' => 1], 3 => ['X-1' => 2]]), '2026-07-13')->assertSessionHasNoErrors();
+        $kept = Schedule::where('period', 1)->firstOrFail();
+
+        // Semester baru mulai 1 Februari: jam ke-2 pindah ke Budi, jam ke-3 dihapus. Diunggah dua kali, hasilnya sama.
+        foreach ([1, 2] as $_) {
+            $this->import($file([1 => ['X-1' => 1], 2 => ['X-1' => 2]]), '2027-02-01')->assertSessionHasNoErrors();
+        }
+        $this->assertSame('2026-07-13', $kept->fresh()?->starts_on?->toDateString());
+        $this->assertSame('2027-02-01', Schedule::where('period', 2)->firstOrFail()->starts_on?->toDateString());
+        $this->assertSame([[2, '2026-07-13', '2027-01-31'], [3, '2026-07-13', '2027-01-31']], PastSchedule::orderBy('period')->get()
+            ->map(fn (PastSchedule $row) => [$row->period, $row->starts_on?->toDateString(), $row->ended_on->toDateString()])->all());
+    }
+
+    public function test_recap_print_follows_the_schedule_of_that_time()
+    {
+        $disk = Storage::disk('local');
+        $disk->put(ScheduleSheet::RECAP, 'ganjil');
+        ScheduleSheet::retireRecap(Carbon::parse('2027-02-01'));
+        $disk->put(ScheduleSheet::RECAP, 'genap');
+        ScheduleSheet::retireRecap(Carbon::parse('2027-02-01')); // berkas genap diunggah ulang
+        $read = fn (string $date) => $disk->get(ScheduleSheet::recapFor(Carbon::parse($date)));
+        $this->assertSame(['ganjil', 'ganjil', 'genap'], [$read('2026-12-31'), $read('2027-01-31'), $read('2027-02-01')]);
+        ScheduleSheet::retireRecap(Carbon::parse('2027-01-11')); // tanggal berlakunya dimajukan
+        $this->assertSame(['ganjil', 'genap'], [$read('2027-01-10'), $read('2027-01-11')]);
     }
 
     public function test_one_wrong_entry_cancels_the_whole_import()

@@ -60,12 +60,50 @@ type Schedule = {
     teacher: string;
 };
 
+type Effective = { min: string; max: string; default: string };
+
+/** Tanggal perubahan mulai berlaku: rekap KBM sebelum tanggal ini tetap memakai jadwal lama. */
+function EffectiveDate({
+    id,
+    range,
+    error,
+    onChange,
+}: {
+    id: string;
+    range: Effective;
+    error?: string;
+    onChange?: (date: string) => void;
+}) {
+    return (
+        <div className="grid gap-2">
+            <Field id={id} label="Berlaku mulai" error={error}>
+                <Input
+                    id={id}
+                    name="starts_on"
+                    type="date"
+                    min={range.min}
+                    max={range.max}
+                    defaultValue={range.default}
+                    onChange={(event) => onChange?.(event.target.value)}
+                    required
+                />
+            </Field>
+            <p className="text-sm font-medium text-muted-foreground">
+                Rekap KBM sebelum tanggal ini tetap memakai jadwal lama. Kalau
+                hanya membetulkan salah isi, pilih tanggal jadwal itu sebenarnya
+                mulai.
+            </p>
+        </div>
+    );
+}
+
 /** Jadwal pelajaran per kelas (PA-11, FR-DATA-02). */
 export default function Schedules({
     year,
     classes,
     classId,
     schedules,
+    effective,
     subjects,
     teachers,
 }: {
@@ -73,6 +111,8 @@ export default function Schedules({
     classes: Option[];
     classId: number | null;
     schedules: Schedule[];
+    /** Batas dan bawaan tanggal mulai berlaku. */
+    effective: Effective;
     subjects: Option[];
     teachers: Option[];
 }) {
@@ -85,6 +125,13 @@ export default function Schedules({
     const [removingSubject, setRemovingSubject] = useState<Option | null>(null);
     const [importing, setImporting] = useState(false);
     const [removing, setRemoving] = useState<Schedule | null>(null);
+    const [removeFrom, setRemoveFrom] = useState(effective.default);
+    const [removeError, setRemoveError] = useState<string>();
+    const askRemove = (item: Schedule) => {
+        setRemoveFrom(effective.default);
+        setRemoveError(undefined);
+        setRemoving(item);
+    };
     const className = classes.find((item) => item.id === classId)?.name;
     const rows = schedules.filter((item) => item.day === day);
 
@@ -224,7 +271,7 @@ export default function Schedules({
                                 />
                                 <DeleteButton
                                     label={`Hapus jam ke-${item.period}`}
-                                    onClick={() => setRemoving(item)}
+                                    onClick={() => askRemove(item)}
                                 />
                             </li>
                         ))}
@@ -272,7 +319,7 @@ export default function Schedules({
                                     />
                                     <DeleteButton
                                         label={`Hapus jam ke-${item.period}`}
-                                        onClick={() => setRemoving(item)}
+                                        onClick={() => askRemove(item)}
                                     />
                                 </td>
                             </tr>
@@ -433,6 +480,11 @@ export default function Schedules({
                                         ))}
                                     </Select>
                                 </Field>
+                                <EffectiveDate
+                                    id="starts_on"
+                                    range={effective}
+                                    error={errors.starts_on}
+                                />
                                 <FormActions
                                     processing={processing}
                                     onCancel={() => setEditing(null)}
@@ -533,6 +585,31 @@ export default function Schedules({
                 fileLabel="Pilih berkas jadwal dari Waka"
                 accept=".xlsx"
                 hint=".xlsx, paling besar 5 MB"
+            >
+                {(errors) => (
+                    <EffectiveDate
+                        id="import_starts_on"
+                        range={effective}
+                        error={errors.starts_on}
+                    />
+                )}
+            </FileImportDialog>
+
+            <ConfirmDialog
+                open={removingSubject !== null}
+                title={`Hapus mata pelajaran ${removingSubject?.name ?? ''}?`}
+                description="Mata pelajaran yang masih ada di jadwal tidak bisa dihapus."
+                confirm="Hapus"
+                destructive
+                onCancel={() => setRemovingSubject(null)}
+                onConfirm={() =>
+                    removingSubject &&
+                    router.delete(destroySubject.url(removingSubject.id), {
+                        preserveScroll: true,
+                        preserveState: true,
+                        onFinish: () => setRemovingSubject(null),
+                    })
+                }
             />
 
             <ConfirmDialog
@@ -562,11 +639,21 @@ export default function Schedules({
                 onConfirm={() =>
                     removing &&
                     router.delete(destroy.url(removing.id), {
+                        data: { starts_on: removeFrom },
                         preserveScroll: true,
-                        onFinish: () => setRemoving(null),
+                        preserveState: true,
+                        onSuccess: () => setRemoving(null),
+                        onError: (errors) => setRemoveError(errors.starts_on),
                     })
                 }
-            />
+            >
+                <EffectiveDate
+                    id="remove_starts_on"
+                    range={effective}
+                    error={removeError}
+                    onChange={setRemoveFrom}
+                />
+            </ConfirmDialog>
         </UserLayout>
     );
 }

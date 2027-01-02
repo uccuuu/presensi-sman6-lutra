@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\PromotionClass;
@@ -126,7 +127,7 @@ class PromotionController extends Controller
             $class->homeroomTeacher?->user?->notify(new PromotionOpened($class, $toYear->name));
         }
 
-        return $this->saved($request, "Kenaikan kelas ke tahun ajaran {$toYear->name} dibuka");
+        return $this->recorded($request, 'kelas', "Kenaikan kelas ke tahun ajaran {$toYear->name} dibuka");
     }
 
     /** Wali kelas (atau admin untuk kelas tanpa wali) menyimpan keputusan seluruh siswa sekaligus, lalu terkunci. */
@@ -179,7 +180,7 @@ class PromotionController extends Controller
         abort_if($promotionClass->period?->processed_at !== null, 409, 'Kenaikan kelas sudah diproses.');
         $promotionClass->forceFill(['submitted_at' => null, 'submitted_by' => null])->save();
 
-        return $this->saved($request, "Konfirmasi kelas {$promotionClass->schoolClass?->name} dibuka kembali");
+        return $this->recorded($request, 'kelas', "Konfirmasi kelas {$promotionClass->schoolClass?->name} dibuka kembali");
     }
 
     public function cancel(Request $request): RedirectResponse
@@ -188,7 +189,7 @@ class PromotionController extends Controller
         $period = PromotionPeriod::open() ?? abort(404);
         $period->delete();
 
-        return $this->saved($request, 'Kenaikan kelas dibatalkan');
+        return $this->recorded($request, 'kelas', 'Kenaikan kelas dibatalkan');
     }
 
     /** Satu transaksi: pindahkan siswa, tandai lulus, pindah, atau keluar, lalu aktifkan tahun ajaran baru. */
@@ -268,13 +269,7 @@ class PromotionController extends Controller
         $student->update(['school_class_id' => $classId, 'status' => $status]);
         if ($status !== 'aktif') {
             User::whereKey($student->user_id)->update(['is_active' => false]);
+            $student->user?->removeRole(Role::Osis->value);
         }
-    }
-
-    private function saved(Request $request, string $description): RedirectResponse
-    {
-        activity('kelas')->causedBy($request->user())->log($description);
-
-        return $this->success($description.'.');
     }
 }

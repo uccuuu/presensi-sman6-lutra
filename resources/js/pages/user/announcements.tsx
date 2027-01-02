@@ -1,41 +1,56 @@
+import { Link } from '@inertiajs/react';
 import { formatDistanceToNow, parseISO } from 'date-fns';
 import { id } from 'date-fns/locale';
 import { Icon } from '@/components/icon';
 import { LoadingImage } from '@/components/loading-image';
-import { Chip, EmptyState } from '@/components/user/ui';
+import { Button } from '@/components/ui/button';
+import { Chip, EmptyState, Sender } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { beranda } from '@/routes';
+import { create } from '@/routes/announcements';
 
 type Announcement = {
     id: number;
     title: string;
     body: string;
     image: string | null;
+    sender: { name: string; role: string };
     target_type: 'semua' | 'jenjang' | 'kelas' | 'kegiatan';
     created_at: string;
+    edited: boolean;
 };
 
-const SOURCES = {
-    semua: 'Sekolah',
-    jenjang: 'Jenjang',
-    kelas: 'Wali kelas',
-    kegiatan: 'Kegiatan',
+const TARGETS = {
+    semua: 'Untuk semua',
+    jenjang: 'Untuk jenjang Anda',
+    kelas: 'Untuk kelas Anda',
+    kegiatan: 'Untuk anggota kegiatan',
 };
 
 /** Pengumuman untuk pengguna (PU-13). */
 export default function Announcements({
     announcements,
+    canCreate,
 }: {
     announcements: Announcement[];
+    canCreate: boolean;
 }) {
     const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
 
     return (
         <UserLayout title="Pengumuman" back={beranda.url()}>
+            {canCreate && (
+                <Button asChild className="min-[600px]:self-end">
+                    <Link href={create.url()}>
+                        <Icon name="add" />
+                        Buat pengumuman
+                    </Link>
+                </Button>
+            )}
             {announcements.length === 0 ? (
                 <EmptyState
                     title="Belum ada pengumuman"
-                    description="Pengumuman dari sekolah, wali kelas, dan pembina akan tampil di sini."
+                    description="Pengumuman dari sekolah, guru, OSIS, dan pembina akan tampil di sini."
                 />
             ) : (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
@@ -50,11 +65,12 @@ export default function Announcements({
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-start justify-between gap-2">
                                     <p className="text-label-sm text-muted-foreground">
-                                        {SOURCES[item.target_type]} ·{' '}
+                                        {TARGETS[item.target_type]} ·{' '}
                                         {formatDistanceToNow(
                                             parseISO(item.created_at),
                                             { addSuffix: true, locale: id },
                                         )}
+                                        {item.edited && ' · diubah'}
                                     </p>
                                     {parseISO(item.created_at).getTime() >
                                         weekAgo && (
@@ -62,6 +78,9 @@ export default function Announcements({
                                     )}
                                 </div>
                                 <h2 className="text-label-lg">{item.title}</h2>
+                                <p className="text-sm font-medium text-muted-foreground">
+                                    <Sender sender={item.sender} />
+                                </p>
                                 <p className="mt-1 text-base break-words whitespace-pre-line">
                                     {item.body}
                                 </p>

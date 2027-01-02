@@ -1,4 +1,5 @@
 import { Form, router } from '@inertiajs/react';
+import { getISODay, parseISO } from 'date-fns';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
@@ -6,22 +7,57 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    initialSubstitutes,
+    SubstituteFields,
+    substitutePayload,
+} from '@/components/user/substitute-fields';
+import type {
+    ClassLeft,
+    TeacherOption,
+} from '@/components/user/substitute-fields';
 import { Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { todayWita } from '@/lib/date';
 import { shrinkImage } from '@/lib/image';
 import { cn } from '@/lib/utils';
-import { index, store } from '@/routes/leave-requests';
+import { index, store, update } from '@/routes/leave-requests';
 
-type Props = { isStudent: boolean; minDate: string; maxDate: string };
 type Type = 'izin' | 'sakit' | 'dinas_luar' | 'cepat_pulang';
+type Props = {
+    isStudent: boolean;
+    minDate: string;
+    maxDate: string;
+    /** Kelas yang diajar tiap hari dalam seminggu, hari sekolah, dan pilihan guru pengganti; kosong bila tidak mengajar. */
+    weekly: (Omit<ClassLeft, 'date'> & { day: number })[];
+    schoolDates: string[];
+    teachers: TeacherOption[];
+    /** Terisi saat mengubah pengajuan yang belum diputuskan. */
+    leave: {
+        id: number;
+        type: Type;
+        starts_on: string;
+        ends_on: string;
+        reason: string;
+        has_attachment: boolean;
+        substitutes: {
+            date: string;
+            school_class_id: number;
+            teacher_id: number;
+        }[];
+    } | null;
+};
 const MAX_PDF_BYTES = 2 * 1024 * 1024;
 
-/** Buat pengajuan izin, sakit, dinas luar, atau cepat pulang (PU-09). */
+/** Buat atau ubah pengajuan izin, sakit, dinas luar, atau cepat pulang (PU-09). */
 export default function CreateLeaveRequest({
     isStudent,
     minDate,
     maxDate,
+    weekly,
+    schoolDates,
+    teachers,
+    leave,
 }: Props) {
     const types: [Type, string][] = isStudent
         ? [
@@ -36,16 +72,31 @@ export default function CreateLeaveRequest({
               ['cepat_pulang', 'Cepat pulang'],
           ];
     const today = todayWita();
-    const [type, setType] = useState<Type>('izin');
-    const [start, setStart] = useState(today);
+    const [type, setType] = useState<Type>(leave?.type ?? 'izin');
+    const [start, setStart] = useState(leave?.starts_on ?? today);
+    const [end, setEnd] = useState(leave?.ends_on ?? today);
+    const [substitutes, setSubstitutes] = useState(() =>
+        initialSubstitutes(leave?.substitutes ?? []),
+    );
+    const [first, last] =
+        type === 'cepat_pulang' ? [today, today] : [start, end];
+    const classesLeft = schoolDates
+        .filter((date) => date >= first && date <= last)
+        .flatMap((date) =>
+            weekly
+                .filter((row) => row.day === getISODay(parseISO(date)))
+                .map((row) => ({ ...row, date })),
+        );
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
     const [compressing, setCompressing] = useState(false);
     const [clientError, setClientError] = useState<string | null>(null);
     // Pilihan terakhir yang berlaku bila pengguna memilih foto lain saat foto pertama masih diproses.
     const latestPick = useRef<File | null>(null);
-    const needsLetter = isStudent && type !== 'cepat_pulang';
-    const [started, setStarted] = useState(false);
+    const needsLetter =
+        isStudent && type !== 'cepat_pulang' && !leave?.has_attachment;
+    const [started, setStarted] = useState(leave !== null);
+    const title = leave ? 'Ubah pengajuan' : 'Buat pengajuan';
 
     useEffect(
         () => () => {
@@ -99,11 +150,7 @@ export default function CreateLeaveRequest({
     // Halaman pembuka sebelum formulir (FR-ATT-00D).
     if (!started) {
         return (
-            <UserLayout
-                title="Buat pengajuan"
-                back={index.url()}
-                width="narrow"
-            >
+            <UserLayout title={title} back={index.url()} width="narrow">
                 <section className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-6 text-center shadow-card">
                     <Character className="h-36 w-auto" />
                     <h2 className="text-headline-md">
@@ -126,13 +173,19 @@ export default function CreateLeaveRequest({
     }
 
     return (
-        <UserLayout title="Buat pengajuan" back={index.url()} width="narrow">
+        <UserLayout title={title} back={index.url()} width="narrow">
             <Form
-                {...store.form()}
+                {...(leave ? update.form(leave.id) : store.form())}
                 encType="multipart/form-data"
                 onBefore={() => !compressing}
                 transform={(data) => {
-                    const next = { ...data };
+                    const next: typeof data = {
+                        ...data,
+                        substitutes: substitutePayload(
+                            classesLeft,
+                            substitutes,
+                        ),
+                    };
                     if (type !== 'cepat_pulang' && file) {
                         next.attachment = file;
                     } else {
@@ -204,9 +257,10 @@ export default function CreateLeaveRequest({
                                         min={minDate}
                                         max={maxDate}
                                         value={start}
-                                        onChange={(e) =>
-                                            setStart(e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            setStart(e.target.value);
+                                            setEnd(e.target.value);
+                                        }}
                                         required
                                     />
                                 </Field>
@@ -221,8 +275,8 @@ export default function CreateLeaveRequest({
                                         type="date"
                                         min={start}
                                         max={maxDate}
-                                        defaultValue={start}
-                                        key={start}
+                                        value={end}
+                                        onChange={(e) => setEnd(e.target.value)}
                                         required
                                     />
                                 </Field>
@@ -254,6 +308,7 @@ export default function CreateLeaveRequest({
                                 rows={4}
                                 maxLength={1000}
                                 required
+                                defaultValue={leave?.reason}
                                 placeholder="Tuliskan alasan pengajuan"
                                 className="rounded-md border border-input bg-background px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:bg-card focus-visible:ring-1 focus-visible:ring-primary"
                             />
@@ -290,14 +345,18 @@ export default function CreateLeaveRequest({
                                                   ? preview
                                                       ? 'Foto terpilih'
                                                       : file.name
-                                                  : 'Pilih atau ambil foto surat'}
+                                                  : leave?.has_attachment
+                                                    ? 'Lampiran lama tetap dipakai'
+                                                    : 'Pilih atau ambil foto surat'}
                                         </span>
                                         <span className="block text-sm font-medium text-muted-foreground">
                                             {compressing
                                                 ? 'Mohon tunggu sebentar.'
                                                 : file
                                                   ? 'Siap dikirim. Ketuk untuk mengganti.'
-                                                  : 'Foto dari kamera atau galeri, atau PDF maksimal 2 MB.'}
+                                                  : leave?.has_attachment
+                                                    ? 'Ketuk untuk mengganti foto atau PDF.'
+                                                    : 'Foto dari kamera atau galeri, atau PDF maksimal 2 MB.'}
                                         </span>
                                     </span>
                                     <input
@@ -323,12 +382,39 @@ export default function CreateLeaveRequest({
                             </div>
                         )}
 
+                        {classesLeft.length > 0 && (
+                            <fieldset className="grid gap-3">
+                                <legend className="text-label-md">
+                                    Guru pengganti (opsional)
+                                </legend>
+                                <p className="text-sm font-medium text-muted-foreground">
+                                    Pilih guru yang mengajar kelas Anda selama
+                                    pengajuan ini. Ia diberi tahu setelah admin
+                                    menyetujui, lalu mengisi jurnalnya.
+                                </p>
+                                <SubstituteFields
+                                    idPrefix="ganti"
+                                    rows={classesLeft}
+                                    teachers={teachers}
+                                    value={substitutes}
+                                    onChange={setSubstitutes}
+                                />
+                                <InputError
+                                    message={
+                                        Object.entries(errors).find(([key]) =>
+                                            key.startsWith('substitutes'),
+                                        )?.[1]
+                                    }
+                                />
+                            </fieldset>
+                        )}
+
                         <Button
                             className="w-full"
                             disabled={processing || compressing}
                         >
                             {(processing || compressing) && <Spinner />}
-                            Kirim pengajuan
+                            {leave ? 'Simpan perubahan' : 'Kirim pengajuan'}
                         </Button>
                     </>
                 )}

@@ -11,6 +11,7 @@ use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
+use OpenSpout\Reader\XLSX\Reader;
 use Tests\TestCase;
 
 class PeopleTest extends TestCase
@@ -231,6 +232,26 @@ class PeopleTest extends TestCase
         $this->assertSame(['guru'], $rina->fresh()?->getRoleNames()->all());
     }
 
+    public function test_admin_marks_a_student_as_osis_from_the_edit_form_only()
+    {
+        $data = ['name' => 'Andi Saputra', 'identifier' => '0071234567', 'gender' => 'L'];
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), [...$data, 'is_osis' => '1'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->post(route('panel.people.store', 'siswa'), ['name' => 'Siti', 'identifier' => '0071234568', 'gender' => 'P']);
+        $andi = User::where('username', '0071234567')->firstOrFail();
+        $this->assertFalse($andi->hasRole(Role::Osis->value));
+
+        $this->actingAs($this->admin)->put(route('panel.people.update', $andi), [...$data, 'is_osis' => '1'])->assertSessionHasNoErrors();
+        $this->assertTrue($andi->fresh()?->hasAllRoles(['siswa', 'osis']));
+        $this->assertDatabaseHas('activity_log', ['description' => 'Andi Saputra dijadikan pengurus OSIS']);
+        $this->actingAs($this->admin)->get(route('panel.students.index', ['kelas' => 'osis']))
+            ->assertInertia(fn ($page) => $page->where('students.total', 1)->where('students.data.0.is_osis', true)->where('filters.kelas', 'osis'));
+        $this->actingAs($this->admin)->get(route('panel.students.index', ['kelas' => 'x']))->assertSessionHasErrors('kelas');
+
+        // Siswa yang lulus atau pindah tidak lagi tercatat sebagai pengurus.
+        $this->actingAs($this->admin)->put(route('panel.accounts.update', $andi), ['student_status' => 'pindah'])->assertSessionHasNoErrors();
+        $this->assertFalse($andi->fresh()?->hasRole(Role::Osis->value));
+    }
+
     public function test_admin_manages_coaches_from_outside_the_school()
     {
         $this->actingAs($this->admin)->post(route('panel.people.store', 'pembina'), ['name' => 'Pelatih Karate', 'identifier' => 'pelatih.karate'])->assertSessionHasErrors('identifier');
@@ -360,5 +381,39 @@ class PeopleTest extends TestCase
                 ->where('people.data.0.position', 'Tata usaha'));
 
         $this->actingAs($guru)->get(route('panel.staff.index'))->assertForbidden();
+    }
+
+    public function test_only_admin_downloads_initial_passwords_and_it_is_logged()
+    {
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-01', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        foreach ([['X-1', 10], ['XI-1', 11]] as [$name, $grade]) {
+            $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => $name, 'grade' => $grade]);
+            foreach (['Andi' => 'andi47', 'Budi' => null] as $student => $password) {
+                $user = User::factory()->create(['name' => $student])->assignRole(Role::Siswa->value);
+                $user->forceFill(['initial_password' => $password])->save();
+                $user->student()->create(['nisn' => fake()->unique()->numerify('00########'), 'gender' => 'L', 'school_class_id' => $class->id]);
+            }
+        }
+        $url = fn (string $scope) => route('panel.students.accounts', ['cakupan' => $scope]);
+        foreach ([Role::KepalaSekolah, Role::SuperAdmin, Role::WaliKelas, Role::Siswa] as $role) {
+            $this->actingAs(User::factory()->create()->assignRole($role->value))->get($url('semua'))->assertForbidden();
+        }
+        $this->actingAs($this->admin)->get($url('kelas-x'))->assertSessionHasErrors('cakupan');
+        $this->actingAs($this->admin)->get($url('jenjang-12'))->assertRedirect();
+        $this->assertDatabaseMissing('activity_log', ['description' => 'Daftar sandi awal siswa diunduh: Kelas XII']);
+
+        $response = $this->actingAs($this->admin)->get($url('semua'))->assertOk();
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $reader = new Reader;
+        $reader->open($response->baseResponse->getFile()->getPathname());
+        $sheets = [];
+        foreach ($reader->getSheetIterator() as $sheet) {
+            $sheets[$sheet->getName()] = array_column(array_slice(array_map(fn ($row) => $row->toArray(), iterator_to_array($sheet->getRowIterator())), 3), 3, 1);
+        }
+        $reader->close();
+        $this->assertSame(['X-1' => ['Andi' => 'andi47', 'Budi' => 'Sudah diganti'], 'XI-1' => ['Andi' => 'andi47', 'Budi' => 'Sudah diganti']], $sheets);
+
+        $this->actingAs($this->admin)->get($url((string) SchoolClass::where('name', 'XI-1')->value('id')))->assertDownload('akun-siswa-kelas-xi-1.xlsx');
+        $this->assertDatabaseHas('activity_log', ['log_name' => 'akun', 'description' => 'Daftar sandi awal siswa diunduh: Kelas XI-1']);
     }
 }

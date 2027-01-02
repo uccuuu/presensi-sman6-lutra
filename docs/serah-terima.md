@@ -48,16 +48,28 @@ pengelola aplikasi.
     - Atur **hari aktif sekolah**, **jam masuk**, **jam pulang** per hari, serta
       **toleransi terlambat** (0–240 menit; menentukan batas tutup absen masuk).
     - Atur **rentang waktu sholat** (Dzuhur, Jumat, dan Ashar).
+    - **Absen dengan kode QR** (opsional): tekan **Nyalakan absen QR**, lalu
+      **Unduh untuk dicetak** dan tempel lembarnya di sekolah. Siswa, guru, dan
+      tenaga kependidikan memilih **Pindai kode QR** sebagai ganti swafoto,
+      hanya bisa di dalam area absensi. Bila foto kode QR tersebar ke luar
+      sekolah, tekan **Ganti kode QR** lalu cetak ulang; lembar lama langsung
+      tidak berlaku. Cara absen (Foto atau QR) tampil di riwayat, kontrol kelas,
+      pemeriksaan swafoto, dan kolom **Absen masuk pakai QR** di laporan.
     - Lengkapi **isi kartu pelajar**: visi, daftar misi (maksimal 10 poin), nama
       dan NIP Kepala Sekolah, tanggal terbit kartu, serta unggah gambar **tanda
       tangan** dan **stempel** berformat PNG atau WebP (latar transparan,
       maksimal 2 MB).
 2. **Kalender (`/panel/kalender`):**
-    - Tambahkan tanggal **Libur**, **Cuti bersama**, dan **Kokurikuler**.
+    - Tambahkan tanggal **Libur**, **Cuti bersama**, dan **Kokurikuler**. Libur
+      panjang cukup diisi sekali dengan tanggal **Sampai** (paling lama 60 hari).
     - Bila hari libur mendadak baru ditambahkan setelah jam pulang, sistem
       otomatis menghapus tanda alpa dan tidak sholat otomatis pada tanggal
       tersebut. Sebaliknya, bila tanda libur pada tanggal yang sudah lewat
       dihapus, sistem akan menandai ulang alpa/tidak sholat secara otomatis.
+    - **Jam khusus** mengganti jam masuk dan pulang untuk tanggal itu saja, mis.
+      pulang pukul 11.00 karena rapat guru, atau satu bulan Ramadan. Setelah itu
+      jam kembali seperti biasa. Pelajaran dan sholat sesudah jam pulangnya
+      tidak ditagih. Bila salah, isi lagi tanggal yang sama untuk menggantinya.
 3. **Data siswa dan kelas (`/panel/siswa`):**
     - Buat dan aktifkan **Tahun ajaran** (hanya satu tahun ajaran yang aktif).
       Tahun ajaran yang belum dipakai data siswa/jurnal/kenaikan kelas masih bisa
@@ -70,6 +82,10 @@ pengelola aplikasi.
       alasannya pada lembar **`Gagal`** di berkas hasil unduhan. Lembar
       **`Akun`** berisi username dan sandi awal yang diunduh satu kali untuk
       dibagikan.
+    - **Unduh akun** membuat daftar username dan sandi awal siswa untuk satu
+      kelas, satu jenjang, atau semua kelas (satu lembar per kelas). Siswa yang
+      sudah mengganti sandinya ditulis **Sudah diganti**. Hanya Admin, dan setiap
+      unduhan tercatat di Riwayat aktivitas.
     - Di akhir tahun ajaran, buat tahun ajaran berikutnya tanpa mengaktifkannya,
       lalu gunakan menu **Kenaikan kelas** (`/panel/kenaikan-kelas`) untuk
       menyalin kelas dan membuka proses kenaikan bersama Wali Kelas
@@ -113,16 +129,21 @@ pengelola aplikasi.
     - Klik **Setujui** untuk langsung memperbarui status harian pada tanggal
       terkait, atau **Tolak** dengan **wajib menyertakan alasan penolakan**.
     - Pengajuan siswa lainnya ditangani langsung oleh Wali Kelas di menu
-      kelasnya.
+      kelasnya. Bila Wali Kelas berhalangan, Admin memutuskannya di tab **Izin
+      siswa**; keputusan pertama yang berlaku.
+    - Pada pengajuan guru tampil kelas yang ditinggal. Admin bisa mengisi atau
+      mengganti **Guru pengganti** saat menyetujui, atau sesudahnya di tab
+      **Disetujui**. Pengganti mendapat notifikasi dan mengisi jurnal kelas itu.
 3. **Koreksi Presensi (Admin):**
     - Admin dapat mengoreksi status presensi harian seluruh pengguna (hadir,
       terlambat + menit, cepat pulang, izin, sakit, dinas luar, alpa), presensi
       sholat siswa, maupun presensi kelas kegiatan.
     - Setiap koreksi wajib disertai alasan dan otomatis tercatat pada riwayat.
 4. **Laporan (`/panel/rekap` — Admin dan Kepala Sekolah):**
-    - Pilih kelompok rekap (**Guru**, **Tenaga Kependidikan**, **Siswa per
-      kelas**, **Sholat per kelas**, atau **Kelas kegiatan**) serta rentang
-      tanggal (maksimal 1 tahun).
+    - Pilih kelompok rekap (**Guru**, **Tenaga Kependidikan**, **Siswa**,
+      **Sholat siswa**, atau **Kelas kegiatan**) serta rentang tanggal (maksimal
+      1 tahun). Rekap siswa dan sholat bisa untuk satu kelas, satu jenjang, atau
+      semua kelas; unduhannya satu file dengan satu lembar per kelas.
     - Layar menampilkan 3 angka ringkasan utama (tingkat kehadiran/sholat, total
       alpa/tidak sholat, jumlah orang di bawah batas kehadiran) dan pratinjau
       tabel.
@@ -131,6 +152,7 @@ pengelola aplikasi.
 5. **Jurnal mengajar (`/panel/jurnal` — Admin dan Kepala Sekolah):**
     - Membaca catatan jurnal pertemuan seluruh guru dengan saringan guru, kelas,
       dan tanggal. Jurnal bersifat pencatatan dan tidak memerlukan persetujuan.
+    - Guru mengisi dan mengubah jurnal paling lambat 3 hari sesudah mengajar.
 6. **Area absensi (`/panel/area` dan `/panel/area/gambar` untuk Kepala Sekolah dan Super Admin):**
     - Menggambar area dasar polygon lokasi sekolah di peta satelit serta
       menetapkan batas akurasi GPS (5–200 meter, bawaan 50 meter).
@@ -140,11 +162,19 @@ pengelola aplikasi.
     - Demi keamanan, setiap penyimpanan perubahan area meminta **konfirmasi kata
       sandi**, tercatat di Riwayat aktivitas, dan otomatis mengirim notifikasi ke
       Super Admin. Admin Sekolah tidak dapat melihat atau mengubah area absensi.
-7. **Pengumuman (`/panel/pengumuman` — Admin, Kepala Sekolah, Pembina):**
-    - Admin dan Kepala Sekolah dapat mengirim pengumuman (dengan gambar opsional
-      maksimal 5 MB) ke **semua pengguna**, **satu jenjang (Kelas 10/11/12)**,
-      **satu kelas**, atau **satu kelas kegiatan**. Pembina hanya dapat mengirim
-      ke anggota kegiatannya.
+7. **Pengumuman (`/panel/pengumuman` untuk Admin, Kepala Sekolah, Pembina; `/pengumuman/buat` untuk Guru dan pengurus OSIS):**
+    - Admin, Kepala Sekolah, dan Guru dapat mengirim pengumuman (dengan gambar
+      opsional maksimal 5 MB) ke **semua pengguna**, **satu jenjang (Kelas
+      10/11/12)**, **satu kelas**, atau **satu kelas kegiatan**. Pengurus OSIS
+      dapat mengirim ke semua, jenjang, atau kelas. Pembina dari luar sekolah
+      hanya ke anggota kegiatannya.
+    - Siswa dijadikan **Pengurus OSIS** lewat tombol ubah di **Data siswa dan
+      kelas**. Daftar pengurusnya dilihat dengan pilihan **Pengurus OSIS** di
+      saringan kelas. Izinnya lepas otomatis saat siswa lulus, pindah, atau
+      keluar.
+    - Tidak ada persetujuan. Nama pengirim tampil di setiap pengumuman; Admin
+      dapat mengubah dan menghapus pengumuman siapa pun, pengirim lain hanya
+      miliknya sendiri.
 8. **Riwayat aktivitas (`/panel/riwayat-aktivitas` — Admin dan Super Admin):**
     - Memantau jejak audit perubahan akun, reset sandi/perangkat, penayangan
       sandi awal, koreksi presensi, perubahan pengaturan, perubahan area, serta

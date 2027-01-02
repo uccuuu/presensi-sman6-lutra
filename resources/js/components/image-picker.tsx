@@ -5,13 +5,18 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { shrinkImage } from '@/lib/image';
 
-/** Pilih satu gambar (opsional): dikecilkan di perangkat, ditampilkan pratinjaunya, bisa dihapus. */
+/**
+ * Pilih satu gambar (opsional): dikecilkan di perangkat, ditampilkan pratinjaunya, bisa dihapus.
+ * `current` = gambar yang sudah tersimpan, saat mengubah pengumuman.
+ */
 export function ImagePicker({
     value,
+    current = null,
     onChange,
     error,
 }: {
     value: File | null;
+    current?: string | null;
     onChange: (file: File | null) => void;
     error?: string;
 }) {
@@ -57,10 +62,10 @@ export function ImagePicker({
             <span className="text-sm leading-none font-medium">
                 Gambar (opsional)
             </span>
-            {preview ? (
+            {(preview ?? current) ? (
                 <div className="flex flex-col gap-2 min-[600px]:flex-row min-[600px]:items-end">
                     <img
-                        src={preview}
+                        src={preview ?? current ?? undefined}
                         alt="Pratinjau gambar pengumuman"
                         className="max-h-56 w-auto max-w-full self-start rounded-md border border-border object-contain"
                     />

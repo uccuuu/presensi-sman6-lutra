@@ -70,6 +70,14 @@ class SchoolSettingsTest extends TestCase
 
         $this->actingAs($this->admin)->delete(route('panel.calendar.destroy', CalendarEvent::firstOrFail()))->assertSessionHasNoErrors();
         $this->assertDatabaseCount('calendar_events', 0);
+
+        // Libur semester diisi sekali untuk satu rentang; tanggal yang sudah ditandai dilewati.
+        $break = ['date' => '2027-01-04', 'ends_on' => '2027-01-09', 'type' => 'libur', 'description' => 'Libur semester'];
+        CalendarEvent::create(['date' => '2027-01-06', 'type' => 'libur', 'description' => 'Isra Mikraj']);
+        $this->actingAs($this->admin)->post(route('panel.calendar.store'), $break)->assertSessionHasNoErrors();
+        $this->assertSame(6, CalendarEvent::where('type', 'libur')->count());
+        $this->assertSame('Isra Mikraj', CalendarEvent::whereDate('date', '2027-01-06')->value('description'));
+        $this->actingAs($this->admin)->post(route('panel.calendar.store'), [...$break, 'ends_on' => '2027-06-09'])->assertSessionHasErrors('ends_on');
     }
 
     public function test_only_admin_changes_settings()

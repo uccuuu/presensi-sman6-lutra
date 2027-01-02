@@ -131,7 +131,7 @@ class TeachingReportTest extends TestCase
     {
         [$rina, $budi] = $this->week();
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
-        $query = ['group' => 'kbm', 'from' => '2027-01-04', 'to' => '2027-01-31', 'format' => 'xlsx'];
+        $query = ['group' => 'kbm', 'from' => '2027-01-04', 'to' => '2027-01-31'];
 
         $this->actingAs($kepsek)->get(route('panel.reports.attendance', $query))->assertRedirect();
         $this->assertSame('error', session('inertia.flash_data')['toast']['type'] ?? null);
@@ -157,6 +157,48 @@ class TeachingReportTest extends TestCase
         $zip->open($file);
         $this->assertStringContainsString('fullCalcOnLoad="1"', (string) $zip->getFromName('xl/workbook.xml'));
         $zip->close();
+    }
+
+    public function test_changing_the_schedule_does_not_change_earlier_recaps()
+    {
+        [$rina, $budi] = $this->week();
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+        $counts = fn (string $from, string $to) => TeachingReport::counts(Teacher::with('user')->get(), Carbon::parse($from), Carbon::parse($to));
+        $before = $counts('2027-01-04', '2027-01-09');
+        $monday = Schedule::where('teacher_id', $rina->id)->where('day', 1)->firstOrFail();
+        $change = fn (array $data) => $this->actingAs($admin)->put(route('panel.schedules.update', $monday), ['teacher_id' => $budi->id, 'subject_id' => $this->subject->id,
+            'day' => 1, 'period' => 2, 'starts_at' => '08:10', 'ends_at' => '08:50', ...$data]);
+
+        $change(['starts_on' => '2026-07-01'])->assertSessionHasErrors('starts_on'); // sebelum tahun ajaran
+        $change(['starts_on' => '2027-03-01'])->assertSessionHasErrors('starts_on');
+
+        // Mulai Senin 11 Januari jam ke-2 dipegang Pak Budi, dan jam Selasa dihapus.
+        $change(['starts_on' => '2027-01-11'])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->delete(route('panel.schedules.destroy', Schedule::where('teacher_id', $rina->id)->where('day', 2)->firstOrFail()), ['starts_on' => '2027-01-11'])->assertSessionHasNoErrors();
+        $this->travelTo(Carbon::parse('2027-01-12 18:00'));
+        $this->assertSame($before, $counts('2027-01-04', '2027-01-09'), 'minggu lama tidak berubah');
+        $this->assertSame([0, 2], [$counts('2027-01-11', '2027-01-12')[$rina->id]['jam_kbm'], $counts('2027-01-11', '2027-01-12')[$budi->id]['jam_kbm']]);
+
+        // Ternyata salah isi sejak awal: berlaku mulai 4 Januari, jadi minggu lama ikut dibetulkan tanpa terhitung dobel.
+        $change(['starts_on' => '2027-01-04'])->assertSessionHasNoErrors();
+        $fixed = $counts('2027-01-04', '2027-01-09');
+        $this->assertSame([$before[$rina->id]['jam_kbm'] - 1, $before[$budi->id]['jam_kbm'] + 1], [$fixed[$rina->id]['jam_kbm'], $fixed[$budi->id]['jam_kbm']]);
+    }
+
+    public function test_recaps_of_a_finished_year_and_of_retired_teachers_stay()
+    {
+        [$rina, $budi] = $this->week();
+        $counts = fn () => TeachingReport::counts(Teacher::with('user')->get(), Carbon::parse('2027-01-04'), Carbon::parse('2027-01-09'));
+        $before = $counts();
+        AcademicYear::create(['name' => '2027/2028', 'starts_on' => '2027-07-12', 'ends_on' => '2028-06-30'])->activate();
+        $this->travelTo(Carbon::parse('2027-08-31'));
+        $this->assertSame($before, $counts());
+        $this->assertSame(0, TeachingReport::counts(Teacher::with('user')->get(), Carbon::parse('2027-08-01'), Carbon::parse('2027-08-31'))[$rina->id]['jam_kbm'], 'jadwal tahun lalu tidak ditagih lagi');
+
+        $budi->user?->forceFill(['is_active' => false])->save();
+        $names = fn (string $from, string $to) => array_column(TeachingReport::rows(Teacher::with('user', 'schedules')->get(), Carbon::parse($from), Carbon::parse($to)), 'nama');
+        $this->assertContains('Pak Budi', $names('2027-01-04', '2027-01-09'));
+        $this->assertNotContains('Pak Budi', $names('2027-08-01', '2027-08-31'));
     }
 
     /** File Waka buatan aplikasi ditambah sheet R-HD seperti milik sekolah (isi palsu, tanpa data asli). */

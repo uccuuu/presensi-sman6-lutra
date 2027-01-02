@@ -75,7 +75,12 @@ class FortifyServiceProvider extends ServiceProvider
             $username = is_string($request->input(Fortify::username())) ? $request->input(Fortify::username()) : '';
             $throttleKey = Str::transliterate(Str::lower($username).'|'.$request->ip());
 
-            return Limit::perMinute(5)->by($throttleKey);
+            return [
+                Limit::perMinute(5)->by($throttleKey),
+                // Satu percobaan masuk memakai sekitar 0,25 detik CPU (bcrypt). Tanpa batas ini satu laptop bisa memacetkan
+                // server dengan username acak; 200 masih cukup untuk satu sekolah yang masuk bersamaan lewat satu Wi-Fi.
+                Limit::perMinute(200)->by($request->ip()),
+            ];
         });
     }
 }

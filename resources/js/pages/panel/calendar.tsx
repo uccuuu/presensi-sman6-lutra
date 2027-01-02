@@ -5,6 +5,7 @@ import {
     endOfMonth,
     endOfWeek,
     format,
+    getISODay,
     isSameMonth,
     isToday,
     parseISO,
@@ -32,17 +33,20 @@ import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { destroy, index, store } from '@/routes/panel/calendar';
 
-type EventType = 'libur' | 'cuti_bersama' | 'kokurikuler';
+type EventType = 'libur' | 'cuti_bersama' | 'kokurikuler' | 'jam_khusus';
+/** Jam masuk dan jam pulang. */
+type Hours = [string, string];
 type CalendarEvent = {
     id: number;
     date: string;
     type: EventType;
     description: string;
+    hours: Hours | null;
 };
 
 const TYPES: Record<
     EventType,
-    [string, 'pelanggaran' | 'perhatian' | 'keterangan', string]
+    [string, 'pelanggaran' | 'perhatian' | 'keterangan' | 'hadir', string]
 > = {
     libur: [
         'Libur',
@@ -59,16 +63,20 @@ const TYPES: Record<
         'keterangan',
         'bg-status-keterangan text-on-status-keterangan',
     ],
+    jam_khusus: ['Jam khusus', 'hadir', 'bg-status-hadir text-on-status-hadir'],
 };
 const WEEKDAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
 
-/** Kalender akademik (PA-13, FR-DATA-05): libur dan cuti bersama tidak dihitung alpa; sesi kokurikuler hanya pada tanggal kokurikuler. */
+/** Kalender akademik (PA-13, FR-DATA-05): libur dan cuti bersama tidak dihitung alpa; jam khusus mengganti jam masuk dan pulang tanggal itu; sesi kokurikuler hanya pada tanggal kokurikuler. */
 export default function Calendar({
     month,
     events,
+    hours,
 }: {
     month: string;
     events: CalendarEvent[];
+    /** Jam biasa per hari (1 = Senin). */
+    hours: Record<number, Hours>;
 }) {
     const [adding, setAdding] = useState<string | null>(null);
     const [removing, setRemoving] = useState<CalendarEvent | null>(null);
@@ -230,6 +238,12 @@ export default function Calendar({
                                         <p className="mt-1 text-label-lg">
                                             {event.description}
                                         </p>
+                                        {event.hours && (
+                                            <p className="text-sm font-medium text-muted-foreground">
+                                                Masuk {event.hours[0]}, pulang{' '}
+                                                {event.hours[1]}
+                                            </p>
+                                        )}
                                     </div>
                                     <DeleteButton
                                         label={`Hapus ${event.description}`}
@@ -253,11 +267,13 @@ export default function Calendar({
                 <DialogContent>
                     <DialogTitle>Tambah agenda</DialogTitle>
                     <DialogDescription>
-                        Libur dan cuti bersama tidak dihitung alpa.
+                        Libur dan cuti bersama tidak dihitung alpa. Untuk
+                        beberapa hari, isi tanggal sampai.
                     </DialogDescription>
                     {adding && (
                         <EventForm
                             date={adding}
+                            hours={hours}
                             onDone={() => setAdding(null)}
                         />
                     )}
@@ -283,8 +299,21 @@ export default function Calendar({
     );
 }
 
-function EventForm({ date, onDone }: { date: string; onDone: () => void }) {
+function EventForm({
+    date: initialDate,
+    hours,
+    onDone,
+}: {
+    date: string;
+    hours: Record<number, Hours>;
+    onDone: () => void;
+}) {
     const [type, setType] = useState<EventType>('libur');
+    const [date, setDate] = useState(initialDate);
+    const [checkIn, checkOut] = hours[date ? getISODay(parseISO(date)) : 1] ?? [
+        '',
+        '',
+    ];
 
     return (
         <Form
@@ -295,15 +324,27 @@ function EventForm({ date, onDone }: { date: string; onDone: () => void }) {
         >
             {({ processing, errors }) => (
                 <>
-                    <Field id="date" label="Tanggal" error={errors.date}>
-                        <Input
-                            id="date"
-                            name="date"
-                            type="date"
-                            defaultValue={date}
-                            required
-                        />
-                    </Field>
+                    <div className="grid grid-cols-1 gap-3 min-[400px]:grid-cols-2">
+                        <Field id="date" label="Tanggal" error={errors.date}>
+                            <Input
+                                id="date"
+                                name="date"
+                                type="date"
+                                value={date}
+                                onChange={(event) =>
+                                    setDate(event.target.value)
+                                }
+                                required
+                            />
+                        </Field>
+                        <Field
+                            id="ends_on"
+                            label="Sampai (opsional)"
+                            error={errors.ends_on}
+                        >
+                            <Input id="ends_on" name="ends_on" type="date" />
+                        </Field>
+                    </div>
                     <div className="grid gap-2">
                         <span className="text-sm leading-none font-medium">
                             Jenis
@@ -316,10 +357,52 @@ function EventForm({ date, onDone }: { date: string; onDone: () => void }) {
                                 ['libur', 'Libur'],
                                 ['cuti_bersama', 'Cuti bersama'],
                                 ['kokurikuler', 'Kokurikuler'],
+                                ['jam_khusus', 'Jam khusus'],
                             ]}
+                            columns={2}
                         />
                         <InputError message={errors.type} />
                     </div>
+                    {type === 'jam_khusus' && (
+                        <div className="grid gap-2">
+                            <div
+                                key={`${checkIn}-${checkOut}`}
+                                className="grid grid-cols-2 gap-3"
+                            >
+                                <Field
+                                    id="check_in_at"
+                                    label="Jam masuk"
+                                    error={errors.check_in_at}
+                                >
+                                    <Input
+                                        id="check_in_at"
+                                        name="check_in_at"
+                                        type="time"
+                                        defaultValue={checkIn}
+                                        required
+                                    />
+                                </Field>
+                                <Field
+                                    id="check_out_at"
+                                    label="Jam pulang"
+                                    error={errors.check_out_at}
+                                >
+                                    <Input
+                                        id="check_out_at"
+                                        name="check_out_at"
+                                        type="time"
+                                        defaultValue={checkOut}
+                                        required
+                                    />
+                                </Field>
+                            </div>
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Berlaku pada tanggal itu saja, lalu kembali ke
+                                jam biasa. Pelajaran dan sholat sesudah jam
+                                pulang tidak ditagih.
+                            </p>
+                        </div>
+                    )}
                     <Field
                         id="description"
                         label="Keterangan"
@@ -330,7 +413,11 @@ function EventForm({ date, onDone }: { date: string; onDone: () => void }) {
                             name="description"
                             maxLength={150}
                             required
-                            placeholder="Contoh: Hari Raya Natal"
+                            placeholder={
+                                type === 'jam_khusus'
+                                    ? 'Contoh: Rapat guru'
+                                    : 'Contoh: Hari Raya Natal'
+                            }
                         />
                     </Field>
                     <Button disabled={processing}>

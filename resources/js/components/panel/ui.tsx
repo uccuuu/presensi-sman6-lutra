@@ -327,26 +327,32 @@ export function ConfirmDialog({
     title,
     description,
     confirm,
+    cancel = 'Batal',
     destructive = false,
     onConfirm,
     onCancel,
+    children,
 }: {
     open: boolean;
     title: string;
     description: string;
     confirm: string;
+    cancel?: string;
     destructive?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
+    /** Isian tambahan di atas tombol. */
+    children?: ReactNode;
 }) {
     return (
         <Dialog open={open} onOpenChange={(value) => !value && onCancel()}>
             <DialogContent size="sm">
                 <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>{description}</DialogDescription>
+                {children}
                 <div className="grid grid-cols-2 gap-3">
                     <Button type="button" variant="outline" onClick={onCancel}>
-                        Batal
+                        {cancel}
                     </Button>
                     <Button
                         type="button"
@@ -360,17 +366,6 @@ export function ConfirmDialog({
         </Dialog>
     );
 }
-
-export const ROLE_LABELS: Record<string, string> = {
-    super_admin: 'Super Admin',
-    admin: 'Admin',
-    kepala_sekolah: 'Kepala Sekolah',
-    guru: 'Guru',
-    wali_kelas: 'Wali kelas',
-    pembina: 'Pembina',
-    pegawai: 'Tenaga kependidikan',
-    siswa: 'Siswa',
-};
 
 export type SessionState = 'terjadwal' | 'dibuka' | 'selesai';
 

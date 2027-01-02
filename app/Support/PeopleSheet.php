@@ -98,7 +98,7 @@ class PeopleSheet
      */
     public static function writeTemplate(string $kind, array $openHomerooms): string
     {
-        $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
+        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
         $columns = self::columns($kind);
         $choices = array_filter([
             'jenis_kelamin' => array_values(self::GENDERS),

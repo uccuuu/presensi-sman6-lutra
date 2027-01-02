@@ -8,6 +8,7 @@ use App\Models\DailyStatus;
 use App\Models\PrayerAttendance;
 use App\Models\PrayerWindow;
 use App\Models\SchoolClass;
+use App\Models\SchoolDay;
 use App\Models\SchoolProfile;
 use App\Models\User;
 use App\Notifications\Reminder;
@@ -43,15 +44,15 @@ class SendReminders extends Command
             $checkOut = $now->setTimeFromTimeString($schoolDay->check_out_at);
 
             if ($now->between($checkIn->subMinutes(self::CHECK_IN_LEAD_MINUTES), $checkIn) && $this->once("masuk:{$date}")) {
-                $this->send($this->attendees()->whereDoesntHave('attendances', fn ($q) => $q->whereDate('date', $date)->where('type', 'masuk')),
+                $this->send($this->attendees()->whereDoesntHave('attendances', fn ($q) => $q->where('date', $date)->where('type', 'masuk')),
                     'Jangan lupa absen masuk', 'Jam masuk pukul '.$checkIn->format('H:i').'. Absen masuk ditutup pukul '
                         .SchoolProfile::current()->checkInClosesAt($checkIn, $checkOut)->format('H:i').'.', '/presensi');
             }
 
             if ($now->between($checkOut, $checkOut->addMinutes(self::DIGEST_DELAY_MINUTES)) && $this->once("pulang:{$date}")) {
                 $this->send($this->attendees()
-                    ->whereHas('attendances', fn ($q) => $q->whereDate('date', $date)->where('type', 'masuk'))
-                    ->whereDoesntHave('attendances', fn ($q) => $q->whereDate('date', $date)->where('type', 'pulang')),
+                    ->whereHas('attendances', fn ($q) => $q->where('date', $date)->where('type', 'masuk'))
+                    ->whereDoesntHave('attendances', fn ($q) => $q->where('date', $date)->where('type', 'pulang')),
                     'Waktunya absen pulang', 'Jam pulang hari ini pukul '.$checkOut->format('H:i').'.', '/presensi');
             }
 
@@ -59,7 +60,7 @@ class SendReminders extends Command
                 $this->homeroomDigest($date);
             }
 
-            $this->prayerWindows($now);
+            $this->prayerWindows($now, $schoolDay);
         }
 
         $this->activitySessions($now);
@@ -85,10 +86,10 @@ class SendReminders extends Command
     }
 
     /** Siswa diingatkan saat rentang sholat dibuka; Jumat untuk siswa laki-laki, Dzuhur untuk lainnya. */
-    private function prayerWindows(CarbonImmutable $now): void
+    private function prayerWindows(CarbonImmutable $now, SchoolDay $schoolDay): void
     {
         foreach (PrayerWindow::all() as $window) {
-            if ($window->type === 'jumat' && ! $now->isFriday()) {
+            if (! $schoolDay->holds($window) || ($window->type === 'jumat' && ! $now->isFriday())) {
                 continue;
             }
             $start = $now->setTimeFromTimeString($window->starts_at);
@@ -110,7 +111,7 @@ class SendReminders extends Command
 
     private function activitySessions(CarbonImmutable $now): void
     {
-        ActivitySession::with('activity')->whereDate('date', $now->toDateString())->get()
+        ActivitySession::with('activity')->where('date', $now->toDateString())->get()
             ->filter(fn (ActivitySession $session) => $now->between($now->setTimeFromTimeString($session->starts_at), $now->setTimeFromTimeString($session->ends_at)))
             ->each(function (ActivitySession $session) {
                 if (! $this->once("sesi:{$session->id}")) {
@@ -131,9 +132,9 @@ class SendReminders extends Command
             ->get()
             ->each(function (SchoolClass $class) use ($date) {
                 $studentUserIds = $class->students()->where('status', 'aktif')->pluck('user_id');
-                $absent = DailyStatus::whereDate('date', $date)->where('status', 'alpa')->whereIn('user_id', $studentUserIds)
+                $absent = DailyStatus::where('date', $date)->where('status', 'alpa')->whereIn('user_id', $studentUserIds)
                     ->with('user:id,name')->get()->map(fn (DailyStatus $status) => $status->user->name ?? '');
-                $missedPrayers = PrayerAttendance::whereDate('date', $date)->where('status', 'tidak_sholat')
+                $missedPrayers = PrayerAttendance::where('date', $date)->where('status', 'tidak_sholat')
                     ->whereIn('student_id', $class->students()->select('id'))->count();
                 $homeroom = $class->homeroomTeacher?->user;
 

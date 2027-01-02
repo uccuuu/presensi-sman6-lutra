@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
 import { Chip, EmptyState, Panel } from '@/components/user/ui';
+import { useLocate } from '@/hooks/use-locate';
 import UserLayout from '@/layouts/user-layout';
 import { center, distanceToEdge } from '@/lib/geo';
 import { draw, expansion as saveExpansion } from '@/routes/panel/area';
@@ -55,8 +56,10 @@ export default function AreaPage({
 }) {
     const [expansion, setExpansion] = useState(area?.expansion_m ?? 0);
     const [fix, setFix] = useState<Fix | null>(null);
-    const [locating, setLocating] = useState(false);
-    const [locateError, setLocateError] = useState<string | null>(null);
+    const { locate, locating, locateError } = useLocate(
+        ({ latitude, longitude, accuracy }) =>
+            setFix({ lat: latitude, lng: longitude, accuracy }),
+    );
     const [confirming, setConfirming] = useState(false);
     const [password, setPassword] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -85,30 +88,6 @@ export default function AreaPage({
         ? distanceToEdge({ ...area, expansion_m: expansion }, fix.lat, fix.lng)
         : null;
     const inside = distance !== null && distance <= expansion;
-
-    const locate = () => {
-        setLocating(true);
-        setLocateError(null);
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                setFix({
-                    lat: position.coords.latitude,
-                    lng: position.coords.longitude,
-                    accuracy: position.coords.accuracy,
-                });
-                setLocating(false);
-            },
-            (error) => {
-                setLocateError(
-                    error.code === error.PERMISSION_DENIED
-                        ? 'Izin lokasi ditolak. Aktifkan lokasi untuk situs ini di pengaturan browser.'
-                        : 'Lokasi belum didapat. Coba lagi di tempat terbuka.',
-                );
-                setLocating(false);
-            },
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-        );
-    };
 
     const save = () =>
         router.put(

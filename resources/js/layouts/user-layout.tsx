@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
@@ -20,16 +20,9 @@ import {
 import type { NavItem } from '@/layouts/panel-nav';
 import { useFreshOnReturn, usePageLoading } from '@/hooks/use-page-loading';
 import { backHref, canGoBack } from '@/lib/back';
+import { signOut } from '@/hooks/use-push';
 import { cn } from '@/lib/utils';
-import {
-    beranda,
-    guide,
-    history,
-    homeroom,
-    logout,
-    profil,
-    schedule,
-} from '@/routes';
+import { beranda, guide, history, homeroom, profil, schedule } from '@/routes';
 import { index as activities } from '@/routes/activities';
 import { index as announcements } from '@/routes/announcements';
 import { index as attendance } from '@/routes/attendance';
@@ -287,7 +280,7 @@ function SideNav() {
                 aria-current={isActive(attendance.url()) ? 'page' : undefined}
                 className="inline-flex size-14 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] min-[840px]:h-13 min-[840px]:w-full min-[840px]:rounded-md"
             >
-                <Icon name="fingerprint" />
+                <Icon name="photo_camera" />
                 <span className="hidden min-[840px]:inline">Absen</span>
             </Link>
             <nav
@@ -374,9 +367,10 @@ function BottomNav() {
                         aria-current={
                             isActive(attendance.url()) ? 'page' : undefined
                         }
-                        className="-mt-4 inline-flex size-14 items-center justify-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow-dialog transition-transform hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]"
+                        // Tombol Absen (kamera untuk swafoto dan kode QR): sedikit lebih besar dan lebih tinggi dari menu lain agar mudah ditemukan.
+                        className="-mt-7 inline-flex size-16 items-center justify-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow-dialog transition-transform hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]"
                     >
-                        <Icon name="fingerprint" />
+                        <Icon name="photo_camera" className="text-[1.75rem]" />
                     </Link>
                 </div>
                 {item(bottom[2])}
@@ -485,7 +479,7 @@ function PanelFooterLinks({ wide = false }: { wide?: boolean }) {
             )}
             <button
                 type="button"
-                onClick={() => router.post(logout.url())}
+                onClick={() => void signOut()}
                 className={cn(
                     row,
                     'cursor-pointer text-destructive hover:bg-status-pelanggaran',

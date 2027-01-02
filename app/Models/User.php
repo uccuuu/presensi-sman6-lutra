@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -83,6 +84,17 @@ class User extends Authenticatable
     }
 
     /**
+     * Punya status harian di rentang ini; dipakai agar orang yang sudah keluar atau pensiun tetap ikut di rekap lamanya.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function activeDuring(Builder $query, CarbonInterface $from, CarbonInterface $to): void
+    {
+        $query->whereHas('dailyStatuses', fn ($q) => $q->whereBetween('date', [$from->toDateString(), $to->toDateString()]));
+    }
+
+    /**
      * Sekolah hanya punya satu kepala sekolah aktif; akun lama dinonaktifkan dulu sebelum menambah atau mengaktifkan yang baru.
      * shortcut: tanpa kunci baris, dua admin yang menyimpan pada detik yang sama bisa lolos; cukup untuk satu sekolah.
      */
@@ -118,11 +130,15 @@ class User extends Authenticatable
 
     /**
      * Putus semua sesi akun ini (kecuali sesi $keep) dan batalkan cookie "ingat saya", mis. setelah sandi
-     * diganti atau direset, supaya orang yang sempat mencuri sandi atau sesi ikut keluar.
+     * diganti atau direset, supaya orang yang sempat mencuri sandi atau sesi ikut keluar. Bila semua sesi diputus,
+     * notifikasi ke HP lama (hilang, dijual) ikut berhenti; HP pemilik tersambung lagi saat ia masuk.
      */
     public function endSessions(?string $keep = null): void
     {
         $this->forceFill(['remember_token' => Str::random(60)])->saveQuietly();
+        if ($keep === null) {
+            $this->pushSubscriptions()->delete();
+        }
 
         if (config('session.driver') === 'database') {
             DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))

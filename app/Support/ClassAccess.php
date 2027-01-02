@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\Role;
 use App\Models\SchoolClass;
+use App\Models\Substitution;
 use App\Models\User;
 use Carbon\CarbonInterface;
 
@@ -27,7 +28,7 @@ class ClassAccess
         return self::homeroomClass($user)?->id === $classId;
     }
 
-    /** Admin: semua; wali kelas: kelasnya kapan saja; guru: kelas yang diajarnya pada hari itu, hanya hari ini. */
+    /** Admin: semua; wali kelas: kelasnya kapan saja; guru: kelas yang diajar atau digantikannya pada hari itu, hanya hari ini. */
     public static function canCorrect(User $user, int $classId, CarbonInterface $date): bool
     {
         if ($user->hasRole(Role::Admin->value) || self::isHomeroom($user, $classId)) {
@@ -35,6 +36,7 @@ class ClassAccess
         }
 
         return $date->isToday() && $user->teacher !== null
-            && $user->teacher->schedules()->inActiveYear()->where('school_class_id', $classId)->where('day', $date->isoWeekday())->exists();
+            && ($user->teacher->schedules()->inActiveYear()->where('school_class_id', $classId)->where('day', $date->isoWeekday())->exists()
+                || Substitution::approved()->where('teacher_id', $user->teacher->id)->where('school_class_id', $classId)->where('date', $date->toDateString())->exists());
     }
 }

@@ -18,6 +18,7 @@ use App\Http\Controllers\Panel\PromotionController;
 use App\Http\Controllers\Panel\ReportController;
 use App\Http\Controllers\Panel\ScheduleImportController;
 use App\Http\Controllers\Panel\SchoolSettingsController;
+use App\Http\Controllers\Panel\StudentAccountController;
 use App\Http\Controllers\User\ActivityAttendanceController;
 use App\Http\Controllers\User\AnnouncementController;
 use App\Http\Controllers\User\AppPageController;
@@ -47,6 +48,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('notifikasi', 'notifications')->name('notifications.index');
         Route::get('pengajuan', 'leaveRequests')->name('leave-requests.index');
         Route::get('pengajuan/buat', 'createLeaveRequest')->name('leave-requests.create');
+        Route::get('pengajuan/{leave}/ubah', 'editLeaveRequest')->name('leave-requests.edit');
         Route::get('profil', 'profile')->name('profil');
         Route::get('profil/kata-sandi', 'password')->name('profil.password');
         Route::get('panduan', 'guide')->name('guide');
@@ -75,7 +77,9 @@ Route::middleware(['auth'])->group(function () {
     Route::put('jurnal/{journal}', [JournalController::class, 'update'])->name('journals.update');
     Route::delete('jurnal/{journal}', [JournalController::class, 'destroy'])->name('journals.destroy');
     Route::post('pengumuman', [AnnouncementController::class, 'store'])->middleware('throttle:10,1')->name('announcements.store');
+    Route::get('pengumuman/buat', [PanelAnnouncementController::class, 'create'])->name('announcements.create');
     Route::get('pengumuman/{announcement}/gambar', [AnnouncementController::class, 'image'])->name('announcements.image');
+    Route::put('pengumuman/{announcement}', [AnnouncementController::class, 'update'])->middleware('throttle:10,1')->name('announcements.update');
     Route::delete('pengumuman/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
 
     Route::post('presensi', [AttendanceController::class, 'store'])
@@ -99,7 +103,10 @@ Route::middleware(['auth'])->group(function () {
 
     Route::post('pengajuan', [LeaveRequestController::class, 'store'])
         ->middleware('throttle:10,1')->name('leave-requests.store');
+    Route::put('pengajuan/{leave}', [LeaveRequestController::class, 'update'])->middleware('throttle:10,1')->name('leave-requests.update');
+    Route::delete('pengajuan/{leave}', [LeaveRequestController::class, 'destroy'])->name('leave-requests.destroy');
     Route::put('pengajuan/{leave}/setujui', [LeaveRequestController::class, 'approve'])->name('leave-requests.approve');
+    Route::put('pengajuan/{leave}/pengganti', [LeaveRequestController::class, 'substitute'])->name('leave-requests.substitute');
     Route::put('pengajuan/{leave}/tolak', [LeaveRequestController::class, 'reject'])->name('leave-requests.reject');
     Route::get('pengajuan/{leave}/lampiran', [LeaveRequestController::class, 'attachment'])->name('leave-requests.attachment');
 
@@ -118,6 +125,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('panel/guru', [PeopleController::class, 'staff'])->name('panel.staff.index');
     Route::get('panel/siswa', [PeopleController::class, 'students'])->name('panel.students.index');
+    Route::get('panel/siswa/akun', [StudentAccountController::class, 'download'])->middleware('throttle:10,1')->name('panel.students.accounts');
     Route::post('panel/orang/{kind}', [PeopleController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa', 'pembina'])->name('panel.people.store');
     Route::get('panel/impor/{kind}/templat', [PeopleImportController::class, 'template'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->name('panel.import.template');
     Route::post('panel/impor/{kind}', [PeopleImportController::class, 'store'])->whereIn('kind', ['guru', 'pegawai', 'siswa'])->middleware('throttle:10,1')->name('panel.import.store');
@@ -169,6 +177,8 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('panel/pengaturan/kartu-pelajar/{part}', [CardImageController::class, 'destroy'])->whereIn('part', ['ttd', 'stempel'])->name('panel.settings.card-image.destroy');
     Route::get('kartu-pelajar/{part}', [CardImageController::class, 'show'])->whereIn('part', ['ttd', 'stempel'])->name('school-card.image');
     Route::put('panel/pengaturan/waktu-sholat', [SchoolSettingsController::class, 'updatePrayerWindows'])->name('panel.settings.prayer-windows');
+    Route::put('panel/pengaturan/kode-qr', [SchoolSettingsController::class, 'updateQrCode'])->name('panel.settings.qr-code.update');
+    Route::delete('panel/pengaturan/kode-qr', [SchoolSettingsController::class, 'destroyQrCode'])->name('panel.settings.qr-code.destroy');
     Route::get('panel/kalender', [SchoolSettingsController::class, 'calendar'])->name('panel.calendar.index');
     Route::post('panel/kalender', [SchoolSettingsController::class, 'storeCalendarEvent'])->name('panel.calendar.store');
     Route::delete('panel/kalender/{event}', [SchoolSettingsController::class, 'destroyCalendarEvent'])->name('panel.calendar.destroy');

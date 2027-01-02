@@ -40,9 +40,10 @@ class ActivityController extends Controller
             'selected' => $selected?->id,
             'members' => $selected?->members()->pluck('students.id') ?? [],
             'sessions' => $selected ? self::sessions($selected) : [],
-            'students' => Student::where('status', 'aktif')->with(['user:id,name', 'schoolClass:id,name'])->get()
+            // Pilihan anggota (seluruh siswa) menyusul setelah halaman tampil.
+            'students' => Inertia::defer(fn () => Student::where('status', 'aktif')->with(['user:id,name', 'schoolClass:id,name'])->get()
                 ->map(fn (Student $student) => ['id' => $student->id, 'name' => $student->user->name ?? '', 'class' => $student->schoolClass->name ?? null])
-                ->sortBy('name')->values(),
+                ->sortBy('name')->values()),
             'coaches' => $this->coaches()->orderBy('name')->get(['id', 'name']),
         ]);
     }
@@ -141,7 +142,7 @@ class ActivityController extends Controller
 
         // Sesi kokurikuler hanya pada tanggal kokurikuler di kalender akademik (FR-ACT-03).
         if ($activity->type === 'kokurikuler'
-            && ! CalendarEvent::whereDate('date', $data['date'])->where('type', 'kokurikuler')->exists()) {
+            && ! CalendarEvent::where('date', $data['date'])->where('type', 'kokurikuler')->exists()) {
             throw ValidationException::withMessages(['date' => 'Tanggal ini belum ditandai sebagai hari kokurikuler di kalender akademik.']);
         }
 

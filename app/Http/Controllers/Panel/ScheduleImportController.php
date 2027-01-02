@@ -12,6 +12,7 @@ use App\Support\ScheduleSheet;
 use App\Support\WorkbookCells;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -29,8 +30,7 @@ class ScheduleImportController extends Controller
     {
         Gate::authorize('manage-school');
 
-        return response()->download(ScheduleSheet::export(), 'jadwal-pelajaran.xlsx', ['Cache-Control' => 'no-store'])
-            ->setPrivate()->deleteFileAfterSend();
+        return $this->xlsx(ScheduleSheet::export(), 'jadwal-pelajaran');
     }
 
     public function store(Request $request): RedirectResponse
@@ -38,6 +38,7 @@ class ScheduleImportController extends Controller
         Gate::authorize('manage-school');
         $request->validate(['file' => ['required', 'file', 'max:5120', 'mimes:xlsx']]);
         $year = AcademicYear::active();
+        $from = ClassController::effectiveFrom($request);
         if (! $year) {
             return back()->withErrors(['file' => 'Aktifkan tahun ajaran terlebih dahulu.']);
         }
@@ -135,7 +136,7 @@ class ScheduleImportController extends Controller
         }
 
         $created = 0;
-        $classIds = DB::transaction(function () use ($rows, $newCodes, $sheet, $existing, $homerooms, $year, &$created) {
+        $classIds = DB::transaction(function () use ($rows, $newCodes, $sheet, $existing, $homerooms, $year, $from, &$created) {
             foreach ($newCodes as $code => $teacher) {
                 $teacher->update(['code' => $code]);
             }
@@ -151,11 +152,29 @@ class ScheduleImportController extends Controller
 
             $classIds = collect($sheet['gridClasses'])->map(fn (string $name) => $existing->get($name)?->id)->filter()->values()->all();
             $subjects = Subject::all()->keyBy(fn (Subject $subject) => Str::lower($subject->name));
-            Schedule::whereIn('school_class_id', $classIds)->delete();
+            // Jam yang tidak berubah dibiarkan; yang berubah disimpan dulu untuk rekap sebelum tanggal berlaku.
+            $slot = fn (int $classId, int $day, int $period) => "{$classId}|{$day}|{$period}";
+            $current = Schedule::whereIn('school_class_id', $classIds)->get()
+                ->keyBy(fn (Schedule $lesson) => $slot($lesson->school_class_id, $lesson->day, $lesson->period));
             foreach ($rows as $row) {
                 $subject = $subjects[Str::lower($row['subject'])] ??= Subject::create(['name' => $row['subject']]);
-                Schedule::create([...collect($row)->except(['subject', 'class'])->all(), 'school_class_id' => $existing[$row['class']]->id, 'subject_id' => $subject->id]);
+                $classId = $existing[$row['class']]->id;
+                $lesson = $current->pull($slot($classId, $row['day'], $row['period']));
+                $data = [...collect($row)->except(['subject', 'class'])->all(), 'school_class_id' => $classId, 'subject_id' => $subject->id, 'starts_on' => $from->toDateString()];
+                if ($lesson && $lesson->teacher_id === $row['teacher_id'] && $lesson->hours() === Arr::map(Arr::only($row, ['starts_at', 'ends_at']), fn (?string $time) => $time ? substr($time, 0, 5) : null)) {
+                    Schedule::freeSlot($classId, $row['day'], $row['period'], $from);
+                    $lesson->update(['subject_id' => $subject->id, 'starts_on' => $lesson->starts_on?->min($from)->toDateString()]);
+
+                    continue;
+                }
+                $lesson ? $lesson->archive($from) : Schedule::freeSlot($classId, $row['day'], $row['period'], $from);
+                $lesson?->delete();
+                Schedule::create($data);
             }
+            $current->each(function (Schedule $lesson) use ($from) {
+                $lesson->archive($from);
+                $lesson->delete();
+            });
 
             return $classIds;
         });
@@ -166,6 +185,7 @@ class ScheduleImportController extends Controller
         // Berkas Waka terakhir disimpan utuh: jam masuk untuk unduhan berikutnya dan cetakan rekap R-HD.
         $request->file('file')?->storeAs(dirname(ScheduleSheet::STORED), basename(ScheduleSheet::STORED), 'local');
         if (WorkbookCells::hasSheet((string) $request->file('file')?->getRealPath(), ScheduleSheet::RECAP_SHEET)) {
+            ScheduleSheet::retireRecap($from);
             $request->file('file')?->storeAs(dirname(ScheduleSheet::RECAP), basename(ScheduleSheet::RECAP), 'local');
         }
         activity('kelas')->causedBy($request->user())->log($message);

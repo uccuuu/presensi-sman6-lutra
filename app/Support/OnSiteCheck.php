@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Actions\BindDevice;
 use App\Models\AttendanceArea;
 use App\Models\SchoolDay;
+use App\Models\SchoolProfile;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +24,9 @@ class OnSiteCheck
             'lat' => ['required', 'numeric', 'between:-90,90'],
             'lng' => ['required', 'numeric', 'between:-180,180'],
             'accuracy' => ['required', 'numeric', 'min:0'],
-            'photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
+            // Bukti kehadiran: swafoto, atau isi kode QR cetak sekolah yang dipindai di area sekolah.
+            'photo' => ['required_without:qr_code', 'nullable', 'image', 'mimes:jpeg,png,webp', 'max:2048', 'dimensions:max_width=4096,max_height=4096'],
+            'qr_code' => ['nullable', 'string', 'max:100'],
         ];
     }
 
@@ -66,6 +69,26 @@ class OnSiteCheck
         }
 
         return $distance;
+    }
+
+    /**
+     * Simpan bukti setelah lokasi lolos: swafoto disimpan, kode QR dicocokkan dengan kode sekolah yang berlaku.
+     *
+     * @param  array<string, mixed>  $data  hasil validasi rules()
+     * @return array{method: 'foto'|'qr', photo_path: string|null}
+     */
+    public static function proof(array $data): array
+    {
+        if (filled($data['qr_code'] ?? null)) {
+            $code = SchoolProfile::current()->qrCode() ?? self::fail('Absen dengan kode QR belum dinyalakan sekolah. Pakai swafoto.');
+            if (! hash_equals($code, (string) $data['qr_code'])) {
+                self::fail('Kode QR ini bukan kode presensi sekolah yang berlaku. Pindai kode QR yang tertempel di sekolah.');
+            }
+
+            return ['method' => 'qr', 'photo_path' => null];
+        }
+
+        return ['method' => 'foto', 'photo_path' => self::storePhoto($data['photo'])];
     }
 
     public static function storePhoto(UploadedFile $photo): string

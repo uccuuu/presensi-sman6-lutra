@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $signature_path
  * @property string|null $stamp_path
  * @property int|null $late_tolerance_minutes
+ * @property string|null $qr_token rahasia di dalam kode QR presensi; null berarti absen QR mati
  */
 #[Fillable(['vision', 'missions', 'principal', 'principal_nip', 'card_date', 'late_tolerance_minutes'])]
 class SchoolProfile extends Model
@@ -28,6 +29,12 @@ class SchoolProfile extends Model
     protected function casts(): array
     {
         return ['missions' => 'array', 'card_date' => 'date:Y-m-d', 'late_tolerance_minutes' => 'integer'];
+    }
+
+    /** Isi kode QR presensi yang dicetak sekolah, atau null bila absen QR belum dinyalakan admin. */
+    public function qrCode(): ?string
+    {
+        return $this->qr_token ? 'SIMANEM:'.$this->qr_token : null;
     }
 
     public static function current(): self
