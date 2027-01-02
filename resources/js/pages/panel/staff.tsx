@@ -589,6 +589,27 @@ function EditPerson({
         >
             {({ errors }) => (
                 <>
+                    {kind !== 'pembina' && (
+                        <Field
+                            id="identifier"
+                            label="NIP"
+                            error={errors.identifier}
+                        >
+                            <Input
+                                id="identifier"
+                                name="identifier"
+                                inputMode="numeric"
+                                autoCapitalize="none"
+                                defaultValue={person.username}
+                                maxLength={30}
+                                required
+                            />
+                            <p className="text-sm font-medium text-muted-foreground">
+                                Dipakai sebagai username. Bila diubah, beri tahu
+                                orangnya untuk masuk dengan NIP yang baru.
+                            </p>
+                        </Field>
+                    )}
                     <PersonFields
                         kind={kind}
                         classes={classes}

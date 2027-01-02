@@ -153,21 +153,23 @@ class PeopleController extends Controller
         $role = collect(self::KINDS)->first(fn (Role $role) => $user->hasRole($role->value)) ?? abort(404);
 
         $data = $request->validate($this->rules($role, $user));
-        // NISN siswa boleh dikoreksi; username login ikut berubah agar tetap sama dengan NISN.
+        // NISN dan NIP boleh dikoreksi (salah ketik, honorer yang baru punya NIP); username login ikut berubah.
+        $username = $user->username;
         $user->update(['name' => $data['name'], ...(isset($data['identifier']) ? ['username' => strtolower($data['identifier'])] : [])]);
         match ($role) {
             Role::Siswa => $user->student?->update(['nisn' => $data['identifier'], 'gender' => $data['gender'], 'school_class_id' => $data['school_class_id'] ?? null,
                 ...Arr::only($data, self::STUDENT_CARD_FIELDS)]),
-            Role::Pegawai => $user->staff?->update(['position' => $data['position'] ?? null]),
+            Role::Pegawai => $user->staff?->update(['position' => $data['position'] ?? null, ...(isset($data['identifier']) ? ['nip' => $data['identifier']] : [])]),
             Role::Pembina => null,
-            default => $user->teacher?->update(['gender' => $data['gender'], 'code' => $data['code'] ?? null, 'position' => $data['position'] ?? null]),
+            default => $user->teacher?->update(['gender' => $data['gender'], 'code' => $data['code'] ?? null, 'position' => $data['position'] ?? null,
+                ...(isset($data['identifier']) ? ['nip' => $data['identifier']] : [])]),
         };
 
         $this->applyDuties($user, $data);
 
         activity('akun')->causedBy($request->user())->performedOn($user)->withProperties($data)->log("Data {$user->name} diubah");
 
-        return $this->success('Data diperbarui.');
+        return $this->success('Data diperbarui.'.($user->username === $username ? '' : " Username login sekarang {$user->username}."));
     }
 
     /** Siswa lulus atau pindah diarsipkan tanpa menghapus riwayat (FR-DATA-03). */
@@ -377,11 +379,14 @@ class PeopleController extends Controller
 
         return array_filter([
             'name' => ['required', 'string', 'max:150'],
-            // NIP/NISN menjadi username; hanya NISN siswa yang boleh dikoreksi setelah dibuat.
+            // NIP/NISN menjadi username; username pembina dari luar sekolah tidak diubah setelah dibuat.
             'identifier' => match (true) {
                 $user === null => [...$identifier, Rule::unique('users', 'username')],
                 $role === Role::Siswa => ['required', 'string', 'max:20', 'alpha_num',
                     Rule::unique('students', 'nisn')->ignore($user->student?->id), Rule::unique('users', 'username')->ignore($user->id)],
+                in_array($role, [Role::Guru, Role::Pegawai], true) => ['sometimes', 'required', 'string', 'max:30', 'alpha_num',
+                    Rule::unique($role === Role::Guru ? 'teachers' : 'staff', 'nip')->ignore($role === Role::Guru ? $user->teacher?->id : $user->staff?->id),
+                    Rule::unique('users', 'username')->ignore($user->id)],
                 default => null,
             },
             'gender' => in_array($role, [Role::Siswa, Role::Guru], true) ? ['required', 'in:L,P'] : null,
