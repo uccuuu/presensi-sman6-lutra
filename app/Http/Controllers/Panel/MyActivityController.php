@@ -21,11 +21,14 @@ class MyActivityController extends Controller
 
         $activities = Activity::where('coach_id', $user->id)->withCount('members')->orderBy('name')->get();
         $activity = $activities->firstWhere('id', $request->integer('kegiatan')) ?? $activities->first();
-        $sessions = $activity ? ActivityController::sessions($activity) : [];
-        // Bawaan: sesi yang sedang dibuka atau sesi terakhir yang sudah lewat.
-        $session = collect($sessions)->firstWhere('id', $request->integer('sesi'))
-            ?? collect($sessions)->first(fn ($item) => $item['state'] !== 'terjadwal')
-            ?? collect($sessions)->first();
+        $sessions = collect($activity ? ActivityController::sessions($activity) : []);
+        // Dari sesi mendatang cukup tiga yang terdekat, supaya sesi hari ini tidak tertimbun.
+        $sessions = $sessions->slice(max(0, $sessions->where('state', 'terjadwal')->count() - 3))->values();
+        // Bawaan: sesi yang sedang dibuka, sesi terakhir yang sudah lewat, atau sesi terdekat.
+        $session = $sessions->firstWhere('id', $request->integer('sesi'))
+            ?? $sessions->firstWhere('state', 'dibuka')
+            ?? $sessions->first(fn ($item) => $item['state'] !== 'terjadwal')
+            ?? $sessions->last();
 
         $attendance = [];
         if ($activity && $session) {

@@ -129,4 +129,38 @@ class ActivityTest extends TestCase
 
         $this->assertSame(1, $session->attendances()->count());
     }
+
+    public function test_sessions_repeat_weekly_and_can_be_removed_together()
+    {
+        $this->travelTo('2027-01-04 08:00');
+        $coach = User::factory()->create()->assignRole(Role::Pembina->value);
+        $activity = Activity::create(['name' => 'Pramuka', 'type' => 'ekstrakurikuler', 'coach_id' => $coach->id]);
+        CalendarEvent::create(['date' => '2027-01-22', 'type' => 'libur', 'description' => 'Libur']);
+        $add = fn (Activity $to, array $data = []) => $this->actingAs($this->admin)->post(route('panel.activities.sessions.store', $to), ['date' => '2027-01-08', 'starts_at' => '14:00', 'ends_at' => '15:00', ...$data]);
+        $dates = fn (Activity $of) => $of->sessions()->orderBy('date')->get()->map(fn ($session) => $session->date->toDateString())->all();
+
+        $add($activity, ['repeat_until' => '2027-01-01'])->assertSessionHasErrors('repeat_until');
+        $add($activity, ['repeat_until' => '2029-01-01'])->assertSessionHasErrors('repeat_until');
+        $add($activity, ['date' => '2027-01-15'])->assertSessionHasNoErrors();
+        $add($activity, ['date' => '2027-01-15'])->assertSessionHasErrors('date');
+        $add($activity, ['repeat_until' => '2027-02-28'])->assertSessionHasNoErrors()
+            ->assertSessionHas('inertia.flash_data.toast.message', '6 sesi ditambahkan. 2 tanggal dilewati karena hari libur atau sesinya sudah ada.');
+        $this->assertSame(['2027-01-08', '2027-01-15', '2027-01-29', '2027-02-05', '2027-02-12', '2027-02-19', '2027-02-26'], $dates($activity));
+
+        // Pembina melihat sesi hari ini dan tiga sesi berikutnya, bukan yang paling jauh.
+        $this->travelTo('2027-01-08 14:30');
+        $this->actingAs($coach)->get(route('panel.my-activities.index'))->assertInertia(fn ($page) => $page->has('sessions', 4)->where('session.date', '2027-01-08')->where('sessions.0.date', '2027-02-05'));
+
+        $other = $activity->sessions()->create(['date' => '2027-02-09', 'starts_at' => '14:00', 'ends_at' => '15:00']);
+        $from = $activity->sessions()->where('date', '2027-01-29')->firstOrFail();
+        $this->actingAs($this->admin)->delete(route('panel.activities.sessions.destroy', $from), ['following' => true])->assertSessionHas('inertia.flash_data.toast.message', '5 sesi dihapus.');
+        $this->assertSame(['2027-01-08', '2027-01-15', $other->date->toDateString()], $dates($activity));
+
+        // Kokurikuler hanya di tanggal yang ditandai.
+        $project = Activity::create(['name' => 'Projek', 'type' => 'kokurikuler']);
+        $add($project, ['repeat_until' => '2027-01-31'])->assertSessionHasErrors('date');
+        CalendarEvent::create(['date' => '2027-01-29', 'type' => 'kokurikuler', 'description' => 'Projek']);
+        $add($project, ['repeat_until' => '2027-01-31'])->assertSessionHasNoErrors();
+        $this->assertSame(['2027-01-29'], $dates($project));
+    }
 }

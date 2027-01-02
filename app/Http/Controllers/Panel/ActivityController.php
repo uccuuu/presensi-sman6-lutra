@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Panel;
 
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
 use App\Models\Activity;
 use App\Models\ActivitySession;
 use App\Models\CalendarEvent;
 use App\Models\Student;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +51,7 @@ class ActivityController extends Controller
     }
 
     /**
-     * Sesi terbaru dulu dengan status Terjadwal/Dibuka/Selesai dan jumlah hadir.
+     * Semua sesi mendatang dan 30 sesi terakhir, terbaru dulu, dengan status Terjadwal/Dibuka/Selesai dan jumlah hadir.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -57,8 +59,11 @@ class ActivityController extends Controller
     {
         $now = now();
 
-        return $activity->sessions()->withCount(['attendances as present_count' => fn ($query) => $query->where('status', 'hadir')])
-            ->orderByDesc('date')->limit(30)->get()
+        $sessions = fn () => $activity->sessions()->withCount(['attendances as present_count' => fn ($query) => $query->where('status', 'hadir')])
+            ->orderByDesc('date')->orderByDesc('starts_at');
+
+        return $sessions()->where('date', '>=', $now->toDateString())->get()
+            ->concat($sessions()->where('date', '<', $now->toDateString())->limit(30)->get())
             ->map(function (ActivitySession $session) use ($now): array {
                 $date = $session->date->toDateString();
                 $start = substr((string) $session->starts_at, 0, 5);
@@ -104,16 +109,23 @@ class ActivityController extends Controller
         return $this->success("Kelas kegiatan {$activity->name} dihapus.");
     }
 
-    public function destroySession(ActivitySession $session): RedirectResponse
+    /** Hapus satu sesi, atau sekalian sesi mingguan sesudahnya (hari dan jam mulai yang sama) yang belum ada presensinya. */
+    public function destroySession(Request $request, ActivitySession $session): RedirectResponse
     {
         Gate::authorize('manage-school');
 
         if ($session->attendances()->exists()) {
             return $this->failure('Sesi ini sudah punya catatan presensi, jadi tidak bisa dihapus.');
         }
-        $session->delete();
+        $sessions = collect([$session]);
+        if ($request->boolean('following')) {
+            $sessions = $sessions->concat(ActivitySession::where('activity_id', $session->activity_id)
+                ->where('date', '>', $session->date->toDateString())->where('starts_at', $session->starts_at)->doesntHave('attendances')->get()
+                ->filter(fn (ActivitySession $next) => $next->date->dayOfWeek === $session->date->dayOfWeek));
+        }
+        ActivitySession::destroy($sessions->pluck('id'));
 
-        return $this->success('Sesi dihapus.');
+        return $this->success($sessions->count() > 1 ? "{$sessions->count()} sesi dihapus." : 'Sesi dihapus.');
     }
 
     public function syncMembers(Request $request, Activity $activity): RedirectResponse
@@ -134,21 +146,45 @@ class ActivityController extends Controller
     {
         Gate::authorize('manage-school');
 
+        $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
+        $date = CarbonImmutable::parse($request->string('date')->toString());
+        $yearEnd = AcademicYear::where('is_active', true)->first()?->ends_on;
+        $limit = $yearEnd && $yearEnd->gte($date) ? $yearEnd : $date->addYear();
         $data = $request->validate([
-            'date' => ['required', 'date'],
             'starts_at' => ['required', 'date_format:H:i'],
             'ends_at' => ['required', 'date_format:H:i', 'after:starts_at'],
+            'repeat_until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date', 'before_or_equal:'.$limit->toDateString()],
+        ], [
+            'repeat_until.after_or_equal' => 'Tanggal akhir pengulangan tidak boleh sebelum tanggal sesi pertama.',
+            'repeat_until.before_or_equal' => 'Pengulangan paling lama sampai '.$limit->translatedFormat('j F Y').'.',
         ]);
 
+        $dates = collect(range(0, (int) $date->diffInWeeks($data['repeat_until'] ?? $date)))->map(fn (int $week) => $date->addWeeks($week)->toDateString());
+        $events = CalendarEvent::whereIn('date', $dates)->get();
+        $taken = $activity->sessions()->where('starts_at', 'like', $data['starts_at'].'%')->whereIn('date', $dates)->get()->map(fn (ActivitySession $session) => $session->date->toDateString());
+
         // Sesi kokurikuler hanya pada tanggal kokurikuler di kalender akademik (FR-ACT-03).
-        if ($activity->type === 'kokurikuler'
-            && ! CalendarEvent::where('date', $data['date'])->where('type', 'kokurikuler')->exists()) {
-            throw ValidationException::withMessages(['date' => 'Tanggal ini belum ditandai sebagai hari kokurikuler di kalender akademik.']);
+        $marked = $events->where('type', 'kokurikuler')->map(fn (CalendarEvent $event) => $event->date->toDateString());
+        $holidays = $events->filter->isHoliday()->map(fn (CalendarEvent $event) => $event->date->toDateString());
+        $open = match (true) {
+            $activity->type === 'kokurikuler' => $dates->intersect($marked),
+            $dates->count() > 1 => $dates->diff($holidays),
+            default => $dates,
+        };
+        $new = $open->diff($taken);
+        if ($new->isEmpty()) {
+            throw ValidationException::withMessages(['date' => match (true) {
+                $open->isNotEmpty() => 'Sesi pada tanggal dan jam ini sudah ada.',
+                $activity->type === 'kokurikuler' => 'Tanggal ini belum ditandai sebagai hari kokurikuler di kalender akademik.',
+                default => 'Semua tanggalnya hari libur di kalender akademik.',
+            }]);
         }
 
-        $activity->sessions()->create($data);
+        $activity->sessions()->createMany($new->map(fn (string $day) => ['date' => $day, 'starts_at' => $data['starts_at'], 'ends_at' => $data['ends_at']]));
+        $skipped = $dates->count() - $new->count();
 
-        return $this->success('Sesi ditambahkan.');
+        return $this->success($dates->count() === 1 ? 'Sesi ditambahkan.' : "{$new->count()} sesi ditambahkan."
+            .($skipped ? " {$skipped} tanggal dilewati karena ".($activity->type === 'kokurikuler' ? 'tidak ditandai kokurikuler' : 'hari libur').' atau sesinya sudah ada.' : ''));
     }
 
     /** Guru atau tenaga kependidikan yang dipilih sebagai pembina sekaligus mendapat peran pembina. */
