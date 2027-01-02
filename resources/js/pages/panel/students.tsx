@@ -13,6 +13,7 @@ import {
     CredentialsDialog,
     DeleteButton,
     EditButton,
+    FormActions,
     Pagination,
     SearchInput,
     Table,
@@ -33,7 +34,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented, Select } from '@/components/user/form';
-import { Chip, EmptyState, OsisBadge, Panel } from '@/components/user/ui';
+import {
+    Chip,
+    dateRange,
+    EmptyState,
+    OsisBadge,
+    Panel,
+} from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { update as updateAccount } from '@/routes/panel/accounts';
@@ -54,6 +61,7 @@ import {
     activate,
     destroy as destroyYear,
     store as storeYear,
+    update as updateYear,
 } from '@/routes/panel/years';
 
 type Student = {
@@ -92,6 +100,8 @@ type Props = {
         id: number;
         name: string;
         is_active: boolean;
+        starts_on: string;
+        ends_on: string;
         usage: string | null;
     }[];
     classes: SchoolClass[];
@@ -744,6 +754,9 @@ function ClassesTab({
 }: Props & { onImport: OpenImport }) {
     const [editing, setEditing] = useState<SchoolClass | 'new' | null>(null);
     const [addingYear, setAddingYear] = useState(false);
+    const [editingYear, setEditingYear] = useState<
+        Props['years'][number] | null
+    >(null);
     const [removingYear, setRemovingYear] = useState<
         Props['years'][number] | null
     >(null);
@@ -918,7 +931,13 @@ function ClassesTab({
                 </DialogContent>
             </Dialog>
 
-            <Dialog open={addingYear} onOpenChange={setAddingYear}>
+            <Dialog
+                open={addingYear}
+                onOpenChange={(open) => {
+                    setAddingYear(open);
+                    setEditingYear(null);
+                }}
+            >
                 <DialogContent>
                     <DialogTitle>Tahun ajaran</DialogTitle>
                     <DialogDescription>
@@ -937,6 +956,12 @@ function ClassesTab({
                                         <p className="text-base font-medium">
                                             {item.name}
                                         </p>
+                                        <p className="text-sm font-medium text-muted-foreground">
+                                            {dateRange(
+                                                item.starts_on,
+                                                item.ends_on,
+                                            )}
+                                        </p>
                                         {item.usage && (
                                             <p className="text-sm font-medium text-muted-foreground">
                                                 Tidak bisa dihapus: {item.usage}
@@ -946,6 +971,10 @@ function ClassesTab({
                                     {item.is_active && (
                                         <Chip tone="hadir" label="Aktif" />
                                     )}
+                                    <EditButton
+                                        label={`Ubah tahun ajaran ${item.name}`}
+                                        onClick={() => setEditingYear(item)}
+                                    />
                                     {!item.usage && (
                                         <DeleteButton
                                             label={`Hapus tahun ajaran ${item.name}`}
@@ -958,14 +987,27 @@ function ClassesTab({
                             ))}
                         </ul>
                     )}
-                    <h3 className="text-label-lg">Tambah tahun ajaran</h3>
-                    <p className="-mt-2 text-sm font-medium text-muted-foreground">
-                        Tahun ajaran baru belum aktif sampai dipilih di daftar
-                        tahun ajaran aktif.
-                    </p>
+                    <h3 className="text-label-lg">
+                        {editingYear
+                            ? `Ubah tahun ajaran ${editingYear.name}`
+                            : 'Tambah tahun ajaran'}
+                    </h3>
+                    {!editingYear && (
+                        <p className="-mt-2 text-sm font-medium text-muted-foreground">
+                            Tahun ajaran baru belum aktif sampai dipilih di
+                            daftar tahun ajaran aktif.
+                        </p>
+                    )}
                     <Form
-                        {...storeYear.form()}
-                        onSuccess={() => setAddingYear(false)}
+                        key={editingYear?.id ?? 'baru'}
+                        {...(editingYear
+                            ? updateYear.form(editingYear.id)
+                            : storeYear.form())}
+                        options={{ preserveScroll: true }}
+                        onSuccess={() => {
+                            setAddingYear(false);
+                            setEditingYear(null);
+                        }}
                         className="flex flex-col gap-4"
                     >
                         {({ processing, errors }) => (
@@ -979,6 +1021,7 @@ function ClassesTab({
                                         id="year-name"
                                         name="name"
                                         placeholder="2027/2028"
+                                        defaultValue={editingYear?.name}
                                         maxLength={50}
                                         required
                                     />
@@ -992,6 +1035,9 @@ function ClassesTab({
                                         <Input
                                             id="starts_on"
                                             name="starts_on"
+                                            defaultValue={
+                                                editingYear?.starts_on
+                                            }
                                             type="date"
                                             required
                                         />
@@ -1004,15 +1050,23 @@ function ClassesTab({
                                         <Input
                                             id="ends_on"
                                             name="ends_on"
+                                            defaultValue={editingYear?.ends_on}
                                             type="date"
                                             required
                                         />
                                     </Field>
                                 </div>
-                                <Button disabled={processing}>
-                                    {processing && <Spinner />}
-                                    Simpan
-                                </Button>
+                                {editingYear ? (
+                                    <FormActions
+                                        processing={processing}
+                                        onCancel={() => setEditingYear(null)}
+                                    />
+                                ) : (
+                                    <Button disabled={processing}>
+                                        {processing && <Spinner />}
+                                        Simpan
+                                    </Button>
+                                )}
                             </>
                         )}
                     </Form>

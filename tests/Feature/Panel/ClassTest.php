@@ -127,4 +127,21 @@ class ClassTest extends TestCase
         $this->actingAs($guru)->post(route('panel.subjects.store'), ['name' => 'Biologi'])->assertForbidden();
         $this->actingAs($guru)->get(route('panel.schedules.index'))->assertForbidden();
     }
+
+    public function test_used_year_can_be_corrected_but_its_start_not_moved_to_the_future()
+    {
+        $this->travelTo('2027-01-04 08:00');
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+        $year = AcademicYear::where('is_active', true)->first() ?? AcademicYear::create(['name' => 'Aktif', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $next = AcademicYear::create(['name' => 'Berikut', 'starts_on' => '2027-07-12', 'ends_on' => '2028-06-30']);
+        $edit = fn (AcademicYear $target, array $data) => $this->actingAs($admin)->put(route('panel.years.update', $target), ['name' => $target->name, 'starts_on' => '2026-07-20', 'ends_on' => '2027-06-26', ...$data]);
+
+        $edit($year, ['name' => 'Berikut'])->assertSessionHasErrors('name');
+        $edit($year, ['ends_on' => '2026-07-01'])->assertSessionHasErrors('ends_on');
+        $edit($year, ['starts_on' => '2027-02-01'])->assertSessionHasErrors('starts_on');
+        $edit($year, [])->assertSessionHasNoErrors();
+        $this->assertSame(['2026-07-20', '2027-06-26', true], [$year->refresh()->starts_on->toDateString(), $year->ends_on->toDateString(), $year->is_active]);
+        $edit($next, ['starts_on' => '2027-07-19', 'ends_on' => '2028-06-24'])->assertSessionHasNoErrors();
+        $this->actingAs(User::factory()->create()->assignRole(Role::KepalaSekolah->value))->put(route('panel.years.update', $year), [])->assertForbidden();
+    }
 }
