@@ -17,6 +17,7 @@ import { attendance, index } from '@/routes/panel/reports';
 type Group = 'guru' | 'pegawai' | 'kbm' | 'kelas' | 'sholat' | 'kegiatan';
 type Filters = {
     group: Group;
+    year?: number | null;
     school_class_id?: number | null;
     /** "semua" atau "jenjang-10": beberapa kelas sekaligus. */
     scope?: string | null;
@@ -57,6 +58,8 @@ export default function Reports({
     summary,
     total,
     people,
+    year,
+    years,
     classes,
     activities,
     recapTemplate,
@@ -70,6 +73,9 @@ export default function Reports({
     /** Banyak baris; people = banyak orang yang dihitung. */
     total: number;
     people: number;
+    /** Tahun ajaran yang dilaporkan dan semua yang sudah dimulai, dengan rentang tanggalnya. */
+    year: number | null;
+    years: { id: number; name: string; from: string; to: string }[];
     classes: { id: number; name: string }[];
     activities: { id: number; name: string }[];
     recapTemplate: boolean;
@@ -81,6 +87,10 @@ export default function Reports({
         filters.from.slice(0, 7) === filters.to.slice(0, 7);
     const [period, setPeriod] = useState<'bulan' | 'rentang'>(
         monthly ? 'bulan' : 'rentang',
+    );
+    // Tahun ajaran yang sudah lewat: pilihan tanggal dibatasi ke tahun itu.
+    const selectedYear = years.find(
+        (item) => item.id === year && item.id === filters.year,
     );
     const needsClass = filters.group === 'kelas' || filters.group === 'sholat';
     const needsActivity = filters.group === 'kegiatan';
@@ -145,6 +155,37 @@ export default function Reports({
                             ))}
                         </Select>
                     </Field>
+                    {years.length > 1 && (
+                        <Field id="year" label="Tahun ajaran">
+                            <Select
+                                id="year"
+                                value={year ?? ''}
+                                onChange={(event) => {
+                                    const next = years.find(
+                                        (item) =>
+                                            item.id ===
+                                            Number(event.target.value),
+                                    );
+
+                                    if (next) {
+                                        setPeriod('rentang');
+                                        go({
+                                            year: next.id,
+                                            school_class_id: null,
+                                            from: next.from,
+                                            to: next.to,
+                                        });
+                                    }
+                                }}
+                            >
+                                {years.map((item) => (
+                                    <option key={item.id} value={item.id}>
+                                        {item.name}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+                    )}
                     {needsClass && (
                         <Field id="class" label="Kelas">
                             <ClassScopeSelect
@@ -213,7 +254,11 @@ export default function Reports({
                                 id="month"
                                 type="month"
                                 value={filters.from.slice(0, 7)}
-                                max={format(new Date(), 'yyyy-MM')}
+                                min={selectedYear?.from.slice(0, 7)}
+                                max={(
+                                    selectedYear?.to ??
+                                    format(new Date(), 'yyyy-MM')
+                                ).slice(0, 7)}
                                 onChange={(event) =>
                                     setMonth(event.target.value)
                                 }
@@ -227,6 +272,8 @@ export default function Reports({
                                     id="from"
                                     type="date"
                                     value={filters.from}
+                                    min={selectedYear?.from}
+                                    max={selectedYear?.to}
                                     onChange={(event) =>
                                         event.target.value &&
                                         go({ from: event.target.value })
@@ -240,6 +287,7 @@ export default function Reports({
                                     type="date"
                                     value={filters.to}
                                     min={filters.from}
+                                    max={selectedYear?.to}
                                     onChange={(event) =>
                                         event.target.value &&
                                         go({ to: event.target.value })

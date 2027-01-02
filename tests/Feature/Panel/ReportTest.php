@@ -5,6 +5,7 @@ namespace Tests\Feature\Panel;
 use App\Enums\Role;
 use App\Models\AcademicYear;
 use App\Models\Activity;
+use App\Models\CalendarEvent;
 use App\Models\DailyStatus;
 use App\Models\SchoolClass;
 use App\Models\User;
@@ -102,6 +103,7 @@ class ReportTest extends TestCase
 
     public function test_prayer_and_activity_rows()
     {
+        $this->travelTo(Carbon::parse('2027-01-16 16:30'));
         $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
         $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
         $user = User::factory()->create(['username' => '0071234567'])->assignRole(Role::Siswa->value);
@@ -125,6 +127,17 @@ class ReportTest extends TestCase
 
         $this->assertSame(['hadir' => 1, 'berhalangan' => 1, 'tidak_sholat' => 1, 'persen_sholat' => 50.0], array_slice(AttendanceReport::prayerRows($students, $from, $to)[0], 3));
         $this->assertSame(['sesi' => 2, 'hadir' => 1, 'izin' => 0, 'sakit' => 0, 'alpa' => 1, 'persen_hadir' => 50.0], array_slice(AttendanceReport::activityRows($activity, $students, $from, $to)[0], 3));
+
+        // Sesi yang belum selesai dan sesi kosong di hari libur tidak dihitung alpa; siswa yang pindah dihitung sampai hari terakhirnya.
+        $sessions = fn () => AttendanceReport::activityRows($activity, $students->fresh('student') ?? $students, $from, $to)[0]['sesi'];
+        $activity->sessions()->create(['date' => '2027-01-23', 'starts_at' => '14:00', 'ends_at' => '16:00']);
+        $this->assertSame(2, $sessions());
+        $this->day($user, '2027-01-15', 'hadir');
+        $student->update(['status' => 'pindah']);
+        $this->assertSame(1, $sessions());
+        $student->update(['status' => 'aktif']);
+        CalendarEvent::create(['date' => '2027-01-16', 'type' => 'libur', 'description' => 'Libur']);
+        $this->assertSame(1, $sessions());
 
         $query = ['group' => 'kegiatan', 'activity_id' => $activity->id, 'from' => '2027-01-01', 'to' => '2027-01-31'];
         $this->actingAs($coach)->get(route('panel.reports.attendance', $query))->assertOk();
@@ -196,5 +209,24 @@ class ReportTest extends TestCase
         $wali = User::factory()->create()->assignRole(Role::WaliKelas->value);
         $wali->teacher()->create(['nip' => '1986'])->homeroomClasses()->save(SchoolClass::where('name', 'X-2')->firstOrFail());
         $this->actingAs($wali)->get(route('panel.reports.attendance', $query(['scope' => 'semua'])))->assertForbidden();
+    }
+
+    public function test_people_who_left_stay_in_the_recap_of_the_period_they_attended()
+    {
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
+        $moved = User::factory()->create(['name' => 'Siswa pindah', 'is_active' => false])->assignRole(Role::Siswa->value);
+        $moved->student()->create(['nisn' => '0071234567', 'gender' => 'P', 'school_class_id' => $class->id, 'status' => 'pindah']);
+        $retired = User::factory()->create(['name' => 'Guru pensiun', 'is_active' => false])->assignRole(Role::Guru->value);
+        foreach ([$moved, $retired] as $user) {
+            $this->day($user, '2026-12-14', 'hadir');
+        }
+        $names = fn (array $query) => $this->actingAs($kepsek)->get(route('panel.reports.index', $query))->assertOk()->viewData('page')['props']['rows'];
+
+        foreach ([['group' => 'guru'], ['group' => 'kelas', 'school_class_id' => $class->id]] as $query) {
+            $this->assertCount(1, $names([...$query, 'from' => '2026-12-01', 'to' => '2026-12-31']));
+            $this->assertCount(0, $names([...$query, 'from' => '2027-01-01', 'to' => '2027-01-31']));
+        }
     }
 }

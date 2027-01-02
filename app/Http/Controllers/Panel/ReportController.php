@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Panel;
 
 use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
 use App\Models\Activity;
 use App\Models\SchoolClass;
 use App\Models\Teacher;
@@ -14,6 +15,7 @@ use App\Support\ScheduleSheet;
 use App\Support\SheetStyle;
 use App\Support\TeachingReport;
 use App\Support\WorkbookCells;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -52,8 +54,10 @@ class ReportController extends Controller
         };
         $totalRow = $people ? [...AttendanceReport::total($people), ...(isset($data['scope']) ? ['nisn' => count($people)] : [])] : null;
 
+        $year = $this->year($data);
+
         return Inertia::render('panel/reports', [
-            'filters' => collect($data)->only(['group', 'school_class_id', 'scope', 'activity_id', 'from', 'to']),
+            'filters' => collect($data)->only(['group', 'year', 'school_class_id', 'scope', 'activity_id', 'from', 'to']),
             'title' => $title,
             'headings' => $headings,
             'rows' => array_map(fn (array $row) => array_values($row), array_slice($rows, 0, 100)),
@@ -61,7 +65,10 @@ class ReportController extends Controller
             'summary' => $totalRow ? $this->summary($people, $totalRow) : null,
             'total' => count($rows),
             'people' => count($people),
-            'classes' => SchoolClass::inActiveYear()->orderBy('grade')->orderBy('name')->get(['id', 'name']),
+            'year' => $year?->id,
+            'years' => AcademicYear::where('starts_on', '<=', today()->toDateString())->orWhere('is_active', true)->orderByDesc('starts_on')->get()
+                ->map(fn (AcademicYear $item) => ['id' => $item->id, 'name' => $item->name, 'from' => $item->starts_on->toDateString(), 'to' => $item->ends_on->min(today())->toDateString()]),
+            'classes' => ClassScope::classes('semua', $year)->map(fn (SchoolClass $class) => $class->only('id', 'name')),
             'activities' => Activity::orderBy('name')->get(['id', 'name']),
             'recapTemplate' => Storage::disk('local')->exists(ScheduleSheet::RECAP),
         ]);
@@ -178,6 +185,7 @@ class ReportController extends Controller
         return $request->validate([
             'group' => ['required', 'in:guru,pegawai,kbm,kelas,sholat,kegiatan'],
             'school_class_id' => ['nullable', 'integer', 'exists:school_classes,id'],
+            'year' => ['nullable', 'integer', 'exists:academic_years,id'],
             // Beberapa kelas sekaligus: "semua" atau "jenjang-10".
             'scope' => ['nullable', Rule::prohibitedIf(! in_array($request->input('group'), ['kelas', 'sholat'], true)), 'prohibits:school_class_id', ClassScope::MANY,
                 ...($preview ? [] : [Rule::requiredIf(in_array($request->input('group'), ['kelas', 'sholat'], true) && ! $request->filled('school_class_id'))])],
@@ -197,13 +205,28 @@ class ReportController extends Controller
     {
         $this->authorizeReport(request()->user(), null, null);
 
-        return ClassScope::classes($data['scope'])->map(fn (SchoolClass $class) => [ClassScope::sheetName($class), $this->build([...$data, 'school_class_id' => $class->id])]);
+        return ClassScope::classes($data['scope'], $this->year($data))->map(fn (SchoolClass $class) => [ClassScope::sheetName($class), $this->build([...$data, 'school_class_id' => $class->id])]);
     }
 
     /** @param  array<string, mixed>  $data */
     private function scopeTitle(array $data): string
     {
-        return ($data['group'] === 'sholat' ? 'Rekap Sholat Siswa ' : 'Rekap Presensi Siswa ').ClassScope::label($data['scope']);
+        return ($data['group'] === 'sholat' ? 'Rekap Sholat Siswa ' : 'Rekap Presensi Siswa ').ClassScope::label($data['scope'])
+            .(($year = $this->year($data)) && ! $year->is_active ? " ({$year->name})" : '');
+    }
+
+    /**
+     * Tahun ajaran yang dilaporkan: pilihan di halaman, tahun kelasnya, atau tahun aktif.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function year(array $data): ?AcademicYear
+    {
+        return match (true) {
+            isset($data['school_class_id']) => SchoolClass::find((int) $data['school_class_id'])?->academicYear,
+            isset($data['year']) => AcademicYear::find((int) $data['year']),
+            default => AcademicYear::active(),
+        };
     }
 
     /**
@@ -239,22 +262,24 @@ class ReportController extends Controller
 
         $from = Carbon::parse($data['from']);
         $to = Carbon::parse($data['to']);
-        $classStudents = fn () => User::whereHas('student', fn ($q) => $q->where('school_class_id', $class?->id)->where('status', 'aktif'))
-            ->with('student')->orderBy('name')->get();
+        $students = $class?->membersDuring($from, $to) ?? new EloquentCollection;
+        // Rekap tahun ajaran yang sudah lewat diberi nama tahunnya.
+        $className = $class?->name.($class && ! $class->academicYear?->is_active ? " ({$class->academicYear?->name})" : '');
 
         [$subject, $identifier, $columns, $rows] = match ($data['group']) {
-            'guru' => ['Presensi Guru', 'nip', AttendanceReport::STAFF, AttendanceReport::rows($this->byRole(Role::Guru), $from, $to, 'nip')],
-            'pegawai' => ['Presensi Tenaga Kependidikan', 'nip', AttendanceReport::STAFF, AttendanceReport::rows($this->byRole(Role::Pegawai), $from, $to, 'nip')],
+            'guru' => ['Presensi Guru', 'nip', AttendanceReport::STAFF, AttendanceReport::rows($this->byRole(Role::Guru, $from, $to), $from, $to, 'nip')],
+            'pegawai' => ['Presensi Tenaga Kependidikan', 'nip', AttendanceReport::STAFF, AttendanceReport::rows($this->byRole(Role::Pegawai, $from, $to), $from, $to, 'nip')],
             'kbm' => ['Kehadiran Guru dalam KBM', 'kode', TeachingReport::COLUMNS, TeachingReport::rows(
                 Teacher::with('user', 'schedules:id,teacher_id')->where(fn ($q) => $q->has('schedules')->orHas('pastSchedules'))
                     ->orderByRaw('code is null')->orderBy('code')->get(),
                 $from, $to,
             )],
-            'kelas' => ["Presensi Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::STUDENT, AttendanceReport::rows($classStudents(), $from, $to, 'nisn')],
-            'sholat' => ["Sholat Siswa Kelas {$class?->name}", 'nisn', AttendanceReport::PRAYER, AttendanceReport::prayerRows($classStudents(), $from, $to)],
+            'kelas' => ["Presensi Siswa Kelas {$className}", 'nisn', AttendanceReport::STUDENT, AttendanceReport::rows($students, $from, $to, 'nisn')],
+            'sholat' => ["Sholat Siswa Kelas {$className}", 'nisn', AttendanceReport::PRAYER, AttendanceReport::prayerRows($students, $from, $to)],
             default => ["Kegiatan {$activity?->name}", 'nisn', AttendanceReport::ACTIVITY, AttendanceReport::activityRows(
                 $activity ?? abort(404),
-                User::whereHas('student', fn ($q) => $q->where('status', 'aktif')->whereHas('activities', fn ($a) => $a->whereKey($activity->id)))
+                User::whereHas('student.activities', fn ($q) => $q->whereKey($activity->id))
+                    ->where(fn ($q) => $q->whereRelation('student', 'status', 'aktif')->orWhere(fn ($q) => $q->activeDuring($from, $to)))
                     ->with('student')->orderBy('name')->get(),
                 $from, $to,
             )],
@@ -288,8 +313,8 @@ class ReportController extends Controller
     }
 
     /** @return Collection<int, User> */
-    private function byRole(Role $role): Collection
+    private function byRole(Role $role, Carbon $from, Carbon $to): Collection
     {
-        return User::role($role->value)->where('is_active', true)->orderBy('name')->get();
+        return User::role($role->value)->where(fn ($q) => $q->where('is_active', true)->orWhere(fn ($q) => $q->activeDuring($from, $to)))->orderBy('name')->get();
     }
 }
