@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\SimpleExcel\SimpleExcelReader;
@@ -62,14 +63,35 @@ class ClassController extends Controller
     {
         Gate::authorize('manage-school');
 
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:50', 'unique:academic_years,name'],
-            'starts_on' => ['required', 'date'],
-            'ends_on' => ['required', 'date', 'after:starts_on'],
-        ]);
+        $data = $this->validateYear($request);
         AcademicYear::create($data);
 
         return $this->saved($request, "Tahun ajaran {$data['name']} ditambah");
+    }
+
+    /** Perbaiki nama atau tanggal tahun ajaran yang sudah dipakai. */
+    public function updateYear(Request $request, AcademicYear $year): RedirectResponse
+    {
+        Gate::authorize('manage-school');
+
+        $data = $this->validateYear($request, $year);
+        // Swafoto sebelum tanggal mulai tahun aktif dihapus tiap malam, jadi salah ketik ke masa depan akan menghapus semuanya.
+        if ($year->is_active && $data['starts_on'] > max($year->starts_on->toDateString(), today()->toDateString())) {
+            throw ValidationException::withMessages(['starts_on' => 'Sedang berjalan, jadi tidak boleh sesudah hari ini.']);
+        }
+        $year->update($data);
+
+        return $this->saved($request, "Tahun ajaran {$year->name} diubah");
+    }
+
+    /** @return array<string, mixed> */
+    private function validateYear(Request $request, ?AcademicYear $year = null): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:50', Rule::unique('academic_years', 'name')->ignore($year)],
+            'starts_on' => ['required', 'date_format:Y-m-d'],
+            'ends_on' => ['required', 'date_format:Y-m-d', 'after:starts_on'],
+        ]);
     }
 
     /** Hanya satu tahun ajaran aktif; kelas baru dibuat di tahun aktif. */
