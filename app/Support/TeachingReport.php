@@ -6,12 +6,15 @@ use App\Models\Attendance;
 use App\Models\CalendarEvent;
 use App\Models\DailyStatus;
 use App\Models\Journal;
+use App\Models\PastSchedule;
 use App\Models\Schedule;
+use App\Models\SchoolClass;
 use App\Models\Substitution;
 use App\Models\Teacher;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
+use stdClass;
 
 /**
  * Kehadiran guru dalam KBM, per jam pelajaran, dengan kolom yang sama seperti sheet R-HD milik Waka kurikulum:
@@ -48,6 +51,32 @@ class TeachingReport
     }
 
     /**
+     * Jam pelajaran guru-guru ini per hari, dari jadwal yang berlaku dan yang sudah diganti, masing-masing dengan tanggal
+     * berlakunya. Jadwal tahun ajaran lama berhenti di tanggal selesai tahun ajarannya.
+     *
+     * @param  list<int>  $teacherIds
+     * @param  array{string, string}  $range
+     * @return array<int, list<stdClass>> jam pelajaran per hari (1 = Senin)
+     */
+    private static function lessons(array $teacherIds, array $range): array
+    {
+        $years = SchoolClass::with('academicYear')->get()->mapWithKeys(fn (SchoolClass $class) => [$class->id => $class->academicYear]);
+
+        $lessons = [];
+        foreach ([...Schedule::whereIn('teacher_id', $teacherIds)->get(), ...PastSchedule::whereIn('teacher_id', $teacherIds)->where('ended_on', '>=', $range[0])->get()] as $row) {
+            $year = $years[$row->school_class_id] ?? null;
+            $lessons[$row->day][] = (object) [
+                ...$row->only(['teacher_id', 'school_class_id', 'period', 'starts_at', 'ends_at']),
+                'from' => max($row->starts_on?->toDateString() ?? '', $year?->starts_on->toDateString() ?? ''),
+                'until' => min($row instanceof PastSchedule ? $row->ended_on->toDateString() : '9999-12-31',
+                    $year && ! $year->is_active ? $year->ends_on->toDateString() : '9999-12-31'),
+            ];
+        }
+
+        return $lessons;
+    }
+
+    /**
      * @param  Collection<int, Teacher>  $teachers  dengan relasi user
      * @return array<int, array{jam_kbm: int, terlambat: int, sakit: int, izin_dinas: int, alpa: int}> per id guru
      */
@@ -61,7 +90,8 @@ class TeachingReport
         $range = [$days[0]->toDateString(), end($days)->toDateString()];
         $userOf = $teachers->pluck('user_id', 'id');
 
-        $schedules = Schedule::inActiveYear()->whereIn('teacher_id', array_keys($counts))->get()->groupBy('day');
+        $lessons = self::lessons(array_keys($counts), $range);
+        $active = $teachers->mapWithKeys(fn (Teacher $teacher) => [$teacher->id => (bool) $teacher->user?->is_active]);
         // Jam yang diajar sebagai pengganti hanya tercatat di jurnal, belum dihitung sebagai jam mengajar penggantinya.
         $journals = Journal::whereIn('teacher_id', array_keys($counts))->whereNull('replaces_teacher_id')->whereBetween('date', $range)->get()
             ->mapWithKeys(fn (Journal $journal) => ["{$journal->teacher_id}|{$journal->school_class_id}|{$journal->date->toDateString()}|{$journal->period}" => true]);
@@ -77,7 +107,10 @@ class TeachingReport
         $now = CarbonImmutable::now();
         foreach ($days as $date) {
             $day = $date->toDateString();
-            foreach ($schedules->get($date->isoWeekday(), []) as $schedule) {
+            foreach ($lessons[$date->isoWeekday()] ?? [] as $schedule) {
+                if ($day < $schedule->from || $day > $schedule->until) {
+                    continue;
+                }
                 $starts = $schedule->starts_at ? CarbonImmutable::parse("{$day} {$schedule->starts_at}") : null;
                 $ends = $schedule->ends_at ? CarbonImmutable::parse("{$day} {$schedule->ends_at}") : null;
                 $taught = $journals->has("{$schedule->teacher_id}|{$schedule->school_class_id}|{$day}|{$schedule->period}");
@@ -95,6 +128,9 @@ class TeachingReport
                     continue; // jam pelajaran hari ini yang belum selesai belum bisa dinilai
                 }
                 $user = $userOf[$schedule->teacher_id];
+                if (! $active[$schedule->teacher_id] && ! $taught && ! $statuses->has("{$user}|{$day}")) {
+                    continue; // guru yang sudah nonaktif hanya dihitung sampai hari terakhirnya
+                }
                 $count = &$counts[$schedule->teacher_id];
                 $count['jam_kbm']++;
                 if ($taught) {
@@ -129,6 +165,8 @@ class TeachingReport
     public static function rows(Collection $teachers, CarbonInterface $from, CarbonInterface $to): array
     {
         $counts = self::counts($teachers, $from, $to);
+        // Guru nonaktif atau yang dulu mengajar hanya tampil bila punya jam pelajaran di rentang ini.
+        $teachers = $teachers->filter(fn (Teacher $teacher) => $counts[$teacher->id]['jam_kbm'] > 0 || ($teacher->user?->is_active && $teacher->schedules->isNotEmpty()));
 
         return $teachers->values()->map(function (Teacher $teacher, int $index) use ($counts) {
             $count = $counts[$teacher->id];

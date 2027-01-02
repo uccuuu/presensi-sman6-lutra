@@ -10,6 +10,7 @@ use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Support\PeopleSheet;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -51,6 +52,7 @@ class ClassController extends Controller
                     'subject' => $schedule->subject->name ?? '',
                     'teacher' => $schedule->teacher->user->name ?? '',
                 ]) : [],
+            'effective' => self::effectiveRange(),
             'subjects' => Subject::orderBy('name')->get(['id', 'name']),
             'teachers' => Teacher::options(),
         ]);
@@ -273,7 +275,12 @@ class ClassController extends Controller
     {
         Gate::authorize('manage-school');
 
-        $class->schedules()->create($this->validateSchedule($request, $class->id));
+        $data = $this->validateSchedule($request, $class->id);
+        $from = self::effectiveFrom($request);
+        DB::transaction(function () use ($class, $data, $from) {
+            Schedule::freeSlot($class->id, (int) $data['day'], (int) $data['period'], $from);
+            $class->schedules()->create([...$data, 'starts_on' => $from->toDateString()]);
+        });
 
         return $this->saved($request, "Jadwal kelas {$class->name} ditambah");
     }
@@ -282,7 +289,13 @@ class ClassController extends Controller
     {
         Gate::authorize('manage-school');
 
-        $schedule->update($this->validateSchedule($request, $schedule->school_class_id, $schedule));
+        $data = $this->validateSchedule($request, $schedule->school_class_id, $schedule);
+        $from = self::effectiveFrom($request);
+        DB::transaction(function () use ($schedule, $data, $from) {
+            $schedule->archive($from);
+            Schedule::freeSlot($schedule->school_class_id, (int) $data['day'], (int) $data['period'], $from);
+            $schedule->update([...$data, 'starts_on' => $from->toDateString()]);
+        });
 
         return $this->saved($request, "Jadwal kelas {$schedule->schoolClass?->name} diubah");
     }
@@ -308,9 +321,34 @@ class ClassController extends Controller
     {
         Gate::authorize('manage-school');
 
-        $schedule->delete();
+        $from = self::effectiveFrom($request);
+        DB::transaction(function () use ($schedule, $from) {
+            $schedule->archive($from);
+            $schedule->delete();
+        });
 
         return $this->saved($request, 'Jadwal dihapus');
+    }
+
+    /** Tanggal perubahan jadwal mulai berlaku (bawaan hari ini); rekap KBM sebelum tanggal itu memakai jadwal lama. */
+    public static function effectiveFrom(Request $request): CarbonImmutable
+    {
+        ['min' => $min, 'max' => $max] = self::effectiveRange();
+        $date = $request->validate(['starts_on' => ['nullable', 'date_format:Y-m-d', "after_or_equal:{$min}", "before_or_equal:{$max}"]], [
+            'starts_on.after_or_equal' => 'Paling awal tanggal mulai tahun ajaran.',
+            'starts_on.before_or_equal' => 'Paling lambat dua minggu dari sekarang.',
+        ])['starts_on'] ?? null;
+
+        return CarbonImmutable::parse($date ?? max($min, today()->toDateString()));
+    }
+
+    /** @return array{min: string, max: string, default: string} */
+    private static function effectiveRange(): array
+    {
+        $min = AcademicYear::active()?->starts_on->toDateString() ?? today()->toDateString();
+        $default = max($min, today()->toDateString());
+
+        return ['min' => $min, 'max' => CarbonImmutable::parse($default)->addDays(14)->toDateString(), 'default' => $default];
     }
 
     private function saveClass(Request $request, SchoolClass $class): SchoolClass

@@ -86,4 +86,10 @@ class Teacher extends Model
     {
         return $this->hasMany(Schedule::class);
     }
+
+    /** @return HasMany<PastSchedule, $this> */
+    public function pastSchedules(): HasMany
+    {
+        return $this->hasMany(PastSchedule::class);
+    }
 }
