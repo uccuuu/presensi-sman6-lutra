@@ -208,8 +208,13 @@ class PeopleController extends Controller
 
     public function resetPassword(Request $request, User $user): RedirectResponse
     {
-        Gate::authorize('manage-accounts');
-        $this->authorizeTarget($request, $user);
+        // Kepala sekolah menolong admin yang lupa sandi, sebaliknya admin mereset sandi kepala sekolah; keduanya tercatat.
+        $helpsAdmin = $request->user()?->hasRole(Role::KepalaSekolah->value)
+            && $user->hasRole(Role::Admin->value) && ! $user->hasRole(Role::SuperAdmin->value);
+        if (! $helpsAdmin) {
+            Gate::authorize('manage-accounts');
+            $this->authorizeTarget($request, $user);
+        }
 
         $role = collect(Role::cases())->first(fn (Role $role) => $user->hasRole($role->value)) ?? Role::Guru;
         [$password, $fields] = CreatePerson::passwordFor($role, $user->name);
