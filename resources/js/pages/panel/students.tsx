@@ -21,6 +21,7 @@ import {
     Toolbar,
 } from '@/components/panel/ui';
 import type { Paginated } from '@/components/panel/ui';
+import { ClassScopeSelect } from '@/components/panel/class-scope-select';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -32,11 +33,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Segmented, Select } from '@/components/user/form';
-import { Chip, EmptyState, Panel } from '@/components/user/ui';
+import { Chip, EmptyState, OsisBadge, Panel } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { update as updateAccount } from '@/routes/panel/accounts';
 import {
+    destroy as destroyClass,
     importMethod as importClasses,
     store as storeClass,
     template as classTemplate,
@@ -47,7 +49,7 @@ import {
     update as updatePerson,
 } from '@/routes/panel/people';
 import { index as promotions } from '@/routes/panel/promotions';
-import { index } from '@/routes/panel/students';
+import { accounts, index } from '@/routes/panel/students';
 import {
     activate,
     destroy as destroyYear,
@@ -67,6 +69,7 @@ type Student = {
     class_id: number | null;
     class: string | null;
     status: 'aktif' | 'lulus' | 'pindah' | 'keluar';
+    is_osis: boolean;
     device_limit: number;
     has_initial_password: boolean;
     devices: AccountDevice[];
@@ -83,7 +86,7 @@ type SchoolClass = {
 
 type Props = {
     students: Paginated<Student>;
-    filters: { q: string | null; kelas: number | null };
+    filters: { q: string | null; kelas: string | null };
     year: { id: number; name: string } | null;
     years: {
         id: number;
@@ -168,6 +171,54 @@ export default function Students(props: Props) {
     );
 }
 
+/** Unduh daftar username dan sandi awal, mis. untuk dibagikan wali kelas. */
+function AccountsDialog({
+    classes,
+    open,
+    onClose,
+}: {
+    classes: SchoolClass[];
+    open: boolean;
+    onClose: () => void;
+}) {
+    const [scope, setScope] = useState('semua');
+
+    return (
+        <Dialog open={open} onOpenChange={(value) => !value && onClose()}>
+            <DialogContent>
+                <DialogTitle>Unduh akun siswa</DialogTitle>
+                <DialogDescription>
+                    Satu file Excel berisi username dan sandi awal, satu lembar
+                    per kelas. Siswa yang sudah mengganti sandinya ditulis
+                    &quot;Sudah diganti&quot;.
+                </DialogDescription>
+                <Field id="account_scope" label="Kelas">
+                    <ClassScopeSelect
+                        id="account_scope"
+                        classes={classes}
+                        value={scope}
+                        onChange={(event) => setScope(event.target.value)}
+                    />
+                </Field>
+                <p className="rounded-md bg-status-perhatian px-3 py-2 text-sm font-medium text-on-status-perhatian">
+                    Siapa pun yang memegang file ini bisa masuk ke akun siswa.
+                    Bagikan hanya ke wali kelasnya, lalu hapus. Setiap unduhan
+                    tercatat di Riwayat aktivitas.
+                </p>
+                <Button asChild>
+                    <a
+                        href={accounts.url({ query: { cakupan: scope } })}
+                        onClick={onClose}
+                    >
+                        <Icon name="download" />
+                        Unduh Excel
+                    </a>
+                </Button>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 function StudentsTab({
     students,
     filters,
@@ -177,6 +228,7 @@ function StudentsTab({
 }: Props & { onImport: OpenImport }) {
     const [editing, setEditing] = useState<Student | null>(null);
     const [adding, setAdding] = useState(false);
+    const [downloading, setDownloading] = useState(false);
     const go = useCallback(
         (changes: Partial<Record<'q' | 'kelas', string | number | null>>) =>
             router.get(
@@ -211,6 +263,7 @@ function StudentsTab({
                             className="min-[600px]:w-48"
                         >
                             <option value="">Semua kelas</option>
+                            <option value="osis">Pengurus OSIS</option>
                             {classes.map((schoolClass) => (
                                 <option
                                     key={schoolClass.id}
@@ -226,11 +279,23 @@ function StudentsTab({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => onImport(filters.kelas ?? null)}
+                            onClick={() =>
+                                onImport(Number(filters.kelas) || null)
+                            }
                         >
                             <Icon name="upload_file" />
                             Impor Excel
                         </Button>
+                        {canManageClasses && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setDownloading(true)}
+                            >
+                                <Icon name="download" />
+                                Unduh akun
+                            </Button>
+                        )}
                         {canManageClasses && (
                             <Button asChild variant="outline">
                                 <Link href={promotions.url()}>
@@ -247,6 +312,12 @@ function StudentsTab({
                 </div>
             </Panel>
 
+            <AccountsDialog
+                classes={classes}
+                open={downloading}
+                onClose={() => setDownloading(false)}
+            />
+
             {students.total === 0 ? (
                 <EmptyState
                     figure="siswa"
@@ -256,9 +327,11 @@ function StudentsTab({
                             : 'Belum ada data siswa'
                     }
                     description={
-                        filters.q || filters.kelas
-                            ? 'Coba kata kunci atau kelas lain.'
-                            : 'Tambahkan siswa satu per satu atau impor dari Excel.'
+                        filters.kelas === 'osis' && !filters.q
+                            ? 'Pilih pengurus OSIS lewat tombol ubah di data siswa.'
+                            : filters.q || filters.kelas
+                              ? 'Coba kata kunci atau kelas lain.'
+                              : 'Tambahkan siswa satu per satu atau impor dari Excel.'
                     }
                 />
             ) : (
@@ -277,7 +350,7 @@ function StudentsTab({
                                         {student.nisn} ·{' '}
                                         {student.class ?? 'Belum ada kelas'}
                                     </p>
-                                    <div className="mt-2">
+                                    <div className="mt-2 flex items-center gap-2">
                                         <Chip
                                             tone={STATUS[student.status][1]}
                                             icon={
@@ -287,6 +360,7 @@ function StudentsTab({
                                             }
                                             label={STATUS[student.status][0]}
                                         />
+                                        {student.is_osis && <OsisBadge />}
                                     </div>
                                 </div>
                                 <EditButton
@@ -328,7 +402,10 @@ function StudentsTab({
                                     {student.nisn}
                                 </td>
                                 <td className={cn(TD, 'text-base font-medium')}>
-                                    {student.name}
+                                    <span className="inline-flex flex-wrap items-center gap-x-2">
+                                        {student.name}
+                                        {student.is_osis && <OsisBadge />}
+                                    </span>
                                 </td>
                                 <td
                                     className={cn(
@@ -572,6 +649,7 @@ function EditStudent({
     onDone: () => void;
 }) {
     const [status, setStatus] = useState(student.status);
+    const [osis, setOsis] = useState<'1' | '0'>(student.is_osis ? '1' : '0');
 
     return (
         <Form
@@ -612,6 +690,26 @@ function EditStudent({
                     />
                     <div className="grid gap-2">
                         <span className="text-sm leading-none font-medium">
+                            Pengurus OSIS
+                        </span>
+                        <Segmented
+                            name="is_osis"
+                            value={osis}
+                            onChange={setOsis}
+                            columns={2}
+                            options={[
+                                ['0', 'Tidak'],
+                                ['1', 'Ya'],
+                            ]}
+                        />
+                        <p className="text-sm font-medium text-muted-foreground">
+                            Bisa membuat pengumuman untuk semua, jenjang, atau
+                            kelas.
+                        </p>
+                        <InputError message={errors.is_osis} />
+                    </div>
+                    <div className="grid gap-2">
+                        <span className="text-sm leading-none font-medium">
                             Status
                         </span>
                         <Segmented
@@ -649,6 +747,10 @@ function ClassesTab({
     const [removingYear, setRemovingYear] = useState<
         Props['years'][number] | null
     >(null);
+    const [activating, setActivating] = useState<Props['years'][number] | null>(
+        null,
+    );
+    const [removing, setRemoving] = useState<SchoolClass | null>(null);
     const [importingClasses, setImportingClasses] = useState(false);
 
     return (
@@ -661,11 +763,12 @@ function ClassesTab({
                             id="year"
                             value={year?.id ?? ''}
                             onChange={(event) =>
-                                event.target.value &&
-                                router.put(
-                                    activate.url(Number(event.target.value)),
-                                    {},
-                                    { preserveScroll: true },
+                                setActivating(
+                                    years.find(
+                                        (item) =>
+                                            item.id ===
+                                            Number(event.target.value),
+                                    ) ?? null,
                                 )
                             }
                         >
@@ -779,6 +882,14 @@ function ClassesTab({
                                         label={`Ubah kelas ${schoolClass.name}`}
                                         onClick={() => setEditing(schoolClass)}
                                     />
+                                    {schoolClass.students_count === 0 && (
+                                        <DeleteButton
+                                            label={`Hapus kelas ${schoolClass.name}`}
+                                            onClick={() =>
+                                                setRemoving(schoolClass)
+                                            }
+                                        />
+                                    )}
                                 </div>
                             </td>
                         </tr>
@@ -907,6 +1018,41 @@ function ClassesTab({
                     </Form>
                 </DialogContent>
             </Dialog>
+
+            <ConfirmDialog
+                open={activating !== null}
+                title={`Aktifkan tahun ajaran ${activating?.name ?? ''}?`}
+                description="Kelas, jadwal, dan wali kelas yang dipakai aplikasi langsung berganti ke tahun ajaran ini. Siswa tidak ikut pindah; untuk itu pakai Kenaikan kelas."
+                confirm="Aktifkan"
+                onCancel={() => setActivating(null)}
+                onConfirm={() =>
+                    activating &&
+                    router.put(
+                        activate.url(activating.id),
+                        {},
+                        {
+                            preserveScroll: true,
+                            onFinish: () => setActivating(null),
+                        },
+                    )
+                }
+            />
+
+            <ConfirmDialog
+                open={removing !== null}
+                title={`Hapus kelas ${removing?.name ?? ''}?`}
+                description="Jadwal pelajaran kelas ini ikut terhapus dan wali kelasnya dilepas."
+                confirm="Hapus"
+                destructive
+                onCancel={() => setRemoving(null)}
+                onConfirm={() =>
+                    removing &&
+                    router.delete(destroyClass.url(removing.id), {
+                        preserveScroll: true,
+                        onFinish: () => setRemoving(null),
+                    })
+                }
+            />
 
             <ConfirmDialog
                 open={removingYear !== null}

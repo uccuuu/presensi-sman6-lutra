@@ -4,9 +4,10 @@ import { Icon } from '@/components/icon';
 import type { IconName } from '@/components/icon';
 import { Spinner } from '@/components/ui/spinner';
 import { ProfilePhoto } from '@/components/user/profile-photo';
-import { usePush } from '@/hooks/use-push';
+import { signOut, usePush } from '@/hooks/use-push';
+import { panelMenu } from '@/layouts/panel-nav';
 import UserLayout from '@/layouts/user-layout';
-import { dashboard, guide, logout } from '@/routes';
+import { guide } from '@/routes';
 import { index as leaveRequests } from '@/routes/leave-requests';
 import { password } from '@/routes/profil';
 import type { IdentityCard as Card } from '@/types/app';
@@ -23,10 +24,8 @@ const PUSH_TEXT = {
 /** Profil pengguna (PU-15). */
 export default function Profile({ card }: { card: Card }) {
     const push = usePush();
-    // Pindah peran (FR-NAV-06) bagi guru yang juga admin atau kepala sekolah.
-    const isLeader = usePage().props.auth.roles.some((role) =>
-        ['admin', 'kepala_sekolah', 'super_admin'].includes(role),
-    );
+    // Pindah peran (FR-NAV-06) bagi guru yang juga pembina, admin, atau kepala sekolah.
+    const panelHome = panelMenu(usePage().props.auth.roles)[0]?.href;
     const idLabel = card.kind === 'siswa' ? 'NISN' : 'NIP';
 
     return (
@@ -80,18 +79,18 @@ export default function Profile({ card }: { card: Card }) {
                     label="Ganti kata sandi"
                 />
                 <Row href={guide.url()} icon="help" label="Panduan" />
-                {isLeader && (
+                {panelHome && (
                     <Row
-                        href={dashboard.url()}
+                        href={panelHome}
                         icon="swap_horiz"
-                        label="Pindah ke panel pimpinan"
+                        label="Pindah ke panel"
                     />
                 )}
                 <Item
                     icon="power_settings_new"
                     label="Keluar akun"
                     danger
-                    onClick={() => router.post(logout.url())}
+                    onClick={() => void signOut()}
                 />
             </nav>
             <p className="text-center text-sm font-medium text-muted-foreground">

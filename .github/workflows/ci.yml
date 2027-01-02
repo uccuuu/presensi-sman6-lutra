@@ -1,0 +1,175 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  backend:
+    name: Backend (Pint, PHPStan, Test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, xml, ctype, iconv, intl, bcmath, curl, dom, fileinfo, gd, exif, zip, pcntl, posix, pdo_sqlite, sqlite3, pdo_mysql
+          coverage: none
+          tools: composer:v2
+
+      - name: Ambil direktori cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache dependensi Composer
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Instal dependensi Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Siapkan .env dan APP_KEY
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      # Tes fitur (mis. AuthenticationTest) merender @vite di app.blade.php tanpa withoutVite(),
+      # sehingga public/build/manifest.json wajib tersedia sebelum php artisan test dijalankan.
+      - name: Siapkan Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Instal dependensi npm
+        run: npm ci
+
+      - name: Build aset Vite dan route Wayfinder
+        run: npm run build
+
+      - name: Bersihkan cache konfigurasi
+        run: php artisan config:clear --ansi
+
+      - name: Analisis statis (PHPStan)
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      # phpunit.xml memakai SQLite :memory:, cache/session array, dan queue sync.
+      - name: Jalankan tes (Pest)
+        run: php artisan test --compact
+
+      # Dijalankan terakhir agar PHPStan dan tes tetap tampil selama bootstrap/providers.php belum diperbaiki.
+      # Tetap blocking (tanpa continue-on-error) sampai format Pint bersih.
+      - name: Periksa format PHP (Pint)
+        run: vendor/bin/pint --parallel --test
+
+  frontend:
+    name: Frontend (Check, Types, Build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+
+      # @laravel/vite-plugin-wayfinder memanggil `php artisan wayfinder:generate --with-form` saat build.
+      - name: Siapkan PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, xml, dom, fileinfo, gd, zip, pcntl, posix, pdo_sqlite, sqlite3
+          coverage: none
+          tools: composer:v2
+
+      - name: Ambil direktori cache Composer
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache dependensi Composer
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Instal dependensi Composer
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Siapkan .env dan APP_KEY
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Siapkan Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Instal dependensi npm
+        run: npm ci
+
+      # Build dijalankan lebih dulu agar resources/js/routes, actions, dan wayfinder segar sebelum
+      # `vp check` (typeAware: true) dan `tsc --noEmit`; sekaligus menguji build PWA (public/sw.js di-gitignore).
+      - name: Build produksi dan PWA (vp build)
+        run: npm run build
+
+      - name: Periksa format dan lint (vp check)
+        run: npm run check
+
+      - name: Periksa tipe TypeScript (tsc)
+        run: npm run types:check
+
+  security:
+    name: Audit Dependensi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repositori
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # --package-lock-only membaca package-lock.json langsung tanpa perlu npm ci.
+      - name: Audit npm (dependensi runtime produksi)
+        run: npm audit --package-lock-only --omit=dev
+
+      - name: Audit npm (tingkat high/critical termasuk dev)
+        run: npm audit --package-lock-only --audit-level=high
+
+      - name: Siapkan PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      # --locked membaca composer.lock langsung tanpa perlu composer install.
+      # Tetap blocking agar advisory keamanan (termasuk league/commonmark) tidak terlewat.
+      - name: Audit Composer (lockfile)
+        run: composer audit --locked --no-interaction

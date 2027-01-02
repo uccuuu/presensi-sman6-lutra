@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Panel;
 
-use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Schedule;
@@ -10,6 +9,7 @@ use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Support\ScheduleSheet;
+use App\Support\WorkbookCells;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -29,8 +29,7 @@ class ScheduleImportController extends Controller
     {
         Gate::authorize('manage-school');
 
-        return response()->download(ScheduleSheet::export(), 'jadwal-pelajaran.xlsx', ['Cache-Control' => 'no-store'])
-            ->setPrivate()->deleteFileAfterSend();
+        return $this->xlsx(ScheduleSheet::export(), 'jadwal-pelajaran');
     }
 
     public function store(Request $request): RedirectResponse
@@ -146,8 +145,7 @@ class ScheduleImportController extends Controller
                 }
             }
             foreach ($homerooms as $name => $teacher) {
-                $existing[$name]->update(['homeroom_teacher_id' => $teacher->id]);
-                $teacher->user?->assignRole(Role::WaliKelas->value);
+                $existing[$name]->setHomeroom($teacher);
             }
 
             $classIds = collect($sheet['gridClasses'])->map(fn (string $name) => $existing->get($name)?->id)->filter()->values()->all();
@@ -166,6 +164,9 @@ class ScheduleImportController extends Controller
             .($newCodes ? ', kode '.count($newCodes).' guru diisi dari nama' : '');
         // Berkas Waka terakhir disimpan utuh: jam masuk untuk unduhan berikutnya dan cetakan rekap R-HD.
         $request->file('file')?->storeAs(dirname(ScheduleSheet::STORED), basename(ScheduleSheet::STORED), 'local');
+        if (WorkbookCells::hasSheet((string) $request->file('file')?->getRealPath(), ScheduleSheet::RECAP_SHEET)) {
+            $request->file('file')?->storeAs(dirname(ScheduleSheet::RECAP), basename(ScheduleSheet::RECAP), 'local');
+        }
         activity('kelas')->causedBy($request->user())->log($message);
         $warnings = array_values(array_unique($warnings));
 

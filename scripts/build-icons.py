@@ -24,6 +24,8 @@ ICONS = sorted({
     'power_settings_new', 'swap_horiz', 'add', 'delete', 'person_remove', 'chevron_right', 'draw', 'undo', 'more_vert',
     # status dan dialog
     'check_circle', 'cancel', 'error', 'schedule', 'do_not_disturb_on', 'assignment', 'logout', 'lock',
+    # absen kode QR
+    'qr_code_2', 'qr_code_scanner',
 })
 
 # Nama ikon yang glyph-nya di font bernama lain.

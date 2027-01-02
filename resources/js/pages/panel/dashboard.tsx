@@ -226,6 +226,9 @@ function FollowUps({ summary }: { summary: Summary }) {
                   {
                       key: 'student-leave',
                       text: `${summary.pending_student_leaves} pengajuan siswa menunggu wali kelas`,
+                      href: isAdmin
+                          ? approvals.url({ query: { kelompok: 'siswa' } })
+                          : undefined,
                   },
               ]
             : []),

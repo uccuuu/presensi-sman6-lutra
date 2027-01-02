@@ -35,9 +35,7 @@ class PeopleImportController extends Controller
     {
         Gate::authorize('manage-accounts');
 
-        return response()
-            ->download(PeopleSheet::writeTemplate($kind, $kind === 'guru' ? $this->openHomerooms() : []), 'templat-'.PeopleSheet::slug($kind).'.xlsx', ['Cache-Control' => 'no-store'])
-            ->setPrivate()->deleteFileAfterSend();
+        return $this->xlsx(PeopleSheet::writeTemplate($kind, $kind === 'guru' ? $this->openHomerooms() : []), 'templat-'.PeopleSheet::slug($kind));
     }
 
     public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse|JsonResponse|BinaryFileResponse
@@ -113,9 +111,8 @@ class PeopleImportController extends Controller
                 'religion' => $row['agama'] ?? null,
                 'address' => ($row['alamat'] ?? '') ?: null,
             ]);
-            if (($row['wali_kelas'] ?? '') !== '' && $user->teacher) {
-                $user->assignRole(Role::WaliKelas->value);
-                SchoolClass::whereKey($classes->get($row['wali_kelas']))->update(['homeroom_teacher_id' => $user->teacher->id]);
+            if (($row['wali_kelas'] ?? '') !== '') {
+                $user->teacher?->takeHomeroom(SchoolClass::firstWhere('id', $classes->get($row['wali_kelas'])));
             }
 
             return ['nama' => $user->name, 'username' => $user->username, 'sandi_awal' => $password];
@@ -124,7 +121,7 @@ class PeopleImportController extends Controller
         $className = $targetClass ? $classes->search($targetClass) : false;
         activity('akun')->causedBy($request->user())->log('Impor '.count($credentials).' akun '.PeopleSheet::LABELS[$kind].($className ? " ke kelas {$className}" : '').($failed ? ', '.count($failed).' baris gagal' : ''));
 
-        $response = $this->download("akun-{PeopleSheet::slug($kind)}-".now()->format('Ymd-His').'.xlsx', $credentials, $failed);
+        $response = $this->download('akun-'.PeopleSheet::slug($kind).'-'.now()->format('Ymd-His'), $credentials, $failed);
         // Dibaca dialog impor untuk menampilkan ringkasan tanpa membuka berkas.
         $response->headers->set('X-Import-Saved', (string) count($credentials));
         $response->headers->set('X-Import-Failed', (string) count($failed));
@@ -180,7 +177,7 @@ class PeopleImportController extends Controller
      */
     private function download(string $filename, array $rows, array $failed): BinaryFileResponse
     {
-        $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
+        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
         $options = new Options;
         $writer = new Writer($options);
         $writer->openToFile($path);
@@ -198,7 +195,7 @@ class PeopleImportController extends Controller
         }
         $writer->close();
 
-        return response()->download($path, $filename, ['Cache-Control' => 'no-store'])->setPrivate()->deleteFileAfterSend();
+        return $this->xlsx($path, $filename);
     }
 
     /**

@@ -53,7 +53,7 @@ Perkiraan jumlah akun: 500 sampai 600, sesuai isian sekolah.
 ### 5.1 Termasuk
 
 - Presensi masuk dan pulang berbasis area sekolah (polygon geofence) dengan swafoto.
-- Presensi sholat siswa: Dhuha, Dzuhur atau Jumat, Ashar.
+- Presensi sholat siswa: Dzuhur atau Jumat, dan Ashar.
 - Kelas kegiatan (ekstrakurikuler dan kokurikuler) dengan sesi yang dibuka admin.
 - Pengajuan izin, sakit, dinas luar, cepat pulang, beserta persetujuan.
 - Jadwal pelajaran, jurnal mengajar, pengumuman bersasaran, notifikasi web push.
@@ -202,7 +202,7 @@ Sistem direncanakan dipakai sekolah mulai awal Januari 2027. Rincian jadwal peng
 | --- | ------------------------------------------------------------------------- | ----------------- |
 | Q-1 | Logo sekolah resolusi tinggi dan kecocokan warna utama dengan logo        | Sekolah           |
 | Q-2 | Tidak berlaku lagi: laporan berkop dihapus                                | Sekolah           |
-| Q-3 | Rentang waktu Dhuha, Dzuhur, Jumat, dan Ashar                             | Sekolah           |
+| Q-3 | Rentang waktu Dzuhur, Jumat, dan Ashar                                    | Sekolah           |
 | Q-4 | Daftar kelas kegiatan, pembina, dan anggota                               | Sekolah           |
 | Q-5 | Domain .sch.id sekolah atau pengurusan baru                               | Sekolah dan Yusuf |
 | Q-6 | Persetujuan gaya ilustrasi, termasuk tokoh siswi berjilbab sesuai pamflet | Sekolah           |

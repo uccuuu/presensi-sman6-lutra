@@ -4,6 +4,7 @@ import { id } from 'date-fns/locale';
 import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
+import { ClassScopeSelect } from '@/components/panel/class-scope-select';
 import { Table, TD, TH } from '@/components/panel/ui';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,10 +14,12 @@ import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { attendance, index } from '@/routes/panel/reports';
 
-type Group = 'guru' | 'pegawai' | 'kelas' | 'sholat' | 'kegiatan';
+type Group = 'guru' | 'pegawai' | 'kbm' | 'kelas' | 'sholat' | 'kegiatan';
 type Filters = {
     group: Group;
     school_class_id?: number | null;
+    /** "semua" atau "jenjang-10": beberapa kelas sekaligus. */
+    scope?: string | null;
     activity_id?: number | null;
     from: string;
     to: string;
@@ -24,9 +27,10 @@ type Filters = {
 
 const GROUPS: [Group, string][] = [
     ['guru', 'Kehadiran guru'],
+    ['kbm', 'Kehadiran guru dalam KBM'],
     ['pegawai', 'Kehadiran tenaga kependidikan'],
-    ['kelas', 'Kehadiran siswa per kelas'],
-    ['sholat', 'Sholat siswa per kelas'],
+    ['kelas', 'Kehadiran siswa'],
+    ['sholat', 'Sholat siswa'],
     ['kegiatan', 'Kehadiran kelas kegiatan'],
 ];
 
@@ -35,6 +39,7 @@ const DAILY_NOTE =
 const PERCENT_NOTE: Record<string, string> = {
     guru: DAILY_NOTE,
     pegawai: DAILY_NOTE,
+    kbm: 'Hadir = ada jurnal mengajar untuk jam itu; T = masuk sesudah jam pelajaran mulai atau pulang sebelum selesai. % kehadiran = jam tanpa S, I/D, dan A dibagi jam KBM.',
     kelas: DAILY_NOTE,
     sholat: '% sholat = hadir dibagi hadir + tidak sholat; berhalangan tidak dihitung.',
     kegiatan: '% kehadiran = hadir dibagi jumlah sesi.',
@@ -51,8 +56,10 @@ export default function Reports({
     totalRow,
     summary,
     total,
+    people,
     classes,
     activities,
+    recapTemplate,
 }: {
     filters: Filters;
     title: string | null;
@@ -60,10 +67,15 @@ export default function Reports({
     rows: (string | number | null)[][];
     totalRow: (string | number | null)[] | null;
     summary: Summary[] | null;
+    /** Banyak baris; people = banyak orang yang dihitung. */
     total: number;
+    people: number;
     classes: { id: number; name: string }[];
     activities: { id: number; name: string }[];
+    recapTemplate: boolean;
 }) {
+    // Rekap KBM diunduh di file jadwal Waka sendiri (sheet R-HD), jadi perlu file itu sudah diimpor.
+    const noTemplate = filters.group === 'kbm' && !recapTemplate;
     const monthly =
         filters.from.slice(8) === '01' &&
         filters.from.slice(0, 7) === filters.to.slice(0, 7);
@@ -121,6 +133,7 @@ export default function Reports({
                                 go({
                                     group: event.target.value as Group,
                                     school_class_id: null,
+                                    scope: null,
                                     activity_id: null,
                                 })
                             }
@@ -134,26 +147,24 @@ export default function Reports({
                     </Field>
                     {needsClass && (
                         <Field id="class" label="Kelas">
-                            <Select
+                            <ClassScopeSelect
                                 id="class"
-                                value={filters.school_class_id ?? ''}
-                                onChange={(event) =>
-                                    go({
-                                        school_class_id:
-                                            Number(event.target.value) || null,
-                                    })
+                                classes={classes}
+                                placeholder="Pilih kelas"
+                                value={
+                                    filters.scope ??
+                                    String(filters.school_class_id ?? '')
                                 }
-                            >
-                                <option value="">Pilih kelas</option>
-                                {classes.map((schoolClass) => (
-                                    <option
-                                        key={schoolClass.id}
-                                        value={schoolClass.id}
-                                    >
-                                        {schoolClass.name}
-                                    </option>
-                                ))}
-                            </Select>
+                                onChange={(event) => {
+                                    const classId = Number(event.target.value);
+                                    go({
+                                        school_class_id: classId || null,
+                                        scope: classId
+                                            ? null
+                                            : event.target.value,
+                                    });
+                                }}
+                            />
                         </Field>
                     )}
                     {needsActivity && (
@@ -260,17 +271,35 @@ export default function Reports({
                                     locale: id,
                                 })}
                                 {' · '}
-                                {total} orang
+                                {people} orang
                             </p>
+                            {filters.scope && (
+                                <p className="mt-1 text-sm text-muted-foreground">
+                                    Layar menampilkan jumlah tiap kelas.
+                                    Unduhannya satu file, satu lembar per kelas.
+                                </p>
+                            )}
+                            {filters.group === 'kbm' && (
+                                <p className="mt-1 max-w-prose text-sm text-muted-foreground">
+                                    {noTemplate
+                                        ? 'Unduhan memakai file jadwal dari Waka (sheet R-HD). Impor file itu di Jadwal pelajaran dulu.'
+                                        : 'Unduhan berupa file jadwal Waka dengan sheet R-HD terisi; persentase, peringkat, dan grafik dihitung oleh file itu.'}
+                                </p>
+                            )}
                         </div>
                         <Button
                             asChild
                             className={cn(
                                 'min-h-12',
-                                !total && 'pointer-events-none opacity-50',
+                                (!total || noTemplate) &&
+                                    'pointer-events-none opacity-50',
                             )}
                         >
-                            <a href={download()}>
+                            <a
+                                href={download()}
+                                aria-disabled={!total || noTemplate}
+                                tabIndex={!total || noTemplate ? -1 : undefined}
+                            >
                                 <Icon name="download" />
                                 Unduh Excel
                             </a>

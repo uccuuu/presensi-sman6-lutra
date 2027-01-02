@@ -63,6 +63,21 @@ class AdminAccountTest extends TestCase
         $this->actingAs($admin)->put(route('panel.admins.role', $kepsek), ['role' => 'kepala_sekolah'])->assertForbidden();
     }
 
+    public function test_admin_renames_the_principal_but_not_other_admins()
+    {
+        $admin = User::factory()->create()->assignRole(Role::Admin->value);
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $guru = User::factory()->create()->assignRole(Role::Guru->value);
+
+        $this->actingAs($admin)->put(route('panel.admins.rename', $kepsek), ['name' => 'Drs. Arif, M.Pd.'])->assertSessionHasNoErrors();
+        $this->assertSame('Drs. Arif, M.Pd.', $kepsek->fresh()?->name);
+        foreach ([$admin, $this->super, $guru] as $target) {
+            $this->actingAs($admin)->put(route('panel.admins.rename', $target), ['name' => 'X'])->assertForbidden();
+        }
+        $this->actingAs($this->super)->put(route('panel.admins.rename', $admin), ['name' => 'Admin TU'])->assertSessionHasNoErrors();
+        $this->actingAs($kepsek)->put(route('panel.admins.rename', $admin), ['name' => 'X'])->assertForbidden();
+    }
+
     public function test_admin_creates_one_principal_only()
     {
         $admin = User::factory()->create()->assignRole(Role::Admin->value);

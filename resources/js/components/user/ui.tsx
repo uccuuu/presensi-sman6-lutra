@@ -95,6 +95,40 @@ export function Chip({
     );
 }
 
+export type AttendanceMethod = 'foto' | 'qr' | null;
+
+/** Cara absen tercatat: swafoto atau kode QR sekolah. Kosong untuk catatan dari koreksi atau pengajuan. */
+export function MethodChip({ method }: { method: AttendanceMethod }) {
+    if (!method) {
+        return null;
+    }
+
+    return method === 'qr' ? (
+        <Chip tone="netral" icon="qr_code_2" label="QR" />
+    ) : (
+        <Chip tone="netral" icon="photo_camera" label="Foto" />
+    );
+}
+
+/** Penanda pengurus OSIS di samping nama siswa; bukan status, jadi memakai biru tua polos tanpa ikon. */
+export function OsisBadge() {
+    return (
+        <span className="inline-flex shrink-0 items-center rounded-sm bg-navy px-2 py-0.5 text-label-sm text-white">
+            OSIS
+        </span>
+    );
+}
+
+/** Nama pengirim pengumuman dan sebutannya, mis. "Rina Sari, S.Pd. · Guru". */
+export function Sender({ sender }: { sender: { name: string; role: string } }) {
+    return (
+        <span className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1">
+            <span className="min-w-0 break-words">{sender.name}</span>
+            {sender.role === 'OSIS' ? <OsisBadge /> : `· ${sender.role}`}
+        </span>
+    );
+}
+
 export function EmptyState({
     title,
     description,
