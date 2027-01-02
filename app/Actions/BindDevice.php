@@ -52,6 +52,12 @@ class BindDevice
         });
 
         $request->attributes->set(self::COOKIE, $token);
-        Cookie::queue(self::COOKIE, $token, 60 * 24 * 365 * 5, httpOnly: true, sameSite: 'lax');
+        self::queueCookie($token);
+    }
+
+    /** 400 hari: umur terpanjang yang diizinkan browser; diperpanjang terus oleh RenewDeviceCookie. */
+    public static function queueCookie(string $token): void
+    {
+        Cookie::queue(self::COOKIE, $token, 60 * 24 * 400, httpOnly: true, sameSite: 'lax');
     }
 }
