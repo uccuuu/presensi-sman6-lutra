@@ -73,7 +73,8 @@ pengelola aplikasi.
 3. **Data siswa dan kelas (`/panel/siswa`):**
     - Buat dan aktifkan **Tahun ajaran** (hanya satu tahun ajaran yang aktif).
       Tahun ajaran yang belum dipakai data siswa/jurnal/kenaikan kelas masih bisa
-      dihapus.
+      dihapus. Nama dan tanggalnya bisa diperbaiki lewat tombol ubah, juga sesudah
+      dipakai.
     - Tambah **Kelas** secara manual atau melalui **Impor kelas** (Excel/CSV
       maksimal 100 kelas per berkas).
     - Tambah siswa satu per satu atau lewat **Impor Excel** sesuai templat
@@ -102,6 +103,8 @@ pengelola aplikasi.
       kelas. Tenaga kependidikan juga bisa menjadi pembina.
     - Wali kelas tidak bisa dinonaktifkan sebelum kelasnya diberi wali baru, dan
       peran pembina tidak bisa dilepas selama masih memegang kegiatan.
+    - **NIP** yang salah diperbaiki di formulir ubah. NIP adalah username, jadi
+      beri tahu orangnya untuk masuk dengan NIP yang baru.
     - Isi **Kode guru** (angka 1–999) untuk memudahkan pencocokan otomatis saat
       mengimpor jadwal pelajaran.
 5. **Jadwal pelajaran (`/panel/jadwal`):**
@@ -109,12 +112,16 @@ pengelola aplikasi.
       jadwal sekolah (memuat lembar Pembagian tugas dan lembar Senin–Sabtu).
     - Seluruh sel jadwal diperiksa terlebih dulu; bila ada satu galat, seluruh
       impor dibatalkan agar jadwal lama tidak terganti setengah jalan.
+    - Isi **Berlaku mulai** saat menambah, mengubah, menghapus, atau mengimpor
+      jadwal. Rekap KBM sebelum tanggal itu tetap memakai jadwal lama.
 6. **Kelas kegiatan (`/panel/kegiatan`):**
     - Buat kelas kegiatan berjenis **Ekstrakurikuler** atau **Kokurikuler**,
       tetapkan Pembina (guru, tenaga kependidikan, atau pembina luar sekolah;
       perannya diberikan otomatis) serta daftar anggota siswa. Kegiatan dan sesi
       yang belum punya catatan presensi bisa dihapus.
-    - Jadwalkan **sesi kegiatan** dengan jam mulai dan jam selesai. Khusus sesi
+    - Jadwalkan **sesi kegiatan** dengan jam mulai dan jam selesai. Untuk kegiatan
+      rutin, isi **Ulangi tiap minggu sampai**; hari libur dilewati. Bila salah,
+      hapus satu sesi dan centang sesi sesudahnya. Khusus sesi
       **Kokurikuler**, tanggal sesi hanya bisa dibuat pada tanggal yang sudah
       ditandai sebagai Kokurikuler di menu **Kalender**.
 
@@ -144,6 +151,8 @@ pengelola aplikasi.
       **Sholat siswa**, atau **Kelas kegiatan**) serta rentang tanggal (maksimal
       1 tahun). Rekap siswa dan sholat bisa untuk satu kelas, satu jenjang, atau
       semua kelas; unduhannya satu file dengan satu lembar per kelas.
+    - Pilih **Tahun ajaran** untuk membuka rekap tahun lalu. Siswa dan guru yang
+      sudah keluar tetap ada di rekap periode mereka.
     - Layar menampilkan 3 angka ringkasan utama (tingkat kehadiran/sholat, total
       alpa/tidak sholat, jumlah orang di bawah batas kehadiran) dan pratinjau
       tabel.
@@ -179,12 +188,15 @@ pengelola aplikasi.
     - Memantau jejak audit perubahan akun, reset sandi/perangkat, penayangan
       sandi awal, koreksi presensi, perubahan pengaturan, perubahan area, serta
       catatan login akun pimpinan (lengkap dengan alamat IP dan info perangkat).
-9. **Akun pimpinan (`/panel/akun-admin` — Super Admin dan Admin):**
+9. **Akun pimpinan (`/panel/akun-admin` — Super Admin, Admin, dan Kepala Sekolah):**
     - **Super Admin** membuat akun Admin dan Kepala Sekolah serta menukar peran
       keduanya.
     - Nama pemilik akun beserta gelarnya diubah lewat menu tindakan **Ubah nama**.
     - **Admin** dapat membuat dan melihat 1 akun Kepala Sekolah aktif (sistem
       menjaga agar hanya ada 1 akun Kepala Sekolah aktif pada satu waktu).
+    - **Kepala Sekolah** dapat mereset sandi Admin yang lupa atau terkunci, lalu
+      memberikan sandi barunya langsung ke orangnya. Tercatat di Riwayat
+      aktivitas.
 
 ## 4. Pengelolaan Akun Awal, Sandi, dan Perangkat
 
@@ -286,7 +298,7 @@ Seluruh jadwal berikut berjalan otomatis di server mengikuti waktu **WITA
 | **Izin kamera ditolak / gagal swafoto**       | Buka pengaturan izin situs di browser (ikon gembok/pengaturan di bilah alamat), izinkan **Kamera**, tutup aplikasi lain yang sedang memakai kamera, lalu muat ulang halaman.                                                                                    |
 | **Notifikasi di iPhone tidak muncul**         | Pastikan iPhone memakai **iOS 16.4 atau lebih baru**. Pasang aplikasi ke Layar Utama lewat Safari (`Bagikan` -> `Tambah ke Layar Utama`), lalu buka aplikasi dari **ikon Layar Utama** (bukan langsung dari tab Safari) agar tombol aktifkan notifikasi muncul. |
 | **Notifikasi tertunda di ponsel Android**     | Matikan mode hemat baterai agresif atau optimasi baterai untuk browser Chrome/aplikasi terpasang di Pengaturan Android. Seluruh pemberitahuan tetap selalu tersimpan di menu **Notifikasi** di dalam aplikasi.                                                  |
-| **Lupa sandi atau akun terkunci 1 jam**       | Akun terkunci sementara setelah 10 kali salah sandi. Hubungi **Admin Sekolah** untuk melakukan **Reset sandi** (langsung membuka kunci akun).                                                                                                                   |
+| **Lupa sandi atau akun terkunci 1 jam**       | Akun terkunci sementara setelah 10 kali salah sandi. Hubungi **Admin Sekolah** untuk melakukan **Reset sandi** (langsung membuka kunci akun). Bila yang lupa adalah Admin, Kepala Sekolah meresetnya di menu **Akun admin**.                                    |
 | **Ganti HP / ditolak karena batas perangkat** | Hubungi **Admin Sekolah** agar melakukan **Reset perangkat** pada akun terkait, lalu login ulang dari ponsel baru.                                                                                                                                              |
 
 ## 7. Lampiran Teknis Singkat untuk Super Admin
