@@ -6,6 +6,7 @@ use App\Models\AcademicYear;
 use App\Models\Schedule;
 use App\Models\SchoolClass;
 use App\Models\Teacher;
+use Carbon\CarbonInterface;
 use DateInterval;
 use DateTimeInterface;
 use Illuminate\Support\Facades\Storage;
@@ -43,6 +44,9 @@ class ScheduleSheet
     public const RECAP = 'school/rekap-kbm-waka.xlsx';
 
     public const RECAP_SHEET = 'R-HD';
+
+    /** Cetakan R-HD jadwal sebelumnya, dengan hari terakhir berlakunya di nama berkas. */
+    private const OLD_RECAP = 'school/rekap-kbm-waka-sampai-';
 
     /** Kolom kelas per tingkat seperti berkas Waka: X di G sampai U, XI di V sampai AJ, XII di AK sampai AY. */
     private const SLOTS = 15;
@@ -678,5 +682,31 @@ class ScheduleSheet
             $value instanceof DateInterval => sprintf('%02d:%02d', $value->h, $value->i),
             default => '',
         };
+    }
+
+    /** Jadwal baru berlaku mulai $from: cetakan yang sekarang disimpan untuk rekap sebelum tanggal itu. */
+    public static function retireRecap(CarbonInterface $from): void
+    {
+        $disk = Storage::disk('local');
+        if (! $disk->exists(self::RECAP)) {
+            return;
+        }
+        // Tanggal berlaku dimajukan: cetakan yang dipakai pada hari sebelum $from menjadi yang terakhir.
+        $until = $from->toImmutable()->subDay();
+        $content = (string) $disk->get(self::recapFor($until));
+        $disk->delete(array_filter(self::oldRecaps(), fn (string $path) => $path >= self::OLD_RECAP.$until->toDateString()));
+        $disk->put(self::OLD_RECAP.$until->toDateString().'.xlsx', $content);
+    }
+
+    /** Cetakan R-HD yang berlaku pada tanggal ini; guru dan kodenya ikut jadwal waktu itu. */
+    public static function recapFor(CarbonInterface $date): string
+    {
+        return collect(self::oldRecaps())->sort()->first(fn (string $path) => $path >= self::OLD_RECAP.$date->toDateString()) ?? self::RECAP;
+    }
+
+    /** @return list<string> */
+    private static function oldRecaps(): array
+    {
+        return array_values(array_filter(Storage::disk('local')->files(dirname(self::RECAP)), fn (string $path) => str_starts_with($path, self::OLD_RECAP)));
     }
 }

@@ -331,6 +331,7 @@ export function ConfirmDialog({
     destructive = false,
     onConfirm,
     onCancel,
+    children,
 }: {
     open: boolean;
     title: string;
@@ -340,12 +341,15 @@ export function ConfirmDialog({
     destructive?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
+    /** Isian tambahan di atas tombol. */
+    children?: ReactNode;
 }) {
     return (
         <Dialog open={open} onOpenChange={(value) => !value && onCancel()}>
             <DialogContent size="sm">
                 <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>{description}</DialogDescription>
+                {children}
                 <div className="grid grid-cols-2 gap-3">
                     <Button type="button" variant="outline" onClick={onCancel}>
                         {cancel}
