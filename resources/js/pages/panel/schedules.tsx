@@ -613,23 +613,6 @@ export default function Schedules({
             />
 
             <ConfirmDialog
-                open={removingSubject !== null}
-                title={`Hapus mata pelajaran ${removingSubject?.name ?? ''}?`}
-                description="Mata pelajaran yang masih ada di jadwal tidak bisa dihapus."
-                confirm="Hapus"
-                destructive
-                onCancel={() => setRemovingSubject(null)}
-                onConfirm={() =>
-                    removingSubject &&
-                    router.delete(destroySubject.url(removingSubject.id), {
-                        preserveScroll: true,
-                        preserveState: true,
-                        onFinish: () => setRemovingSubject(null),
-                    })
-                }
-            />
-
-            <ConfirmDialog
                 open={removing !== null}
                 title={`Hapus jam ke-${removing?.period ?? ''} hari ${DAYS[(removing?.day ?? 1) - 1]}?`}
                 description={`${removing?.subject ?? ''} bersama ${removing?.teacher ?? ''} dihapus dari jadwal kelas ${className}.`}
