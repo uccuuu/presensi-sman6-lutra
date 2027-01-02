@@ -22,11 +22,17 @@ class AdminAccountController extends Controller
 
     public function index(Request $request): Response
     {
-        $super = $this->authorizeManager($request);
-        $names = $super ? array_map(fn (Role $role) => $role->value, self::ROLES) : [Role::KepalaSekolah->value];
+        // Kepala sekolah hanya melihat akun admin, untuk mereset sandinya.
+        $principal = $request->user()?->hasRole(Role::KepalaSekolah->value) && ! $request->user()->hasAnyRole([Role::SuperAdmin->value, Role::Admin->value]);
+        $super = ! $principal && $this->authorizeManager($request);
+        $names = match (true) {
+            $principal => [Role::Admin->value],
+            $super => array_map(fn (Role $role) => $role->value, self::ROLES),
+            default => [Role::KepalaSekolah->value],
+        };
 
         return Inertia::render('panel/admins', [
-            'users' => User::role($names)->with('roles:id,name')->orderBy('name')->get()
+            'users' => User::role($names)->when($principal, fn ($query) => $query->withoutRole(Role::SuperAdmin->value))->with('roles:id,name')->orderBy('name')->get()
                 ->map(fn (User $user) => [
                     'id' => $user->id,
                     'name' => $user->name,
@@ -37,6 +43,7 @@ class AdminAccountController extends Controller
                 ])
                 ->sortBy(fn (array $user) => array_search($user['role'], $names, true))->values(),
             'canManageAdmins' => $super,
+            'passwordOnly' => $principal,
         ]);
     }
 

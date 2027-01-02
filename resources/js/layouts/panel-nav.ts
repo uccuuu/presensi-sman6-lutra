@@ -137,7 +137,7 @@ const MENU: { item: () => NavItem; roles: Role[]; bar?: true }[] = [
             href: adminsIndex.url(),
             icon: 'manage_accounts',
         }),
-        roles: ['super_admin', 'admin'],
+        roles: ['super_admin', 'admin', 'kepala_sekolah'],
     },
     {
         item: () => ({

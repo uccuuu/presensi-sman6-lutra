@@ -69,13 +69,18 @@ function RoleChip({ role }: { role: RoleName }) {
     );
 }
 
-/** Akun pimpinan (PA-18, FR-AUTH-06): Super Admin mengelola admin dan kepala sekolah, Admin hanya kepala sekolah. */
+/**
+ * Akun pimpinan (PA-18, FR-AUTH-06): Super Admin mengelola admin dan kepala sekolah, Admin hanya kepala sekolah,
+ * dan kepala sekolah hanya mereset sandi admin.
+ */
 export default function Admins({
     users,
     canManageAdmins,
+    passwordOnly,
 }: {
     users: Account[];
     canManageAdmins: boolean;
+    passwordOnly: boolean;
 }) {
     const principalActive = users.some(
         (account) => account.role === 'kepala_sekolah' && account.is_active,
@@ -93,6 +98,15 @@ export default function Admins({
             <span className="inline-block w-32 text-sm font-medium whitespace-normal text-muted-foreground">
                 Tidak bisa diubah dari panel
             </span>
+        ) : passwordOnly ? (
+            <Button
+                type="button"
+                variant="outline"
+                onClick={() => setTarget({ account, action: 'password' })}
+            >
+                <Icon name="lock" />
+                Reset sandi
+            </Button>
         ) : (
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -145,11 +159,19 @@ export default function Admins({
             title={
                 canManageAdmins
                     ? 'Akun admin dan kepala sekolah'
-                    : 'Akun kepala sekolah'
+                    : passwordOnly
+                      ? 'Akun admin'
+                      : 'Akun kepala sekolah'
             }
             panel
         >
-            {canManageAdmins || !principalActive ? (
+            {passwordOnly ? (
+                <p className="text-sm font-medium text-muted-foreground">
+                    Bila admin lupa kata sandi atau akunnya terkunci, reset
+                    sandinya di sini lalu berikan sandi barunya langsung ke
+                    orangnya. Setiap reset tercatat di Riwayat aktivitas.
+                </p>
+            ) : canManageAdmins || !principalActive ? (
                 <Button
                     type="button"
                     className="min-[840px]:self-end"
