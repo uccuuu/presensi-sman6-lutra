@@ -51,7 +51,6 @@ class SchoolSettingsTest extends TestCase
     public function test_admin_sets_prayer_windows()
     {
         $windows = [
-            ['type' => 'dhuha', 'starts_at' => '07:00', 'ends_at' => '07:30'],
             ['type' => 'dzuhur', 'starts_at' => '12:10', 'ends_at' => '12:50'],
             ['type' => 'jumat', 'starts_at' => '11:50', 'ends_at' => '12:50'],
             ['type' => 'ashar', 'starts_at' => '15:30', 'ends_at' => '16:00'],
@@ -59,7 +58,7 @@ class SchoolSettingsTest extends TestCase
 
         $this->actingAs($this->admin)->put(route('panel.settings.prayer-windows'), ['windows' => $windows])->assertSessionHasNoErrors();
 
-        $this->assertSame(4, PrayerWindow::count());
+        $this->assertSame(3, PrayerWindow::count());
     }
 
     public function test_admin_manages_the_academic_calendar()
@@ -71,6 +70,14 @@ class SchoolSettingsTest extends TestCase
 
         $this->actingAs($this->admin)->delete(route('panel.calendar.destroy', CalendarEvent::firstOrFail()))->assertSessionHasNoErrors();
         $this->assertDatabaseCount('calendar_events', 0);
+
+        // Libur semester diisi sekali untuk satu rentang; tanggal yang sudah ditandai dilewati.
+        $break = ['date' => '2027-01-04', 'ends_on' => '2027-01-09', 'type' => 'libur', 'description' => 'Libur semester'];
+        CalendarEvent::create(['date' => '2027-01-06', 'type' => 'libur', 'description' => 'Isra Mikraj']);
+        $this->actingAs($this->admin)->post(route('panel.calendar.store'), $break)->assertSessionHasNoErrors();
+        $this->assertSame(6, CalendarEvent::where('type', 'libur')->count());
+        $this->assertSame('Isra Mikraj', CalendarEvent::whereDate('date', '2027-01-06')->value('description'));
+        $this->actingAs($this->admin)->post(route('panel.calendar.store'), [...$break, 'ends_on' => '2027-06-09'])->assertSessionHasErrors('ends_on');
     }
 
     public function test_only_admin_changes_settings()
@@ -85,9 +92,9 @@ class SchoolSettingsTest extends TestCase
     {
         $this->actingAs($this->admin)->get(route('panel.settings.index'))
             ->assertInertia(fn ($page) => $page->component('panel/settings')
-                ->has('days', 7)->has('windows', 4)
+                ->has('days', 7)->has('windows', 3)
                 ->where('days.6.is_active', false)
-                ->where('windows.0.type', 'dhuha'));
+                ->where('windows.0.type', 'dzuhur'));
 
         $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
         $this->actingAs($kepsek)->get(route('panel.settings.index'))->assertForbidden();

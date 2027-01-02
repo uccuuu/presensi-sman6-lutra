@@ -29,7 +29,9 @@ import {
     longDate,
     Panel,
     StatusChip,
+    MethodChip,
 } from '@/components/user/ui';
+import type { AttendanceMethod } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
 import { activity as correctActivity } from '@/routes/corrections';
@@ -50,6 +52,7 @@ type Row = {
     class: string | null;
     status: 'hadir' | 'izin' | 'sakit' | 'alpa' | null;
     time: string | null;
+    method: AttendanceMethod;
 };
 type Activity = {
     id: number;
@@ -226,7 +229,10 @@ export default function MyActivities({
                                                         {row.time &&
                                                             ` · ${row.time}`}
                                                     </p>
-                                                    <div className="mt-1">
+                                                    <div className="mt-1 flex flex-wrap gap-2">
+                                                        <MethodChip
+                                                            method={row.method}
+                                                        />
                                                         <AttendanceChip
                                                             row={row}
                                                             state={
@@ -299,7 +305,12 @@ export default function MyActivities({
                                                         'text-right tabular-nums',
                                                     )}
                                                 >
-                                                    {row.time ? row.time : '-'}
+                                                    <span className="inline-flex items-center justify-end gap-2">
+                                                        {row.time ?? '-'}
+                                                        <MethodChip
+                                                            method={row.method}
+                                                        />
+                                                    </span>
                                                 </td>
                                                 <td className={TD}>
                                                     <AttendanceChip

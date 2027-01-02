@@ -12,9 +12,12 @@ import {
     StatusChip,
 } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
-import { guide, history, homeroom } from '@/routes';
+import { guide, history } from '@/routes';
 import { index as activities } from '@/routes/activities';
-import { index as announcements } from '@/routes/announcements';
+import {
+    create as createAnnouncement,
+    index as announcements,
+} from '@/routes/announcements';
 import { index as attendance } from '@/routes/attendance';
 import { attendance as classAttendance } from '@/routes/classes';
 import { index as journals } from '@/routes/journals';
@@ -28,14 +31,16 @@ import type {
 } from '@/types/app';
 
 type Lesson = {
-    id: number;
+    id: number | string;
     class_id: number;
     class: string;
     subject: string;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
     journal: boolean;
+    /** Kelas guru lain yang digantikan hari ini. */
+    replacing: { id: number; name: string } | null;
 };
 
 type Props = {
@@ -58,7 +63,8 @@ export default function Home({
     announcement,
 }: Props) {
     const isStudent = card.kind === 'siswa';
-    const { user, prays } = usePage().props.auth;
+    const { user, prays, roles } = usePage().props.auth;
+    const canAnnounce = roles.includes('guru') || roles.includes('osis');
 
     return (
         <UserLayout
@@ -120,11 +126,12 @@ export default function Home({
                                     label="Riwayat"
                                 />
                             )}
+                            {/* Navigasi bawah wali kelas berisi Kelas, jadi Jurnal dibuka dari sini. */}
                             {isHomeroom && (
                                 <MenuLink
-                                    href={homeroom.url()}
-                                    icon="school"
-                                    label="Kelas"
+                                    href={journals.url()}
+                                    icon="menu_book"
+                                    label="Jurnal"
                                 />
                             )}
                             <MenuLink
@@ -132,6 +139,13 @@ export default function Home({
                                 icon="description"
                                 label="Pengajuan"
                             />
+                            {canAnnounce && (
+                                <MenuLink
+                                    href={createAnnouncement.url()}
+                                    icon="campaign"
+                                    label="Buat pengumuman"
+                                />
+                            )}
                             <MenuLink
                                 href={guide.url()}
                                 icon="help"
@@ -224,7 +238,7 @@ function TodayCard({ today }: { today: Today }) {
     const done = today.masuk && today.pulang;
 
     return (
-        <section className="flex flex-col gap-4 rounded-xl bg-primary p-4 text-primary-foreground shadow-card">
+        <section className="flex flex-col gap-4 rounded-xl bg-primary p-4 text-white shadow-card">
             <div className="flex items-start justify-between gap-3">
                 <div>
                     <p className="text-sm font-medium opacity-80">
@@ -282,7 +296,7 @@ function MenuLink({
         <Link
             href={href}
             // Tanpa kotak saat hover: umpan balik ada di kotak ikon (lebih pekat, mengecil saat ditekan) dan label berwarna primary.
-            className="group flex min-h-20 flex-col items-center justify-center gap-2 rounded-md text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="group flex min-h-20 flex-col items-center justify-start gap-2 rounded-md pt-1.5 text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
             <span className="inline-flex size-10 items-center justify-center rounded-md bg-accent text-primary transition-[background-color,scale] duration-150 group-hover:bg-primary/15 group-active:scale-[0.98]">
                 <Icon name={icon} />
@@ -315,9 +329,15 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                         {lesson.class} · {lesson.subject}
                                     </p>
                                     <p className="text-sm font-medium text-muted-foreground tabular-nums">
-                                        Jam ke-{lesson.period} ·{' '}
-                                        {lesson.starts_at}–{lesson.ends_at}
+                                        Jam ke-{lesson.period}
+                                        {lesson.starts_at &&
+                                            ` · ${lesson.starts_at}–${lesson.ends_at}`}
                                     </p>
+                                    {lesson.replacing && (
+                                        <p className="text-sm font-medium text-primary">
+                                            Menggantikan {lesson.replacing.name}
+                                        </p>
+                                    )}
                                 </div>
                                 {lesson.journal && (
                                     <Chip
@@ -350,10 +370,13 @@ function Teaching({ lessons }: { lessons: Lesson[] }) {
                                             query: {
                                                 kelas: lesson.class_id,
                                                 jam: lesson.period,
+                                                ganti: lesson.replacing?.id,
                                             },
                                         })}
                                     >
-                                        Isi jurnal
+                                        {lesson.journal
+                                            ? 'Ubah jurnal'
+                                            : 'Isi jurnal'}
                                     </Link>
                                 </Button>
                             </div>

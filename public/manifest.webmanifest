@@ -1,8 +1,8 @@
 {
     "id": "/",
-    "name": "Presensi SMA Negeri 6 Luwu Utara",
-    "short_name": "Presensi SMAN 6",
-    "description": "Sistem presensi harian, sholat, dan kegiatan SMA Negeri 6 Luwu Utara.",
+    "name": "SIMANEM - Sistem Informasi Smanem",
+    "short_name": "SIMANEM",
+    "description": "Sistem Informasi Smanem: presensi harian, sholat, dan kegiatan SMA Negeri 6 Luwu Utara.",
     "lang": "id",
     "dir": "ltr",
     "start_url": "/",

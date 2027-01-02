@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import L from 'leaflet';
 import type { LeafletMouseEvent, Map as LeafletMap } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -28,15 +28,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Panel } from '@/components/user/ui';
+import { useLocate } from '@/hooks/use-locate';
 import UserLayout from '@/layouts/user-layout';
 import { cn } from '@/lib/utils';
-import { base as saveBase } from '@/routes/panel/area';
+import { base as saveBase, index as areaIndex } from '@/routes/panel/area';
 import type { Area } from '@/types/app';
 
 type Point = [number, number]; // [lat, lng]
 
-// Belum ada area: tampilkan Luwu Utara, lalu Super Admin memakai "Lokasi saya" di sekolah.
-const FALLBACK_CENTER: Point = [-2.57, 120.33];
+// Belum ada area: peta langsung di sekolah (Jl. Poros Beton Km 2, Amassangan, Malangke Barat; koordinat Dapodik).
+const SCHOOL: Point = [-2.8104, 120.3553];
 
 const vertex = L.divIcon({
     className: '',
@@ -85,15 +86,18 @@ function ClickToAdd({
     return null;
 }
 
-/** Penggambaran area absensi oleh Super Admin (PA-17, FR-AREA-01, FR-AREA-02). */
+/** Penggambaran area absensi oleh Super Admin atau Kepala Sekolah (PA-17, FR-AREA-01, FR-AREA-02). */
 export default function AreaDraw({ area }: { area: Area | null }) {
+    // Kepala sekolah datang dari halaman Area absensi (perluasan); Super Admin langsung ke halaman ini.
+    const isPrincipal = usePage().props.auth.roles.includes('kepala_sekolah');
     const saved = fromArea(area);
     const [points, setPoints] = useState<Point[]>(saved);
     const [drawing, setDrawing] = useState(area === null);
     const [accuracy, setAccuracy] = useState(area?.accuracy_limit_m ?? 30);
     const [map, setMap] = useState<LeafletMap | null>(null);
-    const [locating, setLocating] = useState(false);
-    const [locateError, setLocateError] = useState<string | null>(null);
+    const { locate, locating, locateError } = useLocate(
+        ({ latitude, longitude }) => map?.flyTo([latitude, longitude], 18),
+    );
     const [confirming, setConfirming] = useState(false);
     const [password, setPassword] = useState('');
     const [errors, setErrors] = useState<Record<string, string>>({});
@@ -105,29 +109,6 @@ export default function AreaDraw({ area }: { area: Area | null }) {
     const validAccuracy =
         Number.isInteger(accuracy) && accuracy >= 5 && accuracy <= 200;
     const canSave = points.length >= 3 && validAccuracy && changed;
-
-    const locate = () => {
-        setLocating(true);
-        setLocateError(null);
-        navigator.geolocation.getCurrentPosition(
-            (position) => {
-                map?.flyTo(
-                    [position.coords.latitude, position.coords.longitude],
-                    18,
-                );
-                setLocating(false);
-            },
-            (error) => {
-                setLocateError(
-                    error.code === error.PERMISSION_DENIED
-                        ? 'Izin lokasi ditolak. Aktifkan lokasi untuk situs ini di pengaturan browser.'
-                        : 'Lokasi belum didapat. Coba lagi di tempat terbuka.',
-                );
-                setLocating(false);
-            },
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
-        );
-    };
 
     const reset = () => {
         setPoints(saved);
@@ -181,7 +162,11 @@ export default function AreaDraw({ area }: { area: Area | null }) {
     ];
 
     return (
-        <UserLayout title="Area absensi" panel>
+        <UserLayout
+            title="Area absensi"
+            panel
+            back={isPrincipal ? areaIndex.url() : undefined}
+        >
             <p className="-mt-2 text-sm font-medium text-muted-foreground">
                 Tentukan batas wilayah presensi SMA Negeri 6 Luwu Utara pada
                 peta satelit.
@@ -197,7 +182,7 @@ export default function AreaDraw({ area }: { area: Area | null }) {
                                       bounds: L.latLngBounds(saved).pad(0.4),
                                       maxZoom: 19,
                                   }
-                                : { center: FALLBACK_CENTER, zoom: 13 })}
+                                : { center: SCHOOL, zoom: 18, maxZoom: 19 })}
                             zoomControl={false}
                             className={cn(
                                 'size-full',
@@ -237,6 +222,7 @@ export default function AreaDraw({ area }: { area: Area | null }) {
                             {points.map((point, i) => (
                                 <Marker
                                     key={i}
+                                    title={`Titik sudut ${i + 1}`}
                                     position={point}
                                     icon={vertex}
                                     draggable
@@ -423,7 +409,7 @@ export default function AreaDraw({ area }: { area: Area | null }) {
                                     setPassword(event.target.value)
                                 }
                                 autoComplete="current-password"
-                                placeholder="Masukkan kata sandi Super Admin"
+                                placeholder="Masukkan kata sandi akun Anda"
                                 required
                             />
                         </Field>

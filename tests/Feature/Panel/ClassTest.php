@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\Subject;
+use App\Models\Teacher;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,7 +44,7 @@ class ClassTest extends TestCase
         $this->assertSame([$even->id], AcademicYear::where('is_active', true)->pluck('id')->all());
     }
 
-    public function test_class_needs_an_active_year_and_a_homeroom_teacher_with_the_role()
+    public function test_class_needs_an_active_year_and_choosing_a_homeroom_teacher_gives_the_role()
     {
         $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10])->assertSessionHasErrors('name');
 
@@ -51,12 +52,22 @@ class ClassTest extends TestCase
         $plain = $this->teacher();
         $homeroom = $this->teacher(Role::WaliKelas);
 
-        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $plain])->assertSessionHasErrors('homeroom_teacher_id');
-        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $homeroom])->assertSessionHasNoErrors();
-        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-2', 'grade' => 10, 'homeroom_teacher_id' => $homeroom])->assertSessionHasErrors('homeroom_teacher_id');
+        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $plain])->assertSessionHasNoErrors();
+        $this->assertTrue(Teacher::find($plain)?->user?->hasRole(Role::WaliKelas->value));
+        $this->actingAs($this->admin)->post(route('panel.classes.store'), ['name' => 'X-2', 'grade' => 10, 'homeroom_teacher_id' => $plain])->assertSessionHasErrors('homeroom_teacher_id');
 
+        // Wali kelas diganti: guru lama tidak lagi wali kelas mana pun, jadi perannya dilepas.
         $class = SchoolClass::firstOrFail();
         $this->actingAs($this->admin)->put(route('panel.classes.update', $class), ['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => $homeroom])->assertSessionHasNoErrors();
+        $this->assertFalse(Teacher::find($plain)?->user?->fresh()?->hasRole(Role::WaliKelas->value));
+        $this->assertTrue(Teacher::find($homeroom)?->user?->hasRole(Role::WaliKelas->value));
+
+        // Tahun ajaran baru belum punya kelas, jadi peran wali kelas tahun lalu ikut dilepas dan kembali saat tahun lama diaktifkan.
+        $next = AcademicYear::create(['name' => '2027/2028', 'starts_on' => '2027-07-12', 'ends_on' => '2028-06-30', 'is_active' => false]);
+        $this->actingAs($this->admin)->put(route('panel.years.activate', $next));
+        $this->assertFalse(Teacher::find($homeroom)?->user?->hasRole(Role::WaliKelas->value));
+        $this->actingAs($this->admin)->put(route('panel.years.activate', $class->academic_year_id));
+        $this->assertTrue(Teacher::find($homeroom)?->user?->hasRole(Role::WaliKelas->value));
     }
 
     public function test_schedule_slot_is_unique_per_class_and_day()
@@ -76,6 +87,38 @@ class ClassTest extends TestCase
                 ->has('schedules', 2)
                 ->where('schedules.0.starts_at', '07:30')
                 ->where('schedules.0.subject', 'Matematika'));
+    }
+
+    public function test_admin_prepares_next_years_classes_and_removes_unused_data()
+    {
+        $year = AcademicYear::create(['name' => '2026/2027', 'starts_on' => '2026-07-13', 'ends_on' => '2027-06-30', 'is_active' => true]);
+        $next = AcademicYear::create(['name' => '2027/2028', 'starts_on' => '2027-07-12', 'ends_on' => '2028-06-30', 'is_active' => false]);
+        $teacher = Teacher::findOrFail($this->teacher());
+        $class = SchoolClass::create(['academic_year_id' => $year->id, 'name' => 'X-1', 'grade' => 10]);
+        $class->setHomeroom($teacher);
+        $subject = Subject::create(['name' => 'Matemtika']);
+        $schedule = $class->schedules()->create(['teacher_id' => $teacher->id, 'subject_id' => $subject->id, 'day' => 1, 'period' => 1]);
+
+        // Salin kelas ke tahun depan tanpa mengaktifkannya; diulang pun tidak menggandakan kelas.
+        foreach (range(1, 2) as $i) {
+            $this->actingAs($this->admin)->post(route('panel.years.copy-classes', $next))->assertSessionHasNoErrors();
+        }
+        $this->assertSame([['name' => 'X-1', 'grade' => 10, 'homeroom_teacher_id' => null]], $next->classes()->get(['name', 'grade', 'homeroom_teacher_id'])->toArray());
+        $this->assertTrue($year->fresh()?->is_active);
+
+        $this->actingAs($this->admin)->put(route('panel.subjects.update', $subject), ['name' => 'Matematika'])->assertSessionHasNoErrors();
+        $this->actingAs($this->admin)->put(route('panel.schedules.update', $schedule), ['teacher_id' => $teacher->id, 'subject_id' => $subject->id, 'day' => 1, 'period' => 1, 'starts_at' => '07:30', 'ends_at' => '08:15'])->assertSessionHasNoErrors();
+        $this->assertSame('07:30', substr((string) $schedule->fresh()?->starts_at, 0, 5));
+        $this->actingAs($this->admin)->delete(route('panel.subjects.destroy', $subject))->assertSessionHas('inertia.flash_data.toast.type', 'error');
+
+        // Kelas yang sudah punya siswa tetap ada; kelas kosong terhapus bersama jadwal dan tugas wali kelasnya.
+        $student = User::factory()->create()->assignRole(Role::Siswa->value)->student()->create(['nisn' => '0099887766', 'gender' => 'L', 'school_class_id' => $class->id]);
+        $this->actingAs($this->admin)->delete(route('panel.classes.destroy', $class))->assertSessionHas('inertia.flash_data.toast.type', 'error');
+        $student->update(['school_class_id' => null]);
+        $this->actingAs($this->admin)->delete(route('panel.classes.destroy', $class))->assertSessionHas('inertia.flash_data.toast.type', 'success');
+        $this->assertFalse($teacher->user?->fresh()?->hasRole(Role::WaliKelas->value));
+        $this->actingAs($this->admin)->delete(route('panel.subjects.destroy', $subject))->assertSessionHas('inertia.flash_data.toast.type', 'success');
+        $this->assertModelMissing($subject);
     }
 
     public function test_only_admin_manages_classes()

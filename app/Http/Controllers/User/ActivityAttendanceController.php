@@ -29,7 +29,7 @@ class ActivityAttendanceController extends Controller
 
         OnSiteCheck::device($request); // sesi ekstrakurikuler bisa di luar hari sekolah
         OnSiteCheck::location($data);
-        $path = OnSiteCheck::storePhoto($data['photo']);
+        $proof = OnSiteCheck::proof($data);
 
         try {
             $session->attendances()->create([
@@ -38,10 +38,10 @@ class ActivityAttendanceController extends Controller
                 'lat' => $data['lat'],
                 'lng' => $data['lng'],
                 'accuracy_m' => $data['accuracy'],
-                'photo_path' => $path,
+                ...$proof,
             ]);
         } catch (UniqueConstraintViolationException) {
-            Storage::disk('local')->delete($path);
+            Storage::disk('local')->delete((string) $proof['photo_path']);
             OnSiteCheck::fail('Anda sudah absen pada sesi ini.');
         }
 

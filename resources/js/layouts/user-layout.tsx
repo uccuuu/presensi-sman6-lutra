@@ -1,4 +1,4 @@
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icon';
@@ -13,23 +13,16 @@ import {
 } from '@/components/ui/sheet';
 import {
     ATTENDING_ROLES,
+    panelBarMenu,
     panelMenu,
     panelRoleLabel,
 } from '@/layouts/panel-nav';
 import type { NavItem } from '@/layouts/panel-nav';
 import { useFreshOnReturn, usePageLoading } from '@/hooks/use-page-loading';
 import { backHref, canGoBack } from '@/lib/back';
+import { signOut } from '@/hooks/use-push';
 import { cn } from '@/lib/utils';
-import {
-    beranda,
-    dashboard,
-    guide,
-    history,
-    homeroom,
-    logout,
-    profil,
-    schedule,
-} from '@/routes';
+import { beranda, guide, history, homeroom, profil, schedule } from '@/routes';
 import { index as activities } from '@/routes/activities';
 import { index as announcements } from '@/routes/announcements';
 import { index as attendance } from '@/routes/attendance';
@@ -51,9 +44,6 @@ type Props = {
     panel?: boolean;
     children: ReactNode;
 };
-
-// Peran yang punya panel; pembina yang juga guru pindah ke Kegiatan saya.
-const LEADER_ROLES = ['admin', 'kepala_sekolah', 'super_admin', 'pembina'];
 
 /** Menu sesuai peran (PU-03): siswa dan pegawai melihat Riwayat, guru Jurnal, wali kelas Kelas. */
 function useNav() {
@@ -107,7 +97,7 @@ function useNav() {
     return {
         bottom,
         side,
-        isLeader: roles.some((role) => LEADER_ROLES.includes(role)),
+        panelHome: panelMenu(roles)[0]?.href,
     };
 }
 
@@ -277,7 +267,7 @@ function NotificationBell() {
 /** Tablet (md): rel ikon sempit seperti Stitch PU-03 768 px. Laptop (lg): menu samping lengkap seperti PU-03 1280 px. */
 function SideNav() {
     const isActive = useIsActive();
-    const { side, isLeader } = useNav();
+    const { side, panelHome } = useNav();
 
     return (
         <aside className="sticky top-0 hidden h-svh w-[calc(7rem+env(safe-area-inset-left))] shrink-0 flex-col items-center gap-4 overflow-y-auto border-r border-border bg-card pt-[calc(1rem+env(safe-area-inset-top))] pr-2 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] min-[600px]:flex min-[840px]:w-[calc(16rem+env(safe-area-inset-left))] min-[840px]:items-stretch min-[840px]:pr-4 min-[840px]:pl-[calc(1rem+env(safe-area-inset-left))]">
@@ -290,7 +280,7 @@ function SideNav() {
                 aria-current={isActive(attendance.url()) ? 'page' : undefined}
                 className="inline-flex size-14 shrink-0 items-center justify-center gap-2 rounded-full bg-primary text-label-lg text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] min-[840px]:h-13 min-[840px]:w-full min-[840px]:rounded-md"
             >
-                <Icon name="fingerprint" />
+                <Icon name="photo_camera" />
                 <span className="hidden min-[840px]:inline">Absen</span>
             </Link>
             <nav
@@ -322,9 +312,9 @@ function SideNav() {
                     </Link>
                 ))}
             </nav>
-            {isLeader && (
+            {panelHome && (
                 <Link
-                    href={dashboard.url()}
+                    href={panelHome}
                     className="mt-auto flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-md border border-border px-1 text-label-sm text-primary hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none min-[840px]:min-h-12 min-[840px]:flex-row min-[840px]:gap-3 min-[840px]:px-3 min-[840px]:text-label-md"
                 >
                     <Icon name="swap_horiz" />
@@ -377,9 +367,10 @@ function BottomNav() {
                         aria-current={
                             isActive(attendance.url()) ? 'page' : undefined
                         }
-                        className="-mt-4 inline-flex size-14 items-center justify-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow-dialog transition-transform hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]"
+                        // Tombol Absen (kamera untuk swafoto dan kode QR): sedikit lebih besar dan lebih tinggi dari menu lain agar mudah ditemukan.
+                        className="-mt-7 inline-flex size-16 items-center justify-center rounded-full border-4 border-card bg-primary text-primary-foreground shadow-dialog transition-transform hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98]"
                     >
-                        <Icon name="fingerprint" />
+                        <Icon name="photo_camera" className="text-[1.75rem]" />
                     </Link>
                 </div>
                 {item(bottom[2])}
@@ -400,7 +391,7 @@ function PanelSideNav() {
             <div className="flex items-center justify-center gap-3 min-[840px]:justify-start min-[840px]:px-1">
                 <SchoolLogo className="h-11 w-auto shrink-0" />
                 <div className="hidden min-w-0 min-[840px]:block">
-                    <p className="truncate text-label-md">SMAN 6 Luwu Utara</p>
+                    <p className="truncate text-label-md">SIMANEM</p>
                     <p className="truncate text-sm font-medium text-muted-foreground">
                         {panelRoleLabel(roles)}
                     </p>
@@ -488,7 +479,7 @@ function PanelFooterLinks({ wide = false }: { wide?: boolean }) {
             )}
             <button
                 type="button"
-                onClick={() => router.post(logout.url())}
+                onClick={() => void signOut()}
                 className={cn(
                     row,
                     'cursor-pointer text-destructive hover:bg-status-pelanggaran',
@@ -512,7 +503,7 @@ function PanelBottomNav() {
     // Tutup daftar menu saat halaman berganti.
     useEffect(() => setOpen(false), [url]);
 
-    const shown = menu.slice(0, 4);
+    const shown = panelBarMenu(roles);
     const cols = [
         'grid-cols-1',
         'grid-cols-2',
@@ -576,7 +567,7 @@ function PanelBottomNav() {
                         <SchoolLogo className="h-11 w-auto shrink-0" />
                         <div className="min-w-0">
                             <SheetTitle className="truncate text-label-lg">
-                                SMAN 6 Luwu Utara
+                                SIMANEM
                             </SheetTitle>
                             <SheetDescription className="truncate text-sm font-medium">
                                 {panelRoleLabel(roles)}

@@ -9,6 +9,7 @@ use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use App\Models\User;
 use App\Support\PeopleSheet;
+use App\Support\SheetStyle;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,9 +19,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use OpenSpout\Common\Entity\Row;
+use OpenSpout\Writer\XLSX\Options;
+use OpenSpout\Writer\XLSX\Writer;
 use Spatie\SimpleExcel\SimpleExcelReader;
-use Spatie\SimpleExcel\SimpleExcelWriter;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
@@ -34,9 +35,7 @@ class PeopleImportController extends Controller
     {
         Gate::authorize('manage-accounts');
 
-        return response()
-            ->download(PeopleSheet::writeTemplate($kind, $kind === 'guru' ? $this->openHomerooms() : []), 'templat-'.PeopleSheet::slug($kind).'.xlsx', ['Cache-Control' => 'no-store'])
-            ->setPrivate()->deleteFileAfterSend();
+        return $this->xlsx(PeopleSheet::writeTemplate($kind, $kind === 'guru' ? $this->openHomerooms() : []), 'templat-'.PeopleSheet::slug($kind));
     }
 
     public function store(Request $request, string $kind, CreatePerson $createPerson): RedirectResponse|JsonResponse|BinaryFileResponse
@@ -60,6 +59,7 @@ class PeopleImportController extends Controller
             ->getRows()
             ->map(fn (array $row) => PeopleSheet::normalize($row, $kind))
             ->values()
+            ->reject(PeopleSheet::blank(...)) // templat sudah bernomor sampai ratusan baris
             ->all();
 
         if ($rows === [] || count($rows) > PeopleSheet::MAX_ROWS) {
@@ -103,6 +103,7 @@ class PeopleImportController extends Controller
                 'identifier' => (string) $row[$identifierColumn],
                 'gender' => ($row['jenis_kelamin'] ?? '') ?: null,
                 'position' => ($row['jabatan'] ?? '') ?: null,
+                'code' => ($row['kode_guru'] ?? '') === '' ? null : (int) $row['kode_guru'],
                 'school_class_id' => $targetClass,
                 'nis' => ($row['nis'] ?? '') ?: null,
                 'birth_place' => ($row['tempat_lahir'] ?? '') ?: null,
@@ -110,9 +111,8 @@ class PeopleImportController extends Controller
                 'religion' => $row['agama'] ?? null,
                 'address' => ($row['alamat'] ?? '') ?: null,
             ]);
-            if (($row['wali_kelas'] ?? '') !== '' && $user->teacher) {
-                $user->assignRole(Role::WaliKelas->value);
-                SchoolClass::whereKey($classes->get($row['wali_kelas']))->update(['homeroom_teacher_id' => $user->teacher->id]);
+            if (($row['wali_kelas'] ?? '') !== '') {
+                $user->teacher?->takeHomeroom(SchoolClass::firstWhere('id', $classes->get($row['wali_kelas'])));
             }
 
             return ['nama' => $user->name, 'username' => $user->username, 'sandi_awal' => $password];
@@ -121,7 +121,7 @@ class PeopleImportController extends Controller
         $className = $targetClass ? $classes->search($targetClass) : false;
         activity('akun')->causedBy($request->user())->log('Impor '.count($credentials).' akun '.PeopleSheet::LABELS[$kind].($className ? " ke kelas {$className}" : '').($failed ? ', '.count($failed).' baris gagal' : ''));
 
-        $response = $this->download("akun-{PeopleSheet::slug($kind)}-".now()->format('Ymd-His').'.xlsx', $credentials, $failed);
+        $response = $this->download('akun-'.PeopleSheet::slug($kind).'-'.now()->format('Ymd-His'), $credentials, $failed);
         // Dibaca dialog impor untuk menampilkan ringkasan tanpa membuka berkas.
         $response->headers->set('X-Import-Saved', (string) count($credentials));
         $response->headers->set('X-Import-Failed', (string) count($failed));
@@ -140,6 +140,7 @@ class PeopleImportController extends Controller
                 Rule::unique(['siswa' => 'students', 'guru' => 'teachers', 'pegawai' => 'staff'][$kind], $identifierColumn)],
             'rows.*.jenis_kelamin' => in_array($kind, ['siswa', 'guru'], true) ? ['required', 'in:L,P'] : ['nullable', 'in:L,P'],
             'rows.*.jabatan' => [$kind === 'guru' ? 'required' : 'nullable', 'string', 'max:100'],
+            'rows.*.kode_guru' => ['nullable', 'integer', 'between:1,999', 'distinct', Rule::unique('teachers', 'code')],
             'rows.*.nis' => ['nullable', 'alpha_num', 'max:30', 'distinct', Rule::unique('students', 'nis')],
             'rows.*.tempat_lahir' => ['nullable', 'string', 'max:100'],
             'rows.*.tanggal_lahir' => ['nullable', 'date_format:Y-m-d', 'before:today'],
@@ -150,10 +151,11 @@ class PeopleImportController extends Controller
             'rows.*.tanggal_lahir.date_format' => 'Tanggal lahir harus sel tanggal Excel atau berformat 14/05/2009.',
             'rows.*.wali_kelas.in' => 'Wali kelas harus nama kelas di tahun ajaran aktif yang belum punya wali kelas.',
             'rows.*.nis.unique' => 'NIS sudah dipakai siswa lain.',
+            'rows.*.kode_guru.unique' => 'Kode guru sudah dipakai guru lain.',
             "rows.*.{$identifierColumn}.alpha_num" => 'Kolom :attribute hanya boleh angka/huruf. Jika berasal dari sel angka panjang, format kolom sebagai Teks lalu ketik ulang.',
         ], [
             'rows.*.nama' => 'nama', "rows.*.{$identifierColumn}" => Str::upper($identifierColumn),
-            'rows.*.jenis_kelamin' => 'jenis kelamin (Laki-laki/Perempuan)', 'rows.*.jabatan' => 'jabatan',
+            'rows.*.jenis_kelamin' => 'jenis kelamin (Laki-laki/Perempuan)', 'rows.*.jabatan' => 'jabatan', 'rows.*.kode_guru' => 'kode guru',
             'rows.*.nis' => 'NIS', 'rows.*.tempat_lahir' => 'tempat lahir', 'rows.*.tanggal_lahir' => 'tanggal lahir',
             'rows.*.agama' => 'agama ('.implode(', ', PeopleSheet::RELIGIONS).')', 'rows.*.alamat' => 'alamat', 'rows.*.wali_kelas' => 'wali kelas',
         ]);
@@ -175,25 +177,25 @@ class PeopleImportController extends Controller
      */
     private function download(string $filename, array $rows, array $failed): BinaryFileResponse
     {
-        $path = tempnam(sys_get_temp_dir(), 'xlsx').'.xlsx';
-        $writer = SimpleExcelWriter::create($path);
+        $path = (string) tempnam(sys_get_temp_dir(), 'xlsx');
+        $options = new Options;
+        $writer = new Writer($options);
+        $writer->openToFile($path);
+        $writer->getCurrentSheet()->setName('Akun');
+        // Nama dari berkas impor ditulis sebagai teks, bukan rumus (SheetStyle tidak membuat rumus dari isian).
+        $headings = array_keys($rows[0]);
+        SheetStyle::table($writer, $options, 0, 'DAFTAR AKUN BARU - '.SheetStyle::SCHOOL,
+            'Sandi awal hanya ditampilkan di berkas ini. Simpan dengan aman dan bagikan ke pemilik akun masing-masing.',
+            array_map(fn (string $key) => Str::upper(str_replace('_', ' ', $key)), $headings), array_map(array_values(...), $rows),
+            left: array_keys(array_intersect($headings, ['nama'])), widths: array_map(fn (string $key) => $key === 'nama' ? 34 : 20, $headings));
         if ($failed !== []) {
-            $writer->nameCurrentSheet('Akun');
-        }
-        $writer->addHeader(array_keys($rows[0]));
-        // Nama dari berkas impor ditulis sebagai teks, bukan rumus.
-        foreach ($rows as $row) {
-            $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
-        }
-        if ($failed !== []) {
-            $writer->addNewSheetAndMakeItCurrent('Gagal')->addHeader(['Baris', 'Nama', 'Alasan']);
-            foreach ($failed as $row) {
-                $writer->addRow(Row::fromValues(array_values($row), detectFormulas: false));
-            }
+            $writer->addNewSheetAndMakeItCurrent()->setName('Gagal');
+            SheetStyle::table($writer, $options, 1, 'BARIS YANG GAGAL DIIMPOR', 'Perbaiki baris berikut di berkas lalu unggah ulang.',
+                ['BARIS', 'NAMA', 'ALASAN'], array_map(array_values(...), $failed), left: [1, 2], widths: [8, 34, 90]);
         }
         $writer->close();
 
-        return response()->download($path, $filename, ['Cache-Control' => 'no-store'])->setPrivate()->deleteFileAfterSend();
+        return $this->xlsx($path, $filename);
     }
 
     /**

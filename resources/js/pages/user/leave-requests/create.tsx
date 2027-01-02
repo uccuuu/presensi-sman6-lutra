@@ -1,4 +1,5 @@
 import { Form, router } from '@inertiajs/react';
+import { getISODay, parseISO } from 'date-fns';
 import { type ChangeEvent, useEffect, useRef, useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
@@ -6,226 +7,57 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    initialSubstitutes,
+    SubstituteFields,
+    substitutePayload,
+} from '@/components/user/substitute-fields';
+import type {
+    ClassLeft,
+    TeacherOption,
+} from '@/components/user/substitute-fields';
 import { Character } from '@/components/user/ui';
 import UserLayout from '@/layouts/user-layout';
+import { todayWita } from '@/lib/date';
+import { shrinkImage } from '@/lib/image';
 import { cn } from '@/lib/utils';
-import { index, store } from '@/routes/leave-requests';
+import { index, store, update } from '@/routes/leave-requests';
 
-type Props = { isStudent: boolean; minDate: string; maxDate: string };
 type Type = 'izin' | 'sakit' | 'dinas_luar' | 'cepat_pulang';
-type AttachmentResult =
-    | { ok: true; file: File; originalSize: number | null }
-    | { ok: false; error: string };
+type Props = {
+    isStudent: boolean;
+    minDate: string;
+    maxDate: string;
+    /** Kelas yang diajar tiap hari dalam seminggu, hari sekolah, dan pilihan guru pengganti; kosong bila tidak mengajar. */
+    weekly: (Omit<ClassLeft, 'date'> & { day: number })[];
+    schoolDates: string[];
+    teachers: TeacherOption[];
+    /** Terisi saat mengubah pengajuan yang belum diputuskan. */
+    leave: {
+        id: number;
+        type: Type;
+        starts_on: string;
+        ends_on: string;
+        reason: string;
+        has_attachment: boolean;
+        substitutes: {
+            date: string;
+            school_class_id: number;
+            teacher_id: number;
+        }[];
+    } | null;
+};
+const MAX_PDF_BYTES = 2 * 1024 * 1024;
 
-const MAX_ATTACHMENT_BYTES = 2 * 1024 * 1024;
-const COMPRESS_THRESHOLD_BYTES = 1024 * 1024;
-const STANDARD_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const STANDARD_IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
-const HEIC_TYPES = new Set(['image/heic', 'image/heif']);
-const HEIC_EXTENSIONS = new Set(['.heic', '.heif']);
-const COMPRESSION_STEPS = [
-    { maxEdge: 1800, quality: 0.85 },
-    { maxEdge: 1600, quality: 0.78 },
-    { maxEdge: 1280, quality: 0.72 },
-    { maxEdge: 1024, quality: 0.65 },
-] as const;
-
-const ERROR_FORMAT = 'Format file harus JPG, PNG, WebP, atau PDF.';
-const ERROR_DECODE =
-    'Format foto tidak dapat dibaca browser ini. Gunakan JPG, PNG, WebP, atau PDF.';
-const ERROR_PDF_SIZE =
-    'Ukuran file PDF melebihi 2 MB. Pilih file PDF yang lebih kecil.';
-const ERROR_COMPRESS_SIZE =
-    'Ukuran foto masih melebihi 2 MB setelah dikompres. Coba foto ulang atau pilih file lain.';
-const ERROR_PROCESS =
-    'Foto tidak dapat diproses di browser ini. Coba pilih file lain.';
-
-function getExtension(name: string): string {
-    const dot = name.lastIndexOf('.');
-
-    return dot >= 0 ? name.slice(dot).toLowerCase() : '';
-}
-
-function replaceExtension(name: string, ext: '.webp' | '.jpg'): string {
-    const dot = name.lastIndexOf('.');
-    const base = dot > 0 ? name.slice(0, dot) : name;
-
-    return `${base}${ext}`;
-}
-
-function formatFileSize(bytes: number): string {
-    if (bytes < 1024 * 1024) {
-        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-    }
-
-    return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
-}
-
-function isStandardImageFile(file: File): boolean {
-    return (
-        STANDARD_IMAGE_TYPES.has(file.type) ||
-        (file.type === '' &&
-            STANDARD_IMAGE_EXTENSIONS.has(getExtension(file.name)))
-    );
-}
-
-function isPdfFile(file: File): boolean {
-    return (
-        file.type === 'application/pdf' ||
-        (file.type === '' && getExtension(file.name) === '.pdf')
-    );
-}
-
-function canvasToBlob(
-    canvas: HTMLCanvasElement,
-    type: string,
-    quality: number,
-): Promise<Blob | null> {
-    return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-}
-
-async function loadImage(file: File): Promise<HTMLImageElement> {
-    const objectUrl = URL.createObjectURL(file);
-    const img = new Image();
-
-    try {
-        await new Promise<void>((resolve, reject) => {
-            img.onload = () => resolve();
-            img.onerror = () => reject(new Error('decode'));
-            img.src = objectUrl;
-        });
-
-        return img;
-    } finally {
-        img.onload = null;
-        img.onerror = null;
-        URL.revokeObjectURL(objectUrl);
-    }
-}
-
-/** Kompres gambar surat izin tanpa crop, mirror, atau stempel agar teks tetap terbaca. */
-async function compressImage(
-    file: File,
-    isStandardImage: boolean,
-): Promise<AttachmentResult> {
-    let img: HTMLImageElement;
-    try {
-        img = await loadImage(file);
-    } catch {
-        return { ok: false, error: ERROR_DECODE };
-    }
-
-    const maxDim = Math.max(img.naturalWidth, img.naturalHeight);
-    if (!maxDim) {
-        return { ok: false, error: ERROR_DECODE };
-    }
-
-    const canvas = document.createElement('canvas');
-    let supportsWebp = true;
-
-    try {
-        for (const step of COMPRESSION_STEPS) {
-            const scale = Math.min(1, step.maxEdge / maxDim);
-            const targetW = Math.max(1, Math.round(img.naturalWidth * scale));
-            const targetH = Math.max(1, Math.round(img.naturalHeight * scale));
-            canvas.width = targetW;
-            canvas.height = targetH;
-
-            const ctx = canvas.getContext('2d');
-            if (!ctx) {
-                return { ok: false, error: ERROR_PROCESS };
-            }
-
-            // Latar putih mencegah area transparan PNG berubah hitam saat fallback JPEG.
-            ctx.fillStyle = '#FFFFFF';
-            ctx.fillRect(0, 0, targetW, targetH);
-            ctx.drawImage(img, 0, 0, targetW, targetH);
-
-            let blob: Blob | null = null;
-            if (supportsWebp) {
-                const webp = await canvasToBlob(
-                    canvas,
-                    'image/webp',
-                    step.quality,
-                );
-                if (webp && webp.type === 'image/webp') {
-                    blob = webp;
-                } else {
-                    supportsWebp = false;
-                }
-            }
-            if (!blob) {
-                blob = await canvasToBlob(canvas, 'image/jpeg', step.quality);
-            }
-            if (!blob) {
-                return { ok: false, error: ERROR_PROCESS };
-            }
-
-            if (blob.size <= MAX_ATTACHMENT_BYTES) {
-                if (
-                    isStandardImage &&
-                    file.size <= MAX_ATTACHMENT_BYTES &&
-                    blob.size >= file.size
-                ) {
-                    return { ok: true, file, originalSize: null };
-                }
-
-                const ext = blob.type === 'image/webp' ? '.webp' : '.jpg';
-                const compressed = new File(
-                    [blob],
-                    replaceExtension(file.name, ext),
-                    { type: blob.type },
-                );
-
-                return { ok: true, file: compressed, originalSize: file.size };
-            }
-        }
-    } finally {
-        canvas.width = 0;
-        canvas.height = 0;
-    }
-
-    return { ok: false, error: ERROR_COMPRESS_SIZE };
-}
-
-async function prepareAttachment(file: File): Promise<AttachmentResult> {
-    if (isPdfFile(file)) {
-        if (file.size > MAX_ATTACHMENT_BYTES) {
-            return { ok: false, error: ERROR_PDF_SIZE };
-        }
-
-        return { ok: true, file, originalSize: null };
-    }
-
-    if (file.type === 'image/svg+xml' || file.type === 'image/gif') {
-        return { ok: false, error: ERROR_FORMAT };
-    }
-
-    const isStandardImage = isStandardImageFile(file);
-    const isHeic =
-        HEIC_TYPES.has(file.type) ||
-        (file.type === '' && HEIC_EXTENSIONS.has(getExtension(file.name)));
-
-    if (!isStandardImage && !isHeic) {
-        return { ok: false, error: ERROR_FORMAT };
-    }
-
-    if (
-        isStandardImage &&
-        file.size <= COMPRESS_THRESHOLD_BYTES &&
-        file.size <= MAX_ATTACHMENT_BYTES
-    ) {
-        return { ok: true, file, originalSize: null };
-    }
-
-    return compressImage(file, isStandardImage);
-}
-
-/** Buat pengajuan izin, sakit, dinas luar, atau cepat pulang (PU-09). */
+/** Buat atau ubah pengajuan izin, sakit, dinas luar, atau cepat pulang (PU-09). */
 export default function CreateLeaveRequest({
     isStudent,
     minDate,
     maxDate,
+    weekly,
+    schoolDates,
+    teachers,
+    leave,
 }: Props) {
     const types: [Type, string][] = isStudent
         ? [
@@ -239,17 +71,32 @@ export default function CreateLeaveRequest({
               ['dinas_luar', 'Dinas luar'],
               ['cepat_pulang', 'Cepat pulang'],
           ];
-    const [type, setType] = useState<Type>('izin');
-    const [start, setStart] = useState(new Date().toLocaleDateString('sv-SE'));
+    const today = todayWita();
+    const [type, setType] = useState<Type>(leave?.type ?? 'izin');
+    const [start, setStart] = useState(leave?.starts_on ?? today);
+    const [end, setEnd] = useState(leave?.ends_on ?? today);
+    const [substitutes, setSubstitutes] = useState(() =>
+        initialSubstitutes(leave?.substitutes ?? []),
+    );
+    const [first, last] =
+        type === 'cepat_pulang' ? [today, today] : [start, end];
+    const classesLeft = schoolDates
+        .filter((date) => date >= first && date <= last)
+        .flatMap((date) =>
+            weekly
+                .filter((row) => row.day === getISODay(parseISO(date)))
+                .map((row) => ({ ...row, date })),
+        );
     const [file, setFile] = useState<File | null>(null);
     const [preview, setPreview] = useState<string | null>(null);
-    const [originalSize, setOriginalSize] = useState<number | null>(null);
     const [compressing, setCompressing] = useState(false);
     const [clientError, setClientError] = useState<string | null>(null);
-    const inputRef = useRef<HTMLInputElement>(null);
-    const pickSeqRef = useRef(0);
-    const needsLetter = isStudent && type !== 'cepat_pulang';
-    const [started, setStarted] = useState(false);
+    // Pilihan terakhir yang berlaku bila pengguna memilih foto lain saat foto pertama masih diproses.
+    const latestPick = useRef<File | null>(null);
+    const needsLetter =
+        isStudent && type !== 'cepat_pulang' && !leave?.has_attachment;
+    const [started, setStarted] = useState(leave !== null);
+    const title = leave ? 'Ubah pengajuan' : 'Buat pengajuan';
 
     useEffect(
         () => () => {
@@ -258,65 +105,52 @@ export default function CreateLeaveRequest({
         [preview],
     );
 
-    useEffect(
-        () => () => {
-            pickSeqRef.current += 1;
-        },
-        [],
-    );
-
-    const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
-        const seq = ++pickSeqRef.current;
-        const chosen = e.target.files?.[0] ?? null;
-
-        setClientError(null);
-        setOriginalSize(null);
-
-        if (!chosen) {
-            setFile(null);
-            setPreview(null);
-            setCompressing(false);
-
-            return;
-        }
-
+    const pick = async (event: ChangeEvent<HTMLInputElement>) => {
+        const input = event.target;
+        const chosen = input.files?.[0] ?? null;
+        latestPick.current = chosen;
         setFile(null);
         setPreview(null);
+        setClientError(null);
+
+        if (!chosen) {
+            return;
+        }
+
+        const isPdf = chosen.type === 'application/pdf';
+
+        if (isPdf && chosen.size > MAX_PDF_BYTES) {
+            setClientError('PDF lebih dari 2 MB. Pilih PDF yang lebih kecil.');
+            input.value = '';
+
+            return;
+        }
+
         setCompressing(true);
 
-        const result = await prepareAttachment(chosen);
-        if (seq !== pickSeqRef.current) {
-            return;
-        }
+        try {
+            const ready = isPdf
+                ? chosen
+                : await shrinkImage(chosen, 1600, 'surat.jpg');
 
-        if (!result.ok) {
-            if (inputRef.current) {
-                inputRef.current.value = '';
+            if (latestPick.current === chosen) {
+                setFile(ready);
+                setPreview(isPdf ? null : URL.createObjectURL(ready));
             }
-            setClientError(result.error);
+        } catch {
+            setClientError(
+                'Berkas ini tidak bisa dibaca. Pilih foto JPG, PNG, WebP, atau PDF.',
+            );
+            input.value = '';
+        } finally {
             setCompressing(false);
-
-            return;
         }
-
-        setFile(result.file);
-        setOriginalSize(result.originalSize);
-        setPreview(
-            isStandardImageFile(result.file)
-                ? URL.createObjectURL(result.file)
-                : null,
-        );
-        setCompressing(false);
     };
 
     // Halaman pembuka sebelum formulir (FR-ATT-00D).
     if (!started) {
         return (
-            <UserLayout
-                title="Buat pengajuan"
-                back={index.url()}
-                width="narrow"
-            >
+            <UserLayout title={title} back={index.url()} width="narrow">
                 <section className="flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-6 text-center shadow-card">
                     <Character className="h-36 w-auto" />
                     <h2 className="text-headline-md">
@@ -339,12 +173,19 @@ export default function CreateLeaveRequest({
     }
 
     return (
-        <UserLayout title="Buat pengajuan" back={index.url()} width="narrow">
+        <UserLayout title={title} back={index.url()} width="narrow">
             <Form
-                {...store.form()}
+                {...(leave ? update.form(leave.id) : store.form())}
                 encType="multipart/form-data"
+                onBefore={() => !compressing}
                 transform={(data) => {
-                    const next = { ...data };
+                    const next: typeof data = {
+                        ...data,
+                        substitutes: substitutePayload(
+                            classesLeft,
+                            substitutes,
+                        ),
+                    };
                     if (type !== 'cepat_pulang' && file) {
                         next.attachment = file;
                     } else {
@@ -416,9 +257,10 @@ export default function CreateLeaveRequest({
                                         min={minDate}
                                         max={maxDate}
                                         value={start}
-                                        onChange={(e) =>
-                                            setStart(e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            setStart(e.target.value);
+                                            setEnd(e.target.value);
+                                        }}
                                         required
                                     />
                                 </Field>
@@ -433,8 +275,8 @@ export default function CreateLeaveRequest({
                                         type="date"
                                         min={start}
                                         max={maxDate}
-                                        defaultValue={start}
-                                        key={start}
+                                        value={end}
+                                        onChange={(e) => setEnd(e.target.value)}
                                         required
                                     />
                                 </Field>
@@ -445,16 +287,12 @@ export default function CreateLeaveRequest({
                                 <input
                                     type="hidden"
                                     name="starts_on"
-                                    value={new Date().toLocaleDateString(
-                                        'sv-SE',
-                                    )}
+                                    value={today}
                                 />
                                 <input
                                     type="hidden"
                                     name="ends_on"
-                                    value={new Date().toLocaleDateString(
-                                        'sv-SE',
-                                    )}
+                                    value={today}
                                 />
                             </>
                         )}
@@ -470,6 +308,7 @@ export default function CreateLeaveRequest({
                                 rows={4}
                                 maxLength={1000}
                                 required
+                                defaultValue={leave?.reason}
                                 placeholder="Tuliskan alasan pengajuan"
                                 className="rounded-md border border-input bg-background px-4 py-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:bg-card focus-visible:ring-1 focus-visible:ring-primary"
                             />
@@ -503,27 +342,28 @@ export default function CreateLeaveRequest({
                                             {compressing
                                                 ? 'Memproses foto...'
                                                 : file
-                                                  ? file.name
-                                                  : 'Pilih atau ambil foto surat'}
+                                                  ? preview
+                                                      ? 'Foto terpilih'
+                                                      : file.name
+                                                  : leave?.has_attachment
+                                                    ? 'Lampiran lama tetap dipakai'
+                                                    : 'Pilih atau ambil foto surat'}
                                         </span>
                                         <span className="block text-sm font-medium text-muted-foreground">
                                             {compressing
                                                 ? 'Mohon tunggu sebentar.'
                                                 : file
-                                                  ? originalSize !== null
-                                                      ? `Dikompres dari ${formatFileSize(originalSize)} ke ${formatFileSize(file.size)}`
-                                                      : formatFileSize(
-                                                            file.size,
-                                                        )
-                                                  : 'JPG, PNG, WebP, atau PDF, maksimal 2 MB. Foto besar dikompres otomatis.'}
+                                                  ? 'Siap dikirim. Ketuk untuk mengganti.'
+                                                  : leave?.has_attachment
+                                                    ? 'Ketuk untuk mengganti foto atau PDF.'
+                                                    : 'Foto dari kamera atau galeri, atau PDF maksimal 2 MB.'}
                                         </span>
                                     </span>
                                     <input
-                                        ref={inputRef}
                                         type="file"
                                         name="attachment"
                                         accept="image/*,application/pdf"
-                                        required={needsLetter}
+                                        required={needsLetter && !file}
                                         aria-invalid={
                                             Boolean(
                                                 clientError ||
@@ -531,9 +371,7 @@ export default function CreateLeaveRequest({
                                             ) || undefined
                                         }
                                         className="sr-only"
-                                        onChange={(e) => {
-                                            void handleFileChange(e);
-                                        }}
+                                        onChange={(event) => void pick(event)}
                                     />
                                 </label>
                                 <InputError
@@ -544,12 +382,39 @@ export default function CreateLeaveRequest({
                             </div>
                         )}
 
+                        {classesLeft.length > 0 && (
+                            <fieldset className="grid gap-3">
+                                <legend className="text-label-md">
+                                    Guru pengganti (opsional)
+                                </legend>
+                                <p className="text-sm font-medium text-muted-foreground">
+                                    Pilih guru yang mengajar kelas Anda selama
+                                    pengajuan ini. Ia diberi tahu setelah admin
+                                    menyetujui, lalu mengisi jurnalnya.
+                                </p>
+                                <SubstituteFields
+                                    idPrefix="ganti"
+                                    rows={classesLeft}
+                                    teachers={teachers}
+                                    value={substitutes}
+                                    onChange={setSubstitutes}
+                                />
+                                <InputError
+                                    message={
+                                        Object.entries(errors).find(([key]) =>
+                                            key.startsWith('substitutes'),
+                                        )?.[1]
+                                    }
+                                />
+                            </fieldset>
+                        )}
+
                         <Button
                             className="w-full"
                             disabled={processing || compressing}
                         >
                             {(processing || compressing) && <Spinner />}
-                            Kirim pengajuan
+                            {leave ? 'Simpan perubahan' : 'Kirim pengajuan'}
                         </Button>
                     </>
                 )}

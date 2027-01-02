@@ -45,7 +45,8 @@ export function Table({
                 className,
             )}
         >
-            <div className="overflow-x-auto">
+            {/* relative: teks sr-only di kepala tabel tetap di dalam area gulir, tidak melebarkan halaman. */}
+            <div className="relative overflow-x-auto">
                 <table className="w-full text-left text-sm">
                     <thead className="bg-background text-label-md">
                         {head}
@@ -133,12 +134,12 @@ export function Pagination({
 type Credentials = {
     username: string;
     password: string;
-    must_change?: boolean;
+    once?: boolean;
 };
 
 /**
  * Username dan sandi awal lewat flash setelah akun dibuat, sandi direset, atau sandi awal dilihat lagi.
- * Akun admin: sandi tidak disimpan dan wajib diganti. Peran lain: sandi awal bisa dilihat lagi sampai diganti.
+ * Akun admin dan kepala sekolah: sandi tidak disimpan. Peran lain: sandi awal bisa dilihat lagi sampai diganti.
  */
 export function CredentialsDialog() {
     const [credentials, setCredentials] = useState<Credentials | null>(null);
@@ -165,8 +166,8 @@ export function CredentialsDialog() {
             <DialogContent>
                 <DialogTitle>Username dan sandi awal</DialogTitle>
                 <DialogDescription>
-                    {credentials?.must_change
-                        ? 'Sandi hanya ditampilkan sekali. Pengguna wajib menggantinya saat masuk pertama.'
+                    {credentials?.once
+                        ? 'Sandi hanya ditampilkan sekali. Pengguna bisa menggantinya sendiri di Profil.'
                         : 'Berikan ke pengguna. Sandi ini bisa dilihat lagi di dialog ubah data selama pengguna belum menggantinya.'}
                 </DialogDescription>
                 {credentials && (
@@ -291,7 +292,7 @@ export function DeleteButton(props: IconButtonProps) {
 /** Deretan tombol tindakan di atas tabel: bertumpuk di HP kecil, dua kolom di HP, sebaris mulai tablet. */
 export function Toolbar({ children }: { children: ReactNode }) {
     return (
-        <div className="grid gap-3 min-[380px]:grid-cols-2 min-[600px]:flex min-[600px]:flex-wrap max-[599px]:[&>*]:gap-1.5 max-[599px]:[&>*]:px-2 max-[599px]:[&>*]:text-label-md">
+        <div className="grid gap-3 min-[380px]:grid-cols-2 min-[600px]:flex min-[600px]:flex-wrap max-[599px]:[&>*]:gap-1.5 max-[599px]:[&>*]:px-2 max-[599px]:[&>*]:text-label-md min-[380px]:[&>*:last-child:nth-child(odd)]:col-span-2">
             {children}
         </div>
     );
@@ -301,9 +302,11 @@ export function Toolbar({ children }: { children: ReactNode }) {
 export function FormActions({
     processing,
     onCancel,
+    label = 'Simpan',
 }: {
     processing: boolean;
     onCancel: () => void;
+    label?: string;
 }) {
     return (
         <div className="grid grid-cols-2 gap-3">
@@ -312,7 +315,7 @@ export function FormActions({
             </Button>
             <Button disabled={processing}>
                 {processing && <Spinner />}
-                Simpan
+                {label}
             </Button>
         </div>
     );
@@ -324,26 +327,32 @@ export function ConfirmDialog({
     title,
     description,
     confirm,
+    cancel = 'Batal',
     destructive = false,
     onConfirm,
     onCancel,
+    children,
 }: {
     open: boolean;
     title: string;
     description: string;
     confirm: string;
+    cancel?: string;
     destructive?: boolean;
     onConfirm: () => void;
     onCancel: () => void;
+    /** Isian tambahan di atas tombol. */
+    children?: ReactNode;
 }) {
     return (
         <Dialog open={open} onOpenChange={(value) => !value && onCancel()}>
             <DialogContent size="sm">
                 <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>{description}</DialogDescription>
+                {children}
                 <div className="grid grid-cols-2 gap-3">
                     <Button type="button" variant="outline" onClick={onCancel}>
-                        Batal
+                        {cancel}
                     </Button>
                     <Button
                         type="button"
@@ -357,17 +366,6 @@ export function ConfirmDialog({
         </Dialog>
     );
 }
-
-export const ROLE_LABELS: Record<string, string> = {
-    super_admin: 'Super Admin',
-    admin: 'Admin',
-    kepala_sekolah: 'Kepala Sekolah',
-    guru: 'Guru',
-    wali_kelas: 'Wali kelas',
-    pembina: 'Pembina',
-    pegawai: 'Tenaga kependidikan',
-    siswa: 'Siswa',
-};
 
 export type SessionState = 'terjadwal' | 'dibuka' | 'selesai';
 

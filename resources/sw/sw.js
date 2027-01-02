@@ -138,21 +138,18 @@ self.addEventListener('push', (event) => {
         data = event.data ? event.data.json() : {};
     } catch {
         data = {
-            title: 'Presensi SMAN 6 Luwu Utara',
+            title: 'SIMANEM',
             body: event.data ? event.data.text() : '',
         };
     }
 
     event.waitUntil(
-        self.registration.showNotification(
-            data.title || 'Presensi SMAN 6 Luwu Utara',
-            {
-                body: data.body || '',
-                icon: data.icon || '/apple-touch-icon.png',
-                badge: '/apple-touch-icon.png',
-                data: data.data || {},
-            },
-        ),
+        self.registration.showNotification(data.title || 'SIMANEM', {
+            body: data.body || '',
+            icon: data.icon || '/apple-touch-icon.png',
+            badge: '/apple-touch-icon.png',
+            data: data.data || {},
+        }),
     );
 });
 

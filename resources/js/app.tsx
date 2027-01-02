@@ -6,7 +6,7 @@ import AuthLayout from '@/layouts/auth-layout';
 import '@/lib/back'; // daftarkan pelacak tombol kembali sebelum halaman pertama dirender
 import '@/lib/request-errors';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Presensi SMAN 6 Luwu Utara';
+const appName = import.meta.env.VITE_APP_NAME || 'SIMANEM';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),
@@ -18,12 +18,14 @@ void createInertiaApp({
         }
 
         // Render pertama dicicil lewat transition, agar ponsel lambat tidak macet sesaat waktu aplikasi dibuka.
-        startTransition(() =>
-            createRoot(el).render(
-                <StrictMode>
-                    <App {...props} />
-                    <Toaster />
-                </StrictMode>,
+        void window.__css.then(() =>
+            startTransition(() =>
+                createRoot(el).render(
+                    <StrictMode>
+                        <App {...props} />
+                        <Toaster />
+                    </StrictMode>,
+                ),
             ),
         );
     },

@@ -9,6 +9,7 @@ import { Segmented, Select, Textarea } from '@/components/user/form';
 import UserLayout from '@/layouts/user-layout';
 import { homeroom } from '@/routes';
 import { daily, prayer } from '@/routes/corrections';
+import type { PrayerType } from '@/types/app';
 
 type Student = {
     user_id: number;
@@ -16,11 +17,10 @@ type Student = {
     name: string;
     gender: 'L' | 'P';
 };
-type Kind = 'harian' | 'dhuha' | 'dzuhur' | 'jumat' | 'ashar';
+type Kind = 'harian' | PrayerType;
 
 const KINDS: [Kind, string][] = [
     ['harian', 'Status harian'],
-    ['dhuha', 'Sholat Dhuha'],
     ['dzuhur', 'Sholat Dzuhur'],
     ['jumat', 'Sholat Jumat'],
     ['ashar', 'Sholat Ashar'],

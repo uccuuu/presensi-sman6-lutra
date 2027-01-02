@@ -12,8 +12,8 @@ type Item = {
     id: number;
     day: number;
     period: number;
-    starts_at: string;
-    ends_at: string;
+    starts_at: string | null;
+    ends_at: string | null;
     subject: string;
     teacher: string;
     class: string;

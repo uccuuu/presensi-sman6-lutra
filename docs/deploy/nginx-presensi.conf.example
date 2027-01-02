@@ -1,0 +1,207 @@
+# Template konfigurasi Nginx — Sistem Presensi SMAN 6 Luwu Utara
+# Salin ke: /etc/nginx/sites-available/presensi.conf
+# Aktifkan: sudo ln -s /etc/nginx/sites-available/presensi.conf /etc/nginx/sites-enabled/
+# Uji     : sudo nginx -t && sudo systemctl reload nginx
+#
+# Ganti seluruh placeholder:
+#   DOMAIN_ANDA           -> domain/subdomain final (mis. presensi.sman6luwuutara.sch.id)
+#   /var/www/presensi     -> direktori aplikasi (bedakan untuk staging dan produksi)
+#   /etc/ssl/cloudflare/* -> path Cloudflare Origin Certificate & Private Key
+
+# Di /etc/nginx/nginx.conf untuk sekitar 1.000 pengguna (bawaan Ubuntu hanya 768 koneksi per worker):
+#   worker_rlimit_nofile 8192;
+#   events { worker_connections 4096; }
+
+# Pemindai yang menembak alamat IP server langsung (tanpa nama domain) ditolak sebelum sampai ke aplikasi.
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    ssl_reject_handshake on;
+    return 444;
+}
+
+# Redirect HTTP ke HTTPS (Cloudflare SSL/TLS mode: Full Strict)
+server {
+    listen 80;
+    listen [::]:80;
+    server_name DOMAIN_ANDA;
+
+    server_tokens off;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name DOMAIN_ANDA;
+
+    root /var/www/presensi/public;
+    index index.php;
+
+    charset utf-8;
+    server_tokens off;
+    autoindex off;
+
+    # Sertifikat Cloudflare Origin (mode SSL/TLS: Full Strict)
+    ssl_certificate     /etc/ssl/cloudflare/presensi.pem;
+    ssl_certificate_key /etc/ssl/cloudflare/presensi.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_ciphers         HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+
+    # Pengembalian IP asli pengunjung di balik Cloudflare.
+    # Ambil daftar CIDR terbaru secara berkala dari URL resmi Cloudflare
+    # (JANGAN menuliskan daftar CIDR parsial secara permanen karena bisa berubah):
+    #   IPv4: https://www.cloudflare.com/ips-v4
+    #   IPv6: https://www.cloudflare.com/ips-v6
+    # Simpan hasilnya di /etc/nginx/snippets/cloudflare-real-ip.conf berisi baris
+    # `set_real_ip_from <CIDR>;` lalu aktifkan dua baris di bawah ini:
+    # include /etc/nginx/snippets/cloudflare-real-ip.conf;
+    # real_ip_header CF-Connecting-IP;
+    # real_ip_recursive on;
+
+    # Batas ukuran unggahan:
+    # Batas terbesar di backend adalah 5120 KB (5 MB) untuk gambar pengumuman
+    # (User\AnnouncementController) dan foto profil (User\ProfilePhotoController);
+    # swafoto, lampiran izin, impor Excel, dan gambar kartu pelajar dibatasi 2048 KB (2 MB).
+    # Nilai 10m memberi margin aman untuk overhead multipart/form-data.
+    client_max_body_size 10m;
+
+    # Kompresi: JS dan CSS dikirim 3 sampai 4 kali lebih kecil. Bawaan Ubuntu hanya mengompres HTML.
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types text/css text/javascript application/javascript application/json application/manifest+json image/svg+xml;
+
+    # PENTING — HEADER KEAMANAN (JANGAN DIGANDAKAN DI NGINX):
+    # Seluruh header keamanan aplikasi sudah dikelola terpusat oleh middleware global
+    # `app/Http/Middleware/SecurityHeaders.php` (termasuk halaman galat dan /up):
+    #   1. Menghapus X-Powered-By
+    #   2. X-Content-Type-Options: nosniff
+    #   3. X-Frame-Options: DENY
+    #   4. Referrer-Policy: strict-origin-when-cross-origin
+    #   5. Permissions-Policy: camera=(self), geolocation=(self), microphone=(), payment=(), usb=()
+    #   6. Cross-Origin-Opener-Policy: same-origin
+    #   7. X-Robots-Tag: noindex, nofollow
+    #   8. Content-Security-Policy (dengan nonce per request via Vite::useCspNonce())
+    #   9. Strict-Transport-Security: max-age=31536000; includeSubDomains (di production HTTPS)
+    # Jangan menambahkan ulang header CSP atau header keamanan di atas pada blok
+    # server/PHP agar tidak terjadi duplikasi header atau konflik nonce CSP.
+
+    # Pastikan MIME type benar untuk Web App Manifest (.webmanifest)
+    include /etc/nginx/mime.types;
+    types {
+        application/manifest+json webmanifest;
+    }
+
+    # --- ATURAN CACHE PWA & PRIVASI ---
+    # DILARANG meng-cache respons HTML aplikasi, redirect root (/), respons
+    # Inertia/JSON, maupun rute berkas privat (swafoto, avatar, lampiran izin,
+    # gambar pengumuman, kartu pelajar) baik di Nginx maupun di Cloudflare Cache Rules.
+
+    # Service Worker wajib selalu dicek ulang agar pembaruan segera diterima klien.
+    location = /sw.js {
+        add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+        expires off;
+        try_files $uri =404;
+    }
+
+    # Halaman fallback luring dan manifest: validasi ulang tiap kali diminta.
+    location = /offline.html {
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+        try_files $uri =404;
+    }
+
+    # Aset hasil build vite-plus memiliki hash pada nama berkas -> aman dicache lama.
+    location ^~ /build/assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        access_log off;
+        try_files $uri =404;
+    }
+
+    # Ikon dan gambar statis publik. Bila isinya diganti, naikkan ?v= di pemakainya atau ganti nama berkasnya.
+    location ~* ^/(?:icons|images)/ {
+        add_header Cache-Control "public, max-age=31536000" always;
+        try_files $uri =404;
+    }
+
+    location = /favicon.ico {
+        access_log off;
+        log_not_found off;
+    }
+
+    location = /robots.txt {
+        access_log off;
+        log_not_found off;
+    }
+
+    # --- TERJEMAHAN ATURAN KEAMANAN .htaccess ROOT & public/.htaccess ---
+    # Nginx mengabaikan .htaccess, sehingga seluruh proteksi diterapkan di sini.
+
+    # Blokir berkas dan direktori tersembunyi (termasuk .env, .git, .htaccess)
+    # kecuali /.well-known/ untuk verifikasi sertifikat bila diperlukan.
+    location ~ /\.(?!well-known).* {
+        deny all;
+        return 404;
+    }
+
+    # Pertahanan berlapis: tolak akses langsung ke jalur sensitif bila sempat tersingkap.
+    location ~* ^/(?:\.env|\.git|storage/app/private|vendor|node_modules)(?:/|$) {
+        deny all;
+        return 404;
+    }
+
+    # Tolak eksekusi berkas PHP lain (mis. webshell) selain front controller /index.php.
+    # Selaras dengan <FilesMatch "\.(php\d?|phtml|phar)$"> di public/.htaccess.
+    location ~* \.(?:php\d?|phtml|phar)$ {
+        return 404;
+    }
+
+    # Redirect trailing slash untuk URL non-direktori (308 seperti public/.htaccess).
+    if (!-d $request_filename) {
+        rewrite ^/(.+)/$ /$1 permanent;
+    }
+
+    # Front controller Laravel
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    # Hanya /index.php yang diizinkan dieksekusi oleh PHP 8.4-FPM.
+    location = /index.php {
+        include fastcgi_params;
+        fastcgi_split_path_info ^(.+\.php)(/.+)$;
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        fastcgi_param HTTP_PROXY "";
+        fastcgi_param HTTP_X_FORWARDED_PROTO $scheme;
+        fastcgi_param HTTP_X_FORWARDED_FOR $proxy_add_x_forwarded_for;
+        fastcgi_param HTTP_X_REAL_IP $remote_addr;
+
+        # Header Authorization dan X-XSRF-Token diteruskan otomatis via fastcgi_params
+        # dari request klien ke PHP (HTTP_AUTHORIZATION, HTTP_X_XSRF_TOKEN).
+        fastcgi_hide_header X-Powered-By;
+
+        # Buffer FastCGI diperbesar karena middleware AddLinkHeadersForPreloadedAssets
+        # mengirim header HTTP Link yang panjang untuk preload aset Vite/Inertia.
+        # Buffer bawaan 4k/8k berisiko memicu 502 Bad Gateway.
+        fastcgi_buffer_size 32k;
+        fastcgi_buffers 16 16k;
+        fastcgi_busy_buffers_size 64k;
+        fastcgi_read_timeout 60s;
+    }
+
+    access_log /var/log/nginx/presensi-access.log;
+    error_log  /var/log/nginx/presensi-error.log warn;
+}

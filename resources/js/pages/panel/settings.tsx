@@ -1,4 +1,4 @@
-import { Form, router } from '@inertiajs/react';
+import { Form, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Field } from '@/components/field';
 import { Icon } from '@/components/icon';
@@ -6,6 +6,7 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SignatureSettings } from '@/components/panel/signature-settings';
+import { QrSettings } from '@/components/panel/qr-settings';
 import { DeleteButton } from '@/components/panel/ui';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/user/form';
@@ -17,7 +18,7 @@ import {
     prayerWindows,
     schoolDays,
 } from '@/routes/panel/settings';
-import type { SignatureBlock } from '@/types/app';
+import type { PrayerType, SignatureBlock } from '@/types/app';
 
 type Day = {
     day: number;
@@ -33,7 +34,7 @@ type CardProps = {
     card_date: string;
 };
 type Window = {
-    type: 'dhuha' | 'dzuhur' | 'jumat' | 'ashar';
+    type: PrayerType;
     starts_at: string;
     ends_at: string;
 };
@@ -48,8 +49,7 @@ const DAY_NAMES = [
     'Sabtu',
     'Minggu',
 ];
-const PRAYER_NAMES: Record<Window['type'], string> = {
-    dhuha: 'Dhuha',
+const PRAYER_NAMES: Record<PrayerType, string> = {
     dzuhur: 'Dzuhur',
     jumat: 'Jumat',
     ashar: 'Ashar',
@@ -62,6 +62,7 @@ export default function Settings(props: {
     lateTolerance: number | null;
     card: CardProps;
     signatureBlock: SignatureBlock;
+    qrCode: string | null;
 }) {
     const [days, setDays] = useState(props.days);
     const [tolerance, setTolerance] = useState(
@@ -235,7 +236,7 @@ export default function Settings(props: {
                     Siswa hanya bisa absen sholat di antara jam mulai dan
                     selesai. Sholat Jumat menggantikan Dzuhur pada hari Jumat.
                 </p>
-                <div className="grid gap-3 min-[600px]:grid-cols-2">
+                <div className="grid gap-3 min-[600px]:grid-cols-2 min-[1000px]:grid-cols-3">
                     {windows.map((window, i) => (
                         <fieldset
                             key={window.type}
@@ -284,6 +285,10 @@ export default function Settings(props: {
                 Simpan jam sekolah dan sholat
             </Button>
 
+            <QrSettings
+                code={props.qrCode}
+                school={usePage().props.school.name}
+            />
             <CardSettings card={props.card} />
             <SignatureSettings block={props.signatureBlock} />
         </UserLayout>

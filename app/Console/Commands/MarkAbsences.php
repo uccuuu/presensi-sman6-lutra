@@ -38,7 +38,7 @@ class MarkAbsences extends Command
         User::role(Role::ATTENDEES)
             ->where('is_active', true)
             ->whereDate('created_at', '<=', $date)
-            ->whereDoesntHave('dailyStatuses', fn ($query) => $query->whereDate('date', $date))
+            ->whereDoesntHave('dailyStatuses', fn ($query) => $query->where('date', $date))
             ->select('id')
             ->chunkById(500, function ($users) use ($date, $leaves, &$count) {
                 foreach ($users as $user) {

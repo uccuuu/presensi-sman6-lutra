@@ -1,4 +1,4 @@
-# DESIGN.md: Sistem Presensi SMA Negeri 6 Luwu Utara
+# DESIGN.md: SIMANEM (Sistem Informasi Smanem), SMA Negeri 6 Luwu Utara
 
 Versi 2.0, 14 Desember 2026. Dokumen ini adalah satu-satunya acuan visual untuk prototipe (Google Stitch) dan implementasi (React 19, Tailwind CSS 4, shadcn/ui). Bila ada yang bertentangan, dokumen ini yang berlaku.
 
@@ -93,7 +93,7 @@ Satu set: Material Symbols Rounded, weight 500, fill 0, grade 0. Ukuran 24 px (2
 
 | Makna                  | Ikon            | Makna                 | Ikon               |
 | ---------------------- | --------------- | --------------------- | ------------------ |
-| Beranda                | home            | Absen (tombol tengah) | fingerprint        |
+| Beranda                | home            | Absen (tombol tengah) | photo_camera       |
 | Presensi atau swafoto  | photo_camera    | Peta posisi           | map                |
 | Di dalam area          | location_on     | Di luar area          | location_off       |
 | Posisi saya            | my_location     | Riwayat               | history            |
@@ -109,6 +109,7 @@ Satu set: Material Symbols Rounded, weight 500, fill 0, grade 0. Ukuran 24 px (2
 | Pengaturan             | settings        | Kalender akademik     | event              |
 | Akun                   | manage_accounts | Perangkat             | smartphone         |
 | Riwayat aktivitas      | manage_history  | Cari                  | search             |
+| Kode QR presensi       | qr_code_2       | Pindai kode QR        | qr_code_scanner    |
 | Saring                 | filter_list     | Kembali               | arrow_back         |
 | Muat ulang             | refresh         | Lihat kata sandi      | visibility         |
 | Sembunyikan kata sandi | visibility_off  | Panduan               | help               |
@@ -269,7 +270,7 @@ Logo sekolah dan nama sekolah di atas, ilustrasi gedung sekolah dengan sepasang 
 
 ### 9.1 Pola
 
-- Compact (halaman pengguna): navigasi bawah 5 posisi, posisi tengah adalah tombol Absen (fingerprint) yang membuka halaman Presensi. Item aktif: ikon dan label #1558D4 dengan titik kuning 6 px di bawahnya. Item lain #4A5F82.
+- Compact (halaman pengguna): navigasi bawah 5 posisi, posisi tengah adalah tombol Absen (photo_camera, 64 px, sedikit lebih tinggi dari menu lain) yang membuka halaman Presensi. Item aktif: ikon dan label #1558D4 dengan titik kuning 6 px di bawahnya. Item lain #4A5F82.
 - Medium: navigation rail 80 px di kiri berisi item yang sama, tombol Absen di atas rail.
 - Expanded dan Large: sidebar 256 px berisi semua item navigasi utama dan item dari Menu Beranda, sehingga tidak ada halaman yang hanya bisa dicapai dari ponsel.
 - Panel (PA): sidebar putih di expanded dan large, rail di medium, bilah atas dengan tombol menu yang membuka laci di compact. Kepala sekolah di compact memakai navigasi bawah karena sering membuka dari ponsel.

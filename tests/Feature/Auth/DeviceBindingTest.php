@@ -8,6 +8,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -42,6 +43,21 @@ class DeviceBindingTest extends TestCase
 
         $this->assertAuthenticatedAs($user);
         $this->assertSame(1, $user->devices()->count());
+    }
+
+    public function test_device_cookie_is_renewed_daily_so_browsers_do_not_drop_it_after_400_days()
+    {
+        $this->seed(RoleSeeder::class);
+        $user = User::factory()->create()->assignRole(Role::Siswa->value);
+        $user->devices()->create(['token_hash' => hash('sha256', 'token-hp'), 'label' => 'HP']);
+        $open = fn () => $this->actingAs($user)->withCookie(BindDevice::COOKIE, 'token-hp')->get(route('profil'))->assertOk();
+
+        $first = $open()->assertSessionHas('device_cookie_renewed_on', today()->toDateString())->assertCookie(BindDevice::COOKIE, 'token-hp');
+        $this->assertEqualsWithDelta(now()->addDays(400)->timestamp, $first->getCookie(BindDevice::COOKIE)?->getExpiresTime(), 60);
+        Cookie::flushQueuedCookies(); // antrean cookie bertahan antarpermintaan hanya di dalam tes
+        $open()->assertCookieMissing(BindDevice::COOKIE); // cukup sekali sehari
+        $this->travel(1)->days();
+        $open()->assertCookie(BindDevice::COOKIE, 'token-hp');
     }
 
     public function test_login_from_another_device_is_rejected_when_limit_is_reached()
@@ -85,14 +101,14 @@ class DeviceBindingTest extends TestCase
         $this->login($admin, 'laptop-rumah')->assertSessionHasNoErrors();
     }
 
-    public function test_admin_session_is_not_remembered_but_others_are()
+    public function test_every_role_stays_logged_in_after_one_login()
     {
         $this->seed(RoleSeeder::class);
         $admin = User::factory()->create()->assignRole(Role::Admin->value);
         $student = User::factory()->create()->assignRole(Role::Siswa->value);
         $credentials = fn (User $user) => ['username' => $user->username, 'password' => 'password', 'remember' => 'on'];
 
-        $this->post(route('login.store'), $credentials($admin))->assertCookieMissing(auth()->guard('web')->getRecallerName());
+        $this->post(route('login.store'), $credentials($admin))->assertCookie(auth()->guard('web')->getRecallerName());
         auth()->logout();
         $this->post(route('login.store'), $credentials($student))->assertCookie(auth()->guard('web')->getRecallerName());
     }
