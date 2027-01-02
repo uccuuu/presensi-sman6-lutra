@@ -178,7 +178,7 @@ export function shortDate(date: string): string {
 export function dateRange(start: string, end: string): string {
     return start === end
         ? longDate(start)
-        : `${format(parseISO(start), 'd MMM', { locale: id })} – ${format(parseISO(end), 'd MMM yyyy', { locale: id })}`;
+        : `${format(parseISO(start), start.slice(0, 4) === end.slice(0, 4) ? 'd MMM' : 'd MMM yyyy', { locale: id })} – ${format(parseISO(end), 'd MMM yyyy', { locale: id })}`;
 }
 
 /**

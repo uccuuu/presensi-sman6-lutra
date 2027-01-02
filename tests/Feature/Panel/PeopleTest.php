@@ -416,4 +416,21 @@ class PeopleTest extends TestCase
         $this->actingAs($this->admin)->get($url((string) SchoolClass::where('name', 'XI-1')->value('id')))->assertDownload('akun-siswa-kelas-xi-1.xlsx');
         $this->assertDatabaseHas('activity_log', ['log_name' => 'akun', 'description' => 'Daftar sandi awal siswa diunduh: Kelas XI-1']);
     }
+
+    public function test_admin_corrects_the_nip_of_teachers_and_staff()
+    {
+        foreach (['guru' => ['gender' => 'L', 'position' => 'Guru'], 'pegawai' => ['position' => 'Tata usaha']] as $kind => $data) {
+            $this->actingAs($this->admin)->post(route('panel.people.store', $kind), ['name' => 'Budi', 'identifier' => "honorer{$kind}", ...$data])->assertSessionHasNoErrors();
+            $user = User::where('username', "honorer{$kind}")->firstOrFail();
+            $edit = fn (array $more) => $this->actingAs($this->admin)->put(route('panel.people.update', $user), ['name' => 'Budi', ...$data, ...$more]);
+
+            $edit(['identifier' => $this->admin->username])->assertSessionHasErrors('identifier');
+            $edit(['identifier' => ''])->assertSessionHasErrors('identifier');
+            $nip = $kind === 'guru' ? '198001012026011001' : '198001012026011002';
+            $edit(['identifier' => $nip])->assertSessionHasNoErrors();
+            $this->assertSame([$nip, $nip], [$user->refresh()->username, ($user->teacher ?? $user->staff)?->nip]);
+            $edit([])->assertSessionHasNoErrors(); // tanpa NIP: tidak berubah
+            $this->assertSame($nip, $user->refresh()->username);
+        }
+    }
 }

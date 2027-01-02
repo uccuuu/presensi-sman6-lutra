@@ -99,4 +99,28 @@ class AdminAccountTest extends TestCase
         $this->assertFalse($old->fresh()?->is_active);
         $this->actingAs($this->super)->put(route('panel.admins.role', $admin), ['role' => 'kepala_sekolah'])->assertSessionHasErrors('role');
     }
+
+    public function test_principal_only_resets_the_password_of_admins()
+    {
+        $kepsek = User::factory()->create()->assignRole(Role::KepalaSekolah->value);
+        $admin = User::factory()->create(['name' => 'Admin TU'])->assignRole(Role::Admin->value);
+        $guru = User::factory()->create()->assignRole(Role::Guru->value);
+        $both = User::factory()->create()->assignRole([Role::Admin->value, Role::SuperAdmin->value]);
+
+        $this->actingAs($kepsek)->get(route('panel.admins.index'))->assertInertia(fn ($page) => $page
+            ->where('passwordOnly', true)->where('canManageAdmins', false)->has('users', 1)->where('users.0.name', 'Admin TU'));
+        $old = $admin->password;
+        $this->actingAs($kepsek)->put(route('panel.accounts.reset-password', $admin))->assertSessionHasNoErrors();
+        $this->assertNotSame($old, $admin->refresh()->password);
+        $this->assertDatabaseHas('activity_log', ['description' => 'Sandi Admin TU direset', 'causer_id' => $kepsek->id]);
+
+        foreach ([$this->super, $both, $guru, $kepsek] as $target) {
+            $this->actingAs($kepsek)->put(route('panel.accounts.reset-password', $target))->assertForbidden();
+        }
+        $this->actingAs($kepsek)->delete(route('panel.accounts.reset-devices', $admin))->assertForbidden();
+        $this->actingAs($kepsek)->put(route('panel.accounts.update', $admin), ['is_active' => false])->assertForbidden();
+        $this->actingAs($kepsek)->post(route('panel.admins.store'), ['name' => 'X', 'identifier' => 'x1', 'role' => 'admin'])->assertForbidden();
+        $this->actingAs($guru)->put(route('panel.accounts.reset-password', $admin))->assertForbidden();
+        $this->actingAs($guru)->get(route('panel.admins.index'))->assertForbidden();
+    }
 }

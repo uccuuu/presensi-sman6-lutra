@@ -145,6 +145,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('panel/rekap/presensi', [ReportController::class, 'attendance'])->middleware('throttle:20,1')->name('panel.reports.attendance');
 
     Route::post('panel/tahun-ajaran', [ClassController::class, 'storeYear'])->name('panel.years.store');
+    Route::put('panel/tahun-ajaran/{year}', [ClassController::class, 'updateYear'])->name('panel.years.update');
     Route::put('panel/tahun-ajaran/{year}/aktifkan', [ClassController::class, 'activateYear'])->name('panel.years.activate');
     Route::post('panel/tahun-ajaran/{year}/salin-kelas', [ClassController::class, 'copyClasses'])->name('panel.years.copy-classes');
     Route::delete('panel/tahun-ajaran/{year}', [ClassController::class, 'destroyYear'])->name('panel.years.destroy');

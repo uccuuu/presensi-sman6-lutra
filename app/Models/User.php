@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -80,6 +81,17 @@ class User extends Authenticatable
     protected function notOnLeave(Builder $query, string $date): void
     {
         $query->whereDoesntHave('leaveRequests', fn ($q) => $q->approvedOn($date)->whereIn('type', ['izin', 'sakit', 'dinas_luar']));
+    }
+
+    /**
+     * Punya status harian di rentang ini; dipakai agar orang yang sudah keluar atau pensiun tetap ikut di rekap lamanya.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function activeDuring(Builder $query, CarbonInterface $from, CarbonInterface $to): void
+    {
+        $query->whereHas('dailyStatuses', fn ($q) => $q->whereBetween('date', [$from->toDateString(), $to->toDateString()]));
     }
 
     /**

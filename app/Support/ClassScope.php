@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\AcademicYear;
 use App\Models\SchoolClass;
 use Illuminate\Support\Collection;
 
@@ -14,10 +15,10 @@ class ClassScope
     /** Semua cakupan, termasuk satu kelas. */
     public const ANY = 'regex:/^(semua|jenjang-(10|11|12)|\d+)$/';
 
-    /** @return Collection<int, SchoolClass> kelas tahun ajaran aktif, urut jenjang lalu nama (X-2 sebelum X-10) */
-    public static function classes(string $scope): Collection
+    /** @return Collection<int, SchoolClass> kelas tahun ajaran ini (bawaan yang aktif), urut jenjang lalu nama (X-2 sebelum X-10) */
+    public static function classes(string $scope, ?AcademicYear $year = null): Collection
     {
-        return SchoolClass::inActiveYear()
+        return SchoolClass::where('academic_year_id', $year->id ?? AcademicYear::active()->id ?? 0)
             ->when(ctype_digit($scope), fn ($query) => $query->whereKey((int) $scope))
             ->when(str_starts_with($scope, 'jenjang-'), fn ($query) => $query->where('grade', (int) substr($scope, 8)))
             ->get()->toBase()
