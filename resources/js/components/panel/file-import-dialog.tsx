@@ -27,6 +27,7 @@ export function FileImportDialog({
     fileLabel,
     accept,
     hint,
+    children,
 }: {
     open: boolean;
     onClose: () => void;
@@ -38,6 +39,8 @@ export function FileImportDialog({
     fileLabel: string;
     accept: string;
     hint: string;
+    /** Isian tambahan di formulir; menerima galat dari server. */
+    children?: (errors: Partial<Record<string, string>>) => ReactNode;
 }) {
     const [fileName, setFileName] = useState('');
     const close = () => {
@@ -95,6 +98,7 @@ export function FileImportDialog({
                                     }
                                 />
                             </label>
+                            {children?.(errors)}
                             {errors.file && (
                                 <div
                                     role="alert"
