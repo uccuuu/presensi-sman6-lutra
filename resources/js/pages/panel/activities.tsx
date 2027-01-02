@@ -76,6 +76,16 @@ export default function Activities({
     const [editing, setEditing] = useState<Activity | 'new' | null>(null);
     const [choosing, setChoosing] = useState(false);
     const [removing, setRemoving] = useState<'activity' | Session | null>(null);
+    const [following, setFollowing] = useState(false);
+    const [showAll, setShowAll] = useState(false);
+    // Sesi terbaru dulu; dari yang mendatang cukup lima terdekat sampai diminta semua.
+    const hidden = showAll
+        ? 0
+        : Math.max(
+              0,
+              sessions.filter((session) => session.state === 'terjadwal')
+                  .length - 5,
+          );
     const current =
         activities.find((activity) => activity.id === selected) ?? null;
 
@@ -191,172 +201,116 @@ export default function Activities({
                                 </div>
                             </div>
 
-                            <Form
-                                {...storeSession.form(current.id)}
-                                options={{ preserveScroll: true }}
-                                resetOnSuccess
-                                className="mt-4 rounded-md border border-border bg-background p-3"
-                            >
-                                {({ processing, errors }) => (
-                                    <>
-                                        <h3 className="text-label-lg">
-                                            Tambah sesi baru
-                                        </h3>
-                                        {current.type === 'kokurikuler' && (
-                                            <p className="text-sm font-medium text-muted-foreground">
-                                                Tanggal harus ditandai
-                                                kokurikuler di kalender
-                                                akademik.
-                                            </p>
-                                        )}
-                                        <div className="mt-3 grid grid-cols-2 gap-3">
-                                            <div className="col-span-2 grid gap-1">
-                                                <Label htmlFor="date">
-                                                    Tanggal sesi
-                                                </Label>
-                                                <Input
-                                                    id="date"
-                                                    name="date"
-                                                    type="date"
-                                                    required
-                                                    className="h-12"
-                                                    aria-invalid={
-                                                        errors.date
-                                                            ? true
-                                                            : undefined
-                                                    }
-                                                />
-                                            </div>
-                                            <div className="grid gap-1">
-                                                <Label htmlFor="starts_at">
-                                                    Mulai
-                                                </Label>
-                                                <Input
-                                                    id="starts_at"
-                                                    name="starts_at"
-                                                    type="time"
-                                                    defaultValue="13:30"
-                                                    required
-                                                    className="h-12"
-                                                />
-                                            </div>
-                                            <div className="grid gap-1">
-                                                <Label htmlFor="ends_at">
-                                                    Selesai
-                                                </Label>
-                                                <Input
-                                                    id="ends_at"
-                                                    name="ends_at"
-                                                    type="time"
-                                                    defaultValue="15:00"
-                                                    required
-                                                    className="h-12"
-                                                />
-                                            </div>
-                                            <Button
-                                                disabled={processing}
-                                                className="col-span-2"
-                                            >
-                                                {processing ? (
-                                                    <Spinner />
-                                                ) : (
-                                                    <Icon name="add" />
-                                                )}
-                                                Tambah sesi
-                                            </Button>
-                                        </div>
-                                        <InputError
-                                            message={
-                                                errors.date ?? errors.ends_at
-                                            }
-                                            className="mt-2"
-                                        />
-                                    </>
-                                )}
-                            </Form>
+                            <SessionForm key={current.id} activity={current} />
 
                             {sessions.length === 0 ? (
                                 <p className="mt-4 text-sm font-medium text-muted-foreground">
                                     Belum ada sesi.
                                 </p>
                             ) : (
-                                <Table
-                                    className="mt-4 shadow-none"
-                                    head={
-                                        <tr>
-                                            <th className={TH}>Tanggal</th>
-                                            <th className={TH}>Waktu</th>
-                                            <th
-                                                className={cn(TH, 'text-right')}
-                                            >
-                                                Hadir
-                                            </th>
-                                            <th className={TH}>Status</th>
-                                            <th className={TH}>
-                                                <span className="sr-only">
-                                                    Aksi
-                                                </span>
-                                            </th>
-                                        </tr>
-                                    }
-                                >
-                                    {sessions.map((session) => (
-                                        <tr key={session.id}>
-                                            <td
-                                                className={cn(
-                                                    TD,
-                                                    'min-w-40 text-base',
-                                                )}
-                                            >
-                                                {longDate(session.date)}
-                                            </td>
-                                            <td
-                                                className={cn(
-                                                    TD,
-                                                    'whitespace-nowrap tabular-nums',
-                                                )}
-                                            >
-                                                {session.starts_at.replace(
-                                                    ':',
-                                                    '.',
-                                                )}{' '}
-                                                –{' '}
-                                                {session.ends_at.replace(
-                                                    ':',
-                                                    '.',
-                                                )}
-                                            </td>
-                                            <td
-                                                className={cn(
-                                                    TD,
-                                                    'text-right tabular-nums',
-                                                )}
-                                            >
-                                                {session.present}
-                                            </td>
-                                            <td className={TD}>
-                                                <SessionChip
-                                                    state={session.state}
-                                                />
-                                            </td>
-                                            <td
-                                                className={cn(
-                                                    TD,
-                                                    'py-1 text-right',
-                                                )}
-                                            >
-                                                {session.present === 0 && (
-                                                    <DeleteButton
-                                                        label={`Hapus sesi ${longDate(session.date)}`}
-                                                        onClick={() =>
-                                                            setRemoving(session)
-                                                        }
-                                                    />
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </Table>
+                                <>
+                                    {hidden > 0 && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="mt-4 w-full"
+                                            onClick={() => setShowAll(true)}
+                                        >
+                                            Tampilkan {hidden} sesi mendatang
+                                            lainnya
+                                        </Button>
+                                    )}
+                                    <Table
+                                        className="mt-4 shadow-none"
+                                        head={
+                                            <tr>
+                                                <th className={TH}>Tanggal</th>
+                                                <th className={TH}>Waktu</th>
+                                                <th
+                                                    className={cn(
+                                                        TH,
+                                                        'text-right',
+                                                    )}
+                                                >
+                                                    Hadir
+                                                </th>
+                                                <th className={TH}>Status</th>
+                                                <th className={TH}>
+                                                    <span className="sr-only">
+                                                        Aksi
+                                                    </span>
+                                                </th>
+                                            </tr>
+                                        }
+                                    >
+                                        {sessions
+                                            .slice(hidden)
+                                            .map((session) => (
+                                                <tr key={session.id}>
+                                                    <td
+                                                        className={cn(
+                                                            TD,
+                                                            'min-w-40 text-base',
+                                                        )}
+                                                    >
+                                                        {longDate(session.date)}
+                                                    </td>
+                                                    <td
+                                                        className={cn(
+                                                            TD,
+                                                            'whitespace-nowrap tabular-nums',
+                                                        )}
+                                                    >
+                                                        {session.starts_at.replace(
+                                                            ':',
+                                                            '.',
+                                                        )}{' '}
+                                                        –{' '}
+                                                        {session.ends_at.replace(
+                                                            ':',
+                                                            '.',
+                                                        )}
+                                                    </td>
+                                                    <td
+                                                        className={cn(
+                                                            TD,
+                                                            'text-right tabular-nums',
+                                                        )}
+                                                    >
+                                                        {session.present}
+                                                    </td>
+                                                    <td className={TD}>
+                                                        <SessionChip
+                                                            state={
+                                                                session.state
+                                                            }
+                                                        />
+                                                    </td>
+                                                    <td
+                                                        className={cn(
+                                                            TD,
+                                                            'py-1 text-right',
+                                                        )}
+                                                    >
+                                                        {session.present ===
+                                                            0 && (
+                                                            <DeleteButton
+                                                                label={`Hapus sesi ${longDate(session.date)}`}
+                                                                onClick={() => {
+                                                                    setFollowing(
+                                                                        false,
+                                                                    );
+                                                                    setRemoving(
+                                                                        session,
+                                                                    );
+                                                                }}
+                                                            />
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                    </Table>
+                                </>
                             )}
                         </Panel>
                     )}
@@ -410,12 +364,28 @@ export default function Activities({
                             ? destroy.url(current.id)
                             : destroySession.url(removing.id),
                         {
+                            data: { following },
                             preserveScroll: true,
                             onFinish: () => setRemoving(null),
                         },
                     )
                 }
-            />
+            >
+                {removing !== null && removing !== 'activity' && (
+                    <label className="flex min-h-12 cursor-pointer items-center gap-3 text-base">
+                        <input
+                            type="checkbox"
+                            checked={following}
+                            onChange={(event) =>
+                                setFollowing(event.target.checked)
+                            }
+                            className="size-5 shrink-0 cursor-pointer accent-primary"
+                        />
+                        Hapus juga sesi mingguan sesudahnya (hari dan jam yang
+                        sama)
+                    </label>
+                )}
+            </ConfirmDialog>
 
             {current && (
                 <MembersDialog
@@ -428,6 +398,121 @@ export default function Activities({
                 />
             )}
         </UserLayout>
+    );
+}
+
+function SessionForm({ activity }: { activity: Activity }) {
+    const [date, setDate] = useState('');
+    const [until, setUntil] = useState('');
+    const count =
+        date && until >= date
+            ? Math.floor(
+                  (Date.parse(until) - Date.parse(date)) / (7 * 86_400_000),
+              ) + 1
+            : 0;
+
+    return (
+        <Form
+            {...storeSession.form(activity.id)}
+            options={{ preserveScroll: true }}
+            onSuccess={() => {
+                setDate('');
+                setUntil('');
+            }}
+            className="mt-4 rounded-md border border-border bg-background p-3"
+        >
+            {({ processing, errors }) => (
+                <>
+                    <h3 className="text-label-lg">Tambah sesi baru</h3>
+                    {activity.type === 'kokurikuler' && (
+                        <p className="text-sm font-medium text-muted-foreground">
+                            Tanggal harus ditandai kokurikuler di kalender
+                            akademik.
+                        </p>
+                    )}
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                        <div className="col-span-2 grid gap-1 min-[600px]:col-span-1">
+                            <Label htmlFor="date">Tanggal sesi</Label>
+                            <Input
+                                id="date"
+                                name="date"
+                                type="date"
+                                value={date}
+                                onChange={(event) =>
+                                    setDate(event.target.value)
+                                }
+                                required
+                                className="h-12"
+                                aria-invalid={errors.date ? true : undefined}
+                            />
+                        </div>
+                        <div className="col-span-2 grid gap-1 min-[600px]:col-span-1">
+                            <Label htmlFor="repeat_until">
+                                Ulangi tiap minggu sampai (opsional)
+                            </Label>
+                            <Input
+                                id="repeat_until"
+                                name="repeat_until"
+                                type="date"
+                                value={until}
+                                min={date || undefined}
+                                onChange={(event) =>
+                                    setUntil(event.target.value)
+                                }
+                                className="h-12"
+                                aria-describedby="repeat-hint"
+                                aria-invalid={
+                                    errors.repeat_until ? true : undefined
+                                }
+                            />
+                        </div>
+                        <p
+                            id="repeat-hint"
+                            className="col-span-2 text-sm font-medium text-muted-foreground"
+                        >
+                            {count > 1
+                                ? `${count} sesi, tiap hari ${longDate(date).split(',')[0]}. Tanggal ${activity.type === 'kokurikuler' ? 'yang tidak ditandai kokurikuler' : 'libur'} dilewati.`
+                                : 'Kosongkan pengulangan untuk membuat satu sesi saja.'}
+                        </p>
+                        <div className="grid gap-1">
+                            <Label htmlFor="starts_at">Mulai</Label>
+                            <Input
+                                id="starts_at"
+                                name="starts_at"
+                                type="time"
+                                defaultValue="13:30"
+                                required
+                                className="h-12"
+                            />
+                        </div>
+                        <div className="grid gap-1">
+                            <Label htmlFor="ends_at">Selesai</Label>
+                            <Input
+                                id="ends_at"
+                                name="ends_at"
+                                type="time"
+                                defaultValue="15:00"
+                                required
+                                className="h-12"
+                            />
+                        </div>
+                        <Button disabled={processing} className="col-span-2">
+                            {processing ? <Spinner /> : <Icon name="add" />}
+                            {count > 1 ? `Tambah ${count} sesi` : 'Tambah sesi'}
+                        </Button>
+                    </div>
+                    <InputError
+                        message={
+                            errors.date ??
+                            errors.repeat_until ??
+                            errors.starts_at ??
+                            errors.ends_at
+                        }
+                        className="mt-2"
+                    />
+                </>
+            )}
+        </Form>
     );
 }
 
